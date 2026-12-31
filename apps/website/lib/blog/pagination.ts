@@ -15,8 +15,7 @@ type BlogPageToken = number | "ellipsis";
 type BlogPageSlice<T> = {
   page: number;
   totalPages: number;
-  lead: T | null;
-  grid: readonly T[];
+  items: readonly T[];
 };
 
 export function countBlogPages(totalPosts: number): number {
@@ -114,22 +113,9 @@ export function sliceBlogPage<T>(posts: readonly T[], requestedPage: number): Bl
   const totalPages = countBlogPages(posts.length);
   const page = clampBlogPage(requestedPage, totalPages);
 
-  if (page === 1) {
-    return {
-      page,
-      totalPages,
-      lead: posts[0] ?? null,
-      grid: posts.slice(1, BLOG_FIRST_PAGE_SIZE),
-    };
-  }
-
-  const start = BLOG_FIRST_PAGE_SIZE + (page - 2) * BLOG_PAGE_SIZE;
-  return {
-    page,
-    totalPages,
-    lead: null,
-    grid: posts.slice(start, start + BLOG_PAGE_SIZE),
-  };
+  const start = page === 1 ? 0 : BLOG_FIRST_PAGE_SIZE + (page - 2) * BLOG_PAGE_SIZE;
+  const size = page === 1 ? BLOG_FIRST_PAGE_SIZE : BLOG_PAGE_SIZE;
+  return { page, totalPages, items: posts.slice(start, start + size) };
 }
 
 export function buildBlogPageTokens(currentPage: number, totalPages: number): BlogPageToken[] {

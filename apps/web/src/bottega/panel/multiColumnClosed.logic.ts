@@ -1,19 +1,26 @@
 /**
  * [INPUT]: Closed panel/browser entries from useClosedViewStore, closed terminal records, workspace scope thread keys, and active panel surfaces.
- * [OUTPUT]: Lightweight closed-terminal store and pure projection of deduplicated, reopenable closed non-thread cards for MultiColumnClosedMenu.
+ * [OUTPUT]: Terminal history and newest-first, scoped projection of reopenable tools and outputs for MultiColumnClosedMenu.
  * [POS]: State and projection layer for the Multi-column top-right Closed dropdown (non-thread section).
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { parseOpenArtifactLink } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { create } from "zustand";
 
 import type { ClosedViewEntry } from "~/closedViewStore";
 import { randomUUID } from "~/lib/utils";
-import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
+import type { ThreadRightPanelState } from "~/rightPanelStore";
 
+import {
+  closedResourceKey,
+  closedViewHost,
+  retainsSurface,
+  scopedClosedViews,
+  snapshotArtifactId,
+} from "./closedViewHistory";
+export { closedArtifactIdentityKey } from "./closedViewHistory";
 import { previewHostLabel } from "./multiColumnDeck.logic";
 
 export interface ClosedTerminalEntry {
@@ -28,10 +35,10 @@ interface MultiColumnClosedTerminalState {
   readonly terminals: readonly ClosedTerminalEntry[];
   readonly rememberTerminal: (threadRef: ScopedThreadRef, label: string, now?: number) => string;
   readonly removeTerminal: (id: string) => void;
-  readonly removeTerminalsForThread: (threadRef: ScopedThreadRef) => void;
+  readonly removeTerminalsForThreads: (keys: ReadonlySet<string>) => void;
 }
 
-const MAX_CLOSED_TERMINALS = 20;
+export const RECENT_CLOSED_CARD_COUNT = 20;
 
 export const useMultiColumnClosedTerminalStore = create<MultiColumnClosedTerminalState>()(
   (set) => ({
@@ -47,7 +54,7 @@ export const useMultiColumnClosedTerminalStore = create<MultiColumnClosedTermina
             (entry) =>
               !(scopedThreadKey(entry.threadRef) === scopeKey && entry.label === trimmedLabel),
           ),
-        ].slice(0, MAX_CLOSED_TERMINALS),
+        ],
       }));
       return id;
     },
@@ -55,12 +62,10 @@ export const useMultiColumnClosedTerminalStore = create<MultiColumnClosedTermina
       set((state) => ({
         terminals: state.terminals.filter((entry) => entry.id !== id),
       })),
-    removeTerminalsForThread: (threadRef) => {
-      const scopeKey = scopedThreadKey(threadRef);
+    removeTerminalsForThreads: (keys) =>
       set((state) => ({
-        terminals: state.terminals.filter((entry) => scopedThreadKey(entry.threadRef) !== scopeKey),
-      }));
-    },
+        terminals: state.terminals.filter((entry) => !keys.has(scopedThreadKey(entry.threadRef))),
+      })),
   }),
 );
 
@@ -110,14 +115,6 @@ export type MultiColumnClosedNonThreadItem =
       readonly hostLabel: null;
     };
 
-function isSurfaceCurrentlyRetained(
-  panel: ThreadRightPanelState | undefined,
-  surface: RightPanelSurface,
-): boolean {
-  if (!panel) return false;
-  return panel.surfaces.some((candidate) => candidate.id === surface.id);
-}
-
 function classifyClosedViewEntry(entry: ClosedViewEntry): {
   readonly category: MultiColumnClosedNonThreadCategory;
   readonly statusKind: MultiColumnClosedStatusKind;
@@ -127,15 +124,11 @@ function classifyClosedViewEntry(entry: ClosedViewEntry): {
   if (entry.kind === "browser") {
     const nav = entry.snapshot.navStatus;
     const url = "url" in nav ? nav.url : null;
-    const artifactId =
-      entry.snapshot.artifactItemId !== undefined && url !== null
-        ? parseOpenArtifactLink(url)
-        : null;
     if (entry.snapshot.artifactItemId !== undefined) {
       return {
         category: "artifact",
         statusKind: "artifact-closed",
-        artifactId,
+        artifactId: snapshotArtifactId(entry.snapshot),
         hostLabel: null,
       };
     }
@@ -220,55 +213,17 @@ function classifyClosedViewEntry(entry: ClosedViewEntry): {
   }
 }
 
-export function closedArtifactIdentityKey(
-  environmentId: ScopedThreadRef["environmentId"],
-  url: string,
-): string {
-  const artifactId = parseOpenArtifactLink(url);
-  return artifactId !== null
-    ? `${environmentId}:artifact:${artifactId}`
-    : `${environmentId}:url:${url}`;
-}
-
-export function closedArtifactEntryIdsInScope(input: {
+export function closedEntryIdsInScope(input: {
   readonly closedViews: readonly ClosedViewEntry[];
   readonly scopeThreadKeys: ReadonlySet<string>;
   readonly entry: ClosedViewEntry;
 }): readonly string[] {
   const { closedViews, scopeThreadKeys, entry } = input;
-  if (
-    entry.kind !== "browser" ||
-    entry.snapshot.artifactItemId === undefined ||
-    !("url" in entry.snapshot.navStatus)
-  ) {
-    return [entry.id];
-  }
-  const targetKey = closedArtifactIdentityKey(
-    entry.threadRef.environmentId,
-    entry.snapshot.navStatus.url,
-  );
-  const ids: string[] = [entry.id];
-  for (const candidate of closedViews) {
-    if (candidate.id === entry.id) continue;
-    if (
-      candidate.kind !== "browser" ||
-      candidate.snapshot.artifactItemId === undefined ||
-      !("url" in candidate.snapshot.navStatus)
-    ) {
-      continue;
-    }
-    const hostKey = scopedThreadKey(candidate.panelHostThreadRef ?? candidate.threadRef);
-    if (!scopeThreadKeys.has(hostKey)) continue;
-    if (
-      closedArtifactIdentityKey(
-        candidate.threadRef.environmentId,
-        candidate.snapshot.navStatus.url,
-      ) === targetKey
-    ) {
-      ids.push(candidate.id);
-    }
-  }
-  return ids;
+  if (scopeThreadKeys.size === 1) return [entry.id];
+  const key = closedResourceKey(entry);
+  return scopedClosedViews(closedViews, scopeThreadKeys)
+    .filter((view) => closedResourceKey(view) === key)
+    .map((view) => view.id);
 }
 
 export function deriveMultiColumnClosedNonThreadItems(input: {
@@ -277,7 +232,7 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
   readonly scopeThreadKeys: ReadonlySet<string>;
   readonly groupMemberThreadKeys?: ReadonlySet<string> | undefined;
   readonly panelsByThreadKey: Readonly<Record<string, ThreadRightPanelState | undefined>>;
-  readonly openArtifactKeys?: ReadonlySet<string> | undefined;
+  readonly openResourceKeys?: ReadonlySet<string> | undefined;
 }): readonly MultiColumnClosedNonThreadItem[] {
   const {
     closedViews,
@@ -285,18 +240,16 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     scopeThreadKeys,
     groupMemberThreadKeys,
     panelsByThreadKey,
-    openArtifactKeys,
+    openResourceKeys,
   } = input;
 
   const items: MultiColumnClosedNonThreadItem[] = [];
   const seenKeys = new Set<string>();
 
-  for (const entry of closedViews) {
+  for (const entry of scopedClosedViews(closedViews, scopeThreadKeys)) {
     const ownerKey = scopedThreadKey(entry.threadRef);
-    const hostRef =
-      entry.kind === "browser" ? (entry.panelHostThreadRef ?? entry.threadRef) : entry.threadRef;
+    const hostRef = closedViewHost(entry);
     const hostKey = scopedThreadKey(hostRef);
-    if (!scopeThreadKeys.has(hostKey)) continue;
 
     if (entry.kind === "panel-tab") {
       if (entry.surface.kind === "thread" && groupMemberThreadKeys) {
@@ -310,7 +263,7 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
         const ref = scopeThreadRef(entry.surface.environmentId, entry.surface.threadId);
         if (groupMemberThreadKeys.has(scopedThreadKey(ref))) continue;
       }
-      if (isSurfaceCurrentlyRetained(panelsByThreadKey[ownerKey], entry.surface)) continue;
+      if (retainsSurface(panelsByThreadKey[ownerKey]?.surfaces, entry.surface, hostRef)) continue;
     } else if (entry.kind === "browser") {
       const hasOpenPreviewTab = (panelKey: string) =>
         panelsByThreadKey[panelKey]?.surfaces.some(
@@ -319,28 +272,10 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
       if (hasOpenPreviewTab(hostKey) || hasOpenPreviewTab(ownerKey)) {
         continue;
       }
-      if (
-        entry.snapshot.artifactItemId !== undefined &&
-        "url" in entry.snapshot.navStatus &&
-        openArtifactKeys?.has(
-          closedArtifactIdentityKey(entry.threadRef.environmentId, entry.snapshot.navStatus.url),
-        )
-      ) {
-        continue;
-      }
     }
 
     const classified = classifyClosedViewEntry(entry);
     if (!classified) continue;
-
-    const dedupeKey =
-      entry.kind === "browser"
-        ? entry.snapshot.artifactItemId !== undefined && "url" in entry.snapshot.navStatus
-          ? `artifact:${closedArtifactIdentityKey(entry.threadRef.environmentId, entry.snapshot.navStatus.url)}`
-          : `browser:${hostKey}:${"url" in entry.snapshot.navStatus ? entry.snapshot.navStatus.url : entry.snapshot.tabId}`
-        : `surface:${ownerKey}:${entry.surface.id}`;
-    if (seenKeys.has(dedupeKey)) continue;
-    seenKeys.add(dedupeKey);
 
     items.push({
       id: `view:${entry.id}`,
@@ -359,9 +294,6 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     if (!scopeThreadKeys.has(ownerKey)) continue;
     const panel = panelsByThreadKey[ownerKey];
     if (panel?.surfaces.some((surface) => surface.kind === "terminal")) continue;
-    const dedupeKey = `terminal:${ownerKey}:${terminal.label}`;
-    if (seenKeys.has(dedupeKey)) continue;
-    seenKeys.add(dedupeKey);
     items.push({
       id: `terminal:${terminal.id}`,
       source: "closed-terminal",
@@ -374,5 +306,15 @@ export function deriveMultiColumnClosedNonThreadItems(input: {
     });
   }
 
-  return items;
+  // A failed shortcut moves its entry to the end of the stack without changing its close time.
+  items.sort((a, b) => (b.entry.closedAt ?? 0) - (a.entry.closedAt ?? 0));
+  return items.filter((item) => {
+    const key =
+      item.source === "closed-terminal"
+        ? `terminal:${scopedThreadKey(item.threadRef)}:${item.entry.label}`
+        : closedResourceKey(item.entry);
+    if (seenKeys.has(key) || openResourceKeys?.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
 }

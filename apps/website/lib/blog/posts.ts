@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses node:fs, node:path, localized MDX files under content/blog/<slug>/<locale>.mdx, blog topic helpers, and optional cover assets under public/blog/.
  * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, parseBlogMarkdown, readBlogPost, and readBlogPosts.
- * [POS]: Build-time MDX blog content loader and heading/cover/frontmatter/topic/pinning extractor.
+ * [POS]: Build-time loader for localized articles, directory summaries, adaptive artwork and social covers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -21,6 +21,7 @@ export type BlogPostMeta = {
   title: string;
   metaTitle: string;
   description: string;
+  summary: string;
   metaDescription: string;
   date: string;
   updated?: string;
@@ -30,6 +31,7 @@ export type BlogPostMeta = {
   author: string;
   readingTime: string;
   cover: string | null;
+  coverSprite?: string;
   headings: BlogHeading[];
 };
 
@@ -56,15 +58,22 @@ function blogRoot() {
   return join(websiteRoot(), "content", "blog");
 }
 
-function resolveCover(slug: string, explicitCover?: string): string | null {
-  if (explicitCover) return explicitCover;
+function resolveCover(
+  slug: string,
+  explicitCover?: string,
+): Pick<BlogPostMeta, "cover" | "coverSprite"> {
+  if (explicitCover) return { cover: explicitCover };
   const publicBlogDir = join(websiteRoot(), "public", "blog");
   for (const ext of COVER_EXTENSIONS) {
     if (existsSync(join(publicBlogDir, `${slug}${ext}`))) {
-      return `/blog/${slug}${ext}`;
+      // Social previews need a raster image even when the site has adaptive vector art.
+      const cover = `/blog/${slug}${ext}`;
+      return existsSync(join(publicBlogDir, `${slug}.themes.svg`))
+        ? { cover, coverSprite: `/blog/${slug}.themes.svg` }
+        : { cover };
     }
   }
-  return null;
+  return { cover: null };
 }
 
 function stripQuotes(value: string): string {
@@ -116,7 +125,9 @@ function extractHeadings(body: string): BlogHeading[] {
     }
     const heading = line.match(/^##\s+(.+)$/);
     if (!heading) continue;
-    const label = heading[1]
+    // A trailing MDX comment can shorten a long heading in the contents only.
+    const shortLabel = heading[1].match(/\{\/\*\s*toc:\s*(.+?)\s*\*\/\}\s*$/);
+    const label = (shortLabel?.[1] ?? heading[1])
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
       .replace(/[`*_~]/g, "")
       .trim();
@@ -149,6 +160,7 @@ export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
     title,
     metaTitle: fields.metaTitle || title,
     description,
+    summary: fields.summary || description,
     metaDescription: fields.metaDescription || description,
     date: fields.date ?? "",
     ...(fields.updated ? { updated: fields.updated } : {}),
@@ -157,7 +169,7 @@ export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
     pinned: parseBooleanFlag(fields.pinned),
     author: fields.author ?? "Bottega",
     readingTime: fields.readingTime ?? "",
-    cover: resolveCover(slug, fields.cover),
+    ...resolveCover(slug, fields.cover),
     body,
     headings: extractHeadings(body),
   };
@@ -181,39 +193,7 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
   const posts = getBlogSlugs()
     .map((slug) => readBlogPost(locale, slug))
     .filter((post): post is BlogPost => post !== null)
-    .map(
-      ({
-        slug,
-        title,
-        metaTitle,
-        description,
-        metaDescription,
-        date,
-        updated,
-        category,
-        topic,
-        pinned,
-        author,
-        readingTime,
-        cover,
-        headings,
-      }) => ({
-        slug,
-        title,
-        metaTitle,
-        description,
-        metaDescription,
-        date,
-        ...(updated ? { updated } : {}),
-        category,
-        topic,
-        pinned,
-        author,
-        readingTime,
-        cover,
-        headings,
-      }),
-    );
+    .map(({ body: _body, ...meta }) => meta);
 
   return sortBlogPosts(posts);
 }

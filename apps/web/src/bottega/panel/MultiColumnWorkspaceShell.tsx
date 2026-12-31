@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
- * [OUTPUT]: Multi-column layout with live drop positions, focus, maximize and reversible shelf actions across window sizes.
+ * [OUTPUT]: Multi-column layout with shared card frames, live drop positions, focus, maximize and reversible shelf actions across window sizes.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -69,6 +69,7 @@ import { useColumnDrag } from "./ThreadGroupDrag";
 import type { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
 import { type ColumnSlot, ReservedColumn, useColumnDropLayout } from "./ThreadGroupDragPreview";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
+import { MULTI_COLUMN_CARD_FRAME_CLASS } from "./insetPanelFrame";
 import { SHELF_FLIGHT_CLASS } from "./multiColumnShelfMotion";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
 import {
@@ -201,13 +202,9 @@ export interface MultiColumnWorkspaceShellProps {
   readonly children: ReactNode;
 }
 
-/**
- * Frames ChatView's conversation column as a first-class workspace card on the sidebar canvas
- * whenever Labs Multi-column cards are active (both idle single-column and multi-column) so adding,
- * reordering, hiding, or maximizing cards smoothly updates the same mounted card element without re-wrapping.
- */
+// Keep the same conversation mounted as cards move, hide or maximize.
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:bg-background";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -339,7 +336,7 @@ function MultiColumnDraggableChatColumn({
         }}
         className={cn(
           className,
-          chatColumn.cardsActive && SHELF_FLIGHT_CLASS,
+          chatColumn.cardsActive && [MULTI_COLUMN_CARD_FRAME_CLASS, SHELF_FLIGHT_CLASS],
           effectivelyHidden && "hidden",
         )}
         style={mergedStyle}

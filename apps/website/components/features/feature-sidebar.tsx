@@ -1,13 +1,14 @@
 /**
  * [INPUT]: Uses React state/effect, the localized TOC heading, and current-page section anchors.
- * [OUTPUT]: Exports FeatureSidebar: the sticky borderless right-hand on-this-page directory with scroll-spy active tracking shared by /blog/[slug]/ and /compare/[slug]/ pages.
- * [POS]: Shared right-hand table of contents for long-form blog and comparison pages.
+ * [OUTPUT]: Exports FeatureSidebar with active section tracking and a collapsible mobile list.
+ * [POS]: Responsive table of contents for blog posts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 "use client";
 
 import { useEffect, useState } from "react";
+import { D, Stroke } from "../icons";
 
 const ACTIVE_OFFSET_PX = 120;
 const BOTTOM_SLACK_PX = 24;
@@ -20,6 +21,7 @@ export function FeatureSidebar({
   sections: { id: string; label: string }[];
 }) {
   const [activeId, setActiveId] = useState<string | null>(() => sections[0]?.id ?? null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     if (sections.length === 0) return;
@@ -74,12 +76,25 @@ export function FeatureSidebar({
       <div className="feature-aside-inner">
         <nav className="feature-toc" aria-label={label}>
           <p className="mono feature-aside-label">{label}</p>
+          <button
+            className="feature-toc-toggle"
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {label}
+            <Stroke d={D.chevronDown} size={16} />
+          </button>
           <ul className="feature-toc-list">
             {sections.map((section) => {
               const current = activeId === section.id;
               return (
                 <li key={section.id}>
-                  <a href={`#${section.id}`} aria-current={current ? "location" : undefined}>
+                  <a
+                    href={`#${section.id}`}
+                    aria-current={current ? "location" : undefined}
+                    onClick={expanded ? () => setExpanded(false) : undefined}
+                  >
                     {section.label}
                   </a>
                 </li>

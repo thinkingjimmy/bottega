@@ -2,6 +2,7 @@
 title: Revisión visual de UI para Claude Code y Codex
 metaTitle: Revisión UI en Claude Code, simulador y pruebas visuales
 description: Cómo revisar y probar visualmente cambios de interfaz web, iOS y Android junto a Claude Code y Codex usando el navegador integrado, simuladores móviles en vivo y mapas UI Journey Review sin conexión.
+summary: Prueba la interfaz en el navegador o simulador y señala dónde hacer los cambios.
 metaDescription: Revisa cambios visuales web, iOS y Android junto a Claude Code y Codex con navegador integrado, feedback por clic, simuladores y mapas de Review UI.
 date: 2026-12-30
 category: Flujo de trabajo
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min de lectura
 ---
 
-## Por qué los diffs de código y tests unitarios siguen dejando pasar bugs visuales
+## Por qué los diffs de código y tests unitarios siguen dejando pasar bugs visuales {/* toc: Límites de las pruebas */}
 
 Agentes como Claude Code y Codex escriben componentes React, estilos CSS y pantallas móviles a gran velocidad. Aun así, las regresiones visuales llegan a los pull requests cada semana por una razón evidente: **un diff de texto no muestra qué se renderizó de verdad en pantalla.**
 
@@ -23,7 +24,7 @@ Un cambio puede pasar la comprobación de tipos y todos los tests unitarios y au
 
 Trabajando solo en terminal, corregir esto se vuelve lento: cambiar al navegador, hacer una captura, pegarla en el chat, explicar con palabras qué botón falla, esperar el cambio y repetir.
 
-## Tres capas de revisión visual junto a tu Agente
+## Tres capas de revisión visual junto a tu Agente {/* toc: Tres niveles de revisión */}
 
 En Bottega, la vista previa y la verificación visual viven junto a tu hilo de Claude Code, Codex, OpenCode o Kimi Code, para que tanto tú como el Agente veáis la aplicación real en ejecución en lugar de adivinar desde el diff.
 
@@ -56,7 +57,7 @@ En lugar de fiarte de que el Agente diga “todo funciona”, Review UI controla
 - Te permite inspeccionar toda la secuencia de un vistazo para detectar desajustes de espaciado, transiciones rotas o estados vacíos olvidados.
 - Te deja señalar cualquier captura directamente en el chat para que Claude Code o Codex corrijan ese estado exacto y vuelvan a verificarlo antes del PR.
 
-## Comparativa de enfoques de pruebas visuales con Agentes
+## Comparativa de enfoques de pruebas visuales con Agentes {/* toc: Comparar métodos */}
 
 | Enfoque                                          | Cómo revisas la UI                                                             | Ideal para                                                      | Principal compromiso                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -64,7 +65,7 @@ En lugar de fiarte de que el Agente diga “todo funciona”, Review UI controla
 | Scripts Playwright headless / snapshots          | Diffs de imagen en CI tras programar                                           | Detectar regresiones en CI                                      | Incómodo para explorar y pulir diseño en mitad de la tarea |
 | **Navegador + Simulador + Review UI de Bottega** | Vista compartida en vivo, clic sobre elementos y mapas UI Journey sin conexión | Pulido interactivo web/móvil y validación completa antes del PR | Se ejecuta en local dentro de Bottega escritorio           |
 
-## Combinar revisión visual y revisión de código cruzada
+## Combinar revisión visual y revisión de código cruzada {/* toc: Revisión de código */}
 
 La verificación visual y la revisión de código atrapan errores completamente distintos. Antes de abrir un PR, combinar ambas da los mejores resultados:
 
@@ -72,6 +73,6 @@ La verificación visual y la revisión de código atrapan errores completamente 
 2. **Ejecuta Review UI** en flujos de varios pasos o varios temas para inspeccionar el mapa UI Journey completo.
 3. **Pasa el diff final a Codex** en un contexto limpio para auditar invocaciones, casos límite y pruebas (ver [Cómo usar Claude Code y Codex juntos](/es/blog/use-claude-code-and-codex-together/)).
 
-## Seguir leyendo
+## Recursos relacionados
 
 Para ver cómo encaja la revisión visual dentro del ciclo diario completo, lee [Cómo construyo productos con Bottega](/es/blog/how-i-build-with-bottega/). También puedes explorar [All-in-one](/es/features/why-all-in-one/), nuestra [interfaz de escritorio open source para Claude Code y Codex](/es/blog/open-source-gui-claude-code-codex/) o [Bottega vs Claude Desktop](/es/compare/claude-desktop/).

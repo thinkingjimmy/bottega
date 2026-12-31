@@ -1,6 +1,7 @@
 ---
 title: How I Build Products with Bottega
 description: From hashing out requirements into an Artifact Doc, comparing UI directions in Design or previewing quick demos inline in chat, to verifying complex flows with Review UI and running multi-round pre-PR checks with Astra—here is the workflow I use every day.
+summary: From drafting requirements to checking the interface and reviewing the last change.
 metaDescription: How I ship products daily in Bottega: specs in Artifact Docs, UI design comparisons, Review UI verification, and pre-PR checks with Astra.
 date: 2026-12-18
 category: Workflow
@@ -8,7 +9,7 @@ author: Jimmy
 readingTime: 5 min read
 ---
 
-## Four checkpoints, one workspace
+## Four checkpoints, one workspace {/* toc: Four checkpoints */}
 
 People often ask how I actually use Bottega day to day—including to build Bottega itself.
 
@@ -23,7 +24,7 @@ My daily workflow has settled into four stages, all running inside the same Bott
 
 Here is how each step works in practice.
 
-## Step 1: Talk through the plan, then lock it into an Artifact Doc
+## Step 1: Talk through the plan, then lock it into an Artifact Doc {/* toc: Document the plan */}
 
 When a new idea comes up, I do not ask the Agent to change code first. I open a thread in Bottega and talk through the plan:
 
@@ -39,7 +40,7 @@ Moving the plan into an Artifact Doc brings two benefits:
 - **Direct reading and targeted edits**: the document opens right next to the chat instead of getting lost in scrollback. Whenever a rule is vague or a corner case is missing, I highlight that passage, leave a comment right on the doc, and let the Agent tighten just that part without re-explaining the whole thread.
 - **A shared source of truth for every next step**: the finalized doc stays in the project workspace. Design, implementation, and UI verification all read from the same written decisions instead of a fuzzy summary from memory.
 
-## Step 2: Confirm the UI first—Design for bigger work, inline demos for small tweaks
+## Step 2: Confirm the UI first—Design for bigger work, inline demos for small tweaks {/* toc: Confirm the interface */}
 
 Even after the spec is settled, I hold off on editing the codebase whenever the change has a visible interface. Describing layout, hierarchy, and interaction purely in text leaves too much room for my mental picture and the Agent’s picture to drift apart.
 
@@ -59,7 +60,7 @@ For those smaller requests, I ask the Agent to build a quick interactive **demo*
 
 Both paths follow the same habit: **match the weight of the preview to the size of the change, but see the UI before writing code.**
 
-## Step 3: Verify complex features with Review UI
+## Step 3: Verify complex features with Review UI {/* toc: Verify with Review UI */}
 
 Green unit tests and typechecks tell me the code compiles and isolated logic passes—not that the real UI holds up across every state.
 
@@ -73,7 +74,7 @@ Instead of taking an Agent’s word that “everything works,” Review UI drive
 
 When Review UI catches an overlap, spacing issue, or missed edge state, I point to that step in chat, let the Agent fix it, and re-check before moving on. For a dedicated walkthrough of our built-in browser, mobile simulators, and offline UI Journey maps, see [Visual UI Review for Claude Code and Codex](/blog/claude-code-visual-ui-review/).
 
-## Step 4: Run multi-round pre-PR checks with a different model
+## Step 4: Run multi-round pre-PR checks with a different model {/* toc: Review before the PR */}
 
 Even when the UI looks solid and local checks pass, I do not open a pull request right away. The Agent that wrote the code still carries the inertia of its own session: it knows what it _meant_ to do, which makes it easy to miss broken callers, subtle edge-case bugs, unnecessary defensive code, or quiet violations of repository rules.
 
@@ -87,7 +88,7 @@ A few rules keep the loop useful without turning into bike-shedding:
 
 By the time the pull request opens, most subtle regressions and scope creep have already been caught and trimmed locally. The PR that lands is smaller, cleaner, and much easier to merge with confidence.
 
-## What this workflow actually saves is rework
+## What this workflow actually saves is rework {/* toc: Avoid rework */}
 
 Looking across all four stages, the point is not getting AI to do everything in a single shot. It is putting the right checkpoint right before mistakes become expensive:
 

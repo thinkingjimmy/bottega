@@ -2,6 +2,7 @@
 title: T3 Code のテレメトリーを無効化する方法
 metaTitle: T3 Code のテレメトリー無効化手順とゼロテレメトリー版フォーク
 description: 本家 T3 Code でデスクトップ設定・モバイル Diagnostics・環境変数・policy.json を使ってテレメトリーとトレース送信を止める手順と、コードから送信機能自体を完全削除する Bottega の設計を解説します。
+summary: T3 Code の設定方法と、Bottega が通信する場面を説明します。
 metaDescription: T3 Code のテレメトリーをデスクトップ設定・モバイル Diagnostics・環境変数・policy.json で停止する方法と、コードから完全削除した Bottega フォークとの違いを解説。
 date: 2026-12-31
 category: プライバシー
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 分で読了
 ---
 
-## 本家 T3 Code でテレメトリーを止める手順
+## 本家 T3 Code でテレメトリーを止める手順 {/* toc: テレメトリーの停止 */}
 
 すでに本家の [T3 Code](https://github.com/pingdotgg/t3code) を使っていて、利用統計・接続トレース・クラッシュ送信を止めたい場合は、[T3 Code 公式テレメトリーガイド](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md) に沿ってホスト側とモバイル側の両方を設定します。
 
@@ -52,7 +53,7 @@ export DO_NOT_TRACK=1
 
 **重要：** 1 台のマシンで使用できるポリシーソースは **1 つだけ** です。すでにネイティブ管理ポリシー（macOS 構成プロファイルや Windows GPO / レジストリ）が適用されている環境へ `policy.json` を追加すると、T3 Code が起動しなくなります。既存ポリシーの有無を確認したうえで `t3 policy check policy.json` で検証し、T3 Code の再起動（または `t3 service restart`）後に `t3 policy show` で適用状態を確認してください。なお、マシンポリシーでは上記のモバイル Diagnostics スイッチ 2 つは制御されません。
 
-## オプトアウト設定だけでは不安が残る理由
+## オプトアウト設定だけでは不安が残る理由 {/* toc: ゼロを求める理由 */}
 
 本家 T3 Code の新機能をリリース当日に使いたい場合、上記の設定・モバイルスイッチ・`policy.json` を適用して使うのは合理的な選択です。MIT ライセンスで基盤を公開してくれた T3 チームには私たちも深く感謝しています。
 
@@ -64,7 +65,7 @@ export DO_NOT_TRACK=1
 
 Bottega でより明確な線引きをしたのは、まさにこの点にあります。
 
-## 「デフォルトでオフ」ではなく、コードから完全削除する
+## 「デフォルトでオフ」ではなく、コードから完全削除する {/* toc: 計測コードの削除 */}
 
 Bottega は T3 Code のオープンソース・ハードフォークです。リポジトリの [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) では、**「デフォルトでオフにするだけでは約束を守れない」**と明記しています。サーバー、デスクトップ、Web、モバイル、リレーのすべてから送信コード自体を削除し、どの環境変数やビルドフラグでも有効化できない状態にしています。
 
@@ -82,7 +83,7 @@ Bottega は T3 Code のオープンソース・ハードフォークです。リ
   プロダクト本体（サーバー、デスクトップ、Web、モバイル、リレー）およびアプリ連携用ルート（`/auth/desktop/`、`/purchase/done/`、`/apps/install/`）に厳格に適用されます。一方、公開マーケティングサイト（`www.getbottega.app`）では通常のアクセス解析を使用する場合があり、この境界は[プライバシーポリシー](/ja/privacy-policy/)と仕様書に明記しています。
 </Callout>
 
-## Bottega でも機能上発生するネットワーク通信
+## Bottega でも機能上発生するネットワーク通信 {/* toc: 外部への通信 */}
 
 「ゼロテレメトリー」は、通常の機能通信まで隠すことではありません。Bottega は利用状況を開発元へ一切送信しませんが、ユーザーが選んだ機能を実行するために以下の通信は発生します。
 
@@ -93,7 +94,7 @@ Bottega は T3 Code のオープンソース・ハードフォークです。リ
 
 すべての外部通信は [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) に一覧化されており、オープンソースのコードと照合して確認できます。
 
-## T3 Code を続けるべきか、Bottega を試すべきか
+## T3 Code を続けるべきか、Bottega を試すべきか {/* toc: ツールの選び方 */}
 
 どちらもコアは MIT ライセンスで同じ高速なローカル基盤を共有しているため、重視するポイントで選ぶのが一番です。
 
