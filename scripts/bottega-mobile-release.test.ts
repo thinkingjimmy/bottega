@@ -236,7 +236,6 @@ it.each([
   using root = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "mobile-conflict-"));
   const { build, git, log } = setup(root.path, override);
   git("tag", `v${version}`);
-  git("remote", "add", "origin", ".");
   const result = build("ios");
   expect(result.status).not.toBe(0);
   expect(result.stderr).toContain("selected profiles must inherit");
