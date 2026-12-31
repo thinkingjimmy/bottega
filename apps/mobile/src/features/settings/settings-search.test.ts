@@ -98,7 +98,13 @@ describe("filterSettingsSections", () => {
     { query: "whitespace", expected: [["Developer tools", ["Diffs"]]] },
     { query: "collapse files", expected: [["Developer tools", ["Diffs"]]] },
     { query: "colorblind", expected: [["Developer tools", ["Diffs"]]] },
-    { query: "diff colors", expected: [["Developer tools", ["Diffs"]]] },
+    {
+      query: "diff colors",
+      expected: [
+        ["Interface", ["Appearance"]],
+        ["Developer tools", ["Diffs"]],
+      ],
+    },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
   });
