@@ -9307,6 +9307,7 @@
   ],
   "52a49c91029053f0": "Ordner",
   "52acf53fb73c5091": "mikrofon testen audio wiedergabe loopback aufnahme eingangspegel",
+  "52af24ba380776fd": "Claude und GPT · Wöchentlich",
   "52b2b7d96f633199": "Eine Leihe endet nach den Leihminuten, auch während der Nutzung.",
   "52b4d993806cfd39": ["Dieser Browser kann ", ["codec"], " nicht decodieren."],
   "52b61e06ee083a4e": [["agent"], " startet nicht, und Bottega kann es nicht selbst reparieren."],
@@ -12577,6 +12578,7 @@
     " ab, um ihn freizugeben."
   ],
   "6ebc59f64c761a49": "Noch nichts.",
+  "6ec4799503786e66": "Claude und GPT · Sitzung",
   "6ec90227c1607200": "Alle Checks bestanden",
   "6eca3de3fc47c4cc": "Projektaktion wählen",
   "6ed1357c34d130ae": "Bestätigen, dass der Dev-Server läuft",
@@ -14333,6 +14335,7 @@
   "7de8d5a77f28b27d": "Fernsteuerung an",
   "7de91e99c8908488": "Öffne Einstellungen -> Versionskontrolle & Issues, um diesen Anbieter zu konfigurieren.",
   "7de9d2f24736adbc": "Vorschau-URL (optional)",
+  "7df23e116600c044": "Wöchentlich",
   "7df42b68a7c35187": ["Verbindung wird wiederhergestellt: ", ["error"]],
   "7df4770ed2f899a2": [
     [
@@ -14668,6 +14671,7 @@
   "8178a60ae9696668": "Aktualisiere diesen Server, um Dateien mit Antworten auf Fragen zu senden",
   "817e7ad421192603": "Datensatz wird geladen…",
   "8188ab76f4bf694c": "Diff wird aktualisiert",
+  "8188bc69f6a8db28": "Sitzung",
   "8198a326afacb515": "Mit deiner Codex-CLI verbunden.",
   "8199deb7ae65312b": "Übergeordneter Thread",
   "819b8358f449c6c2": "Zeilenhöhe",
@@ -15342,6 +15346,7 @@
   "87cfc40ccc2aef92": "Keine offenen Issues",
   "87d58280a7c49e0e": "Intervall der Anbieterprüfung in Sekunden",
   "87d593f7d18f1d57": "Dies ist kein lesbares ZIP-Archiv.",
+  "87d5f63f87a015ad": "Verbrauchtes Kontingent",
   "87d9fff2bd603dde": "Befehl",
   "87da4be19ead198d": "CLI reparieren",
   "87e220f3f4ac1c6a": "Unbekannter IndexedDB-Fehler",
@@ -21829,6 +21834,7 @@
   "c2f635b894a95b7a": "Schritt 1 von 2: Gerät öffnen",
   "c301d61dac5c8752": ["In ", ["editor"], " geöffnet"],
   "c3117cc485d775d5": "Einen iOS-Simulator oder Android-Emulator ansehen.",
+  "c31644cd4d2ad754": "Monatlich",
   "c317fa79a76d4963": "Quelltext",
   "c318521a16601632": "Diese Umgebung ist gerade nicht erreichbar. Versuche es erneut, sobald sie wieder verbunden ist.",
   "c3190af064a382a4": "Vom Benutzer gestoppt",
@@ -27587,6 +27593,7 @@
     }
   ],
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
+  "f666ea990aa9847e": "Verbleibendes Kontingent",
   "f66c9318201502e0": "Vollbild öffnen",
   "f66e29b8b0fff02b": "Committen, pushen, Branches und Repositorys verwalten und Pull Requests ändern.",
   "f6729ad1815600e9": ["+", ["percent"], " % in ", ["duration"], " · ", ["time"]],

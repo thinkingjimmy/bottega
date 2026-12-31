@@ -147,7 +147,7 @@ describe("sidebarUsageRings.logic", () => {
       plan: "Ultra",
       minRemainingPercent: 66,
       tone: null,
-      primaryResetAt: Date.parse("2026-12-14T02:00:00.000Z"),
+      checkedAtMs: Date.parse("2026-12-08T09:56:00.000Z"),
     });
     expect(entries[2]).toMatchObject({
       driver: "cursor",

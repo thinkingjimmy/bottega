@@ -9318,6 +9318,7 @@
   "52999f0633d14484": ["Bottega y redémarre et revient dans environ ", ["minutes"], " min."],
   "52a49c91029053f0": "Dossier",
   "52acf53fb73c5091": "tester micro audio lecture boucle enregistrer niveau d’entrée",
+  "52af24ba380776fd": "Claude et GPT · Semaine",
   "52b2b7d96f633199": "Une location se termine après le nombre de minutes de location, même en cours d’utilisation.",
   "52b4d993806cfd39": ["Ce navigateur ne peut pas décoder ", ["codec"], "."],
   "52b61e06ee083a4e": [["agent"], " ne démarre pas et Bottega ne peut pas le réparer seul."],
@@ -12595,6 +12596,7 @@
     " pour le libérer."
   ],
   "6ebc59f64c761a49": "Rien pour l’instant.",
+  "6ec4799503786e66": "Claude et GPT · Session",
   "6ec90227c1607200": "Tous les checks sont passés",
   "6eca3de3fc47c4cc": "Choisir une action de projet",
   "6ed1357c34d130ae": "Vérifier que le serveur de dev est lancé",
@@ -14360,6 +14362,7 @@
   "7de8d5a77f28b27d": "Distant : activé",
   "7de91e99c8908488": "Ouvrez Paramètres -> Gestion de versions et tickets pour configurer ce fournisseur.",
   "7de9d2f24736adbc": "URL d’aperçu (facultatif)",
+  "7df23e116600c044": "Semaine",
   "7df42b68a7c35187": ["Reconnexion : ", ["error"]],
   "7df4770ed2f899a2": [
     [
@@ -14701,6 +14704,7 @@
   "8178a60ae9696668": "Mettez à jour ce serveur pour envoyer des fichiers avec les réponses aux questions",
   "817e7ad421192603": "Chargement du jeu de données…",
   "8188ab76f4bf694c": "Actualisation du diff",
+  "8188bc69f6a8db28": "Session",
   "8198a326afacb515": "Connecté avec votre Codex CLI.",
   "8199deb7ae65312b": "Fil parent",
   "819b8358f449c6c2": "Hauteur des lignes",
@@ -15374,6 +15378,7 @@
   "87cfc40ccc2aef92": "Aucun ticket ouvert",
   "87d58280a7c49e0e": "Intervalle de vérification des fournisseurs en secondes",
   "87d593f7d18f1d57": "Ce n’est pas une archive ZIP lisible.",
+  "87d5f63f87a015ad": "Quota utilisé",
   "87d9fff2bd603dde": "Commande",
   "87da4be19ead198d": "Réparer la CLI",
   "87e220f3f4ac1c6a": "Erreur IndexedDB inconnue",
@@ -21869,6 +21874,7 @@
   "c2f635b894a95b7a": "Étape 1 sur 2 : ouvrir l’appareil",
   "c301d61dac5c8752": ["Ouvert dans ", ["editor"]],
   "c3117cc485d775d5": "Regardez un simulateur iOS ou un émulateur Android.",
+  "c31644cd4d2ad754": "Mois",
   "c317fa79a76d4963": "Code source",
   "c318521a16601632": "Cet environnement est injoignable pour le moment. Réessaie une fois qu’il est reconnecté.",
   "c3190af064a382a4": "Arrêté par l'utilisateur",
@@ -27662,6 +27668,7 @@
     }
   ],
   "f65d50129cd76fd7": "Limitez ce que le client appairé peut faire.",
+  "f666ea990aa9847e": "Quota restant",
   "f66c9318201502e0": "Ouvrir en plein écran",
   "f66e29b8b0fff02b": "Commiter, pousser, gérer les branches et les dépôts, et modifier les pull requests.",
   "f6729ad1815600e9": ["+", ["percent"], "% dans ", ["duration"], " · ", ["time"]],

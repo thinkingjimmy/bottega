@@ -9791,6 +9791,7 @@
   "52999f0633d14484": ["Bottega tam restartuje i wraca za około ", ["minutes"], " min."],
   "52a49c91029053f0": "Folder",
   "52acf53fb73c5091": "testuj mikrofon audio odtwarzanie pętla zapis wejście poziom",
+  "52af24ba380776fd": "Claude i GPT · Tydzień",
   "52b2b7d96f633199": "Dzierżawa kończy się po podanych minutach, nawet podczas użytkowania.",
   "52b4d993806cfd39": ["Ta przeglądarka nie może dekodować ", ["codec"], "."],
   "52b61e06ee083a4e": [["agent"], " can't start, and Bottega can't repair it by itself."],
@@ -13274,6 +13275,7 @@
     " to free it."
   ],
   "6ebc59f64c761a49": "Jeszcze nic.",
+  "6ec4799503786e66": "Claude i GPT · Sesja",
   "6ec90227c1607200": "Wszystkie sprawdzenia zakończyły się powodzeniem",
   "6eca3de3fc47c4cc": "Wybierz działanie projektu",
   "6ed1357c34d130ae": "Potwierdzanie, że serwer deweloperski działa",
@@ -15124,6 +15126,7 @@
   "7de8d5a77f28b27d": "Zdalne: włączone",
   "7de91e99c8908488": "Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby skonfigurować tego dostawcę.",
   "7de9d2f24736adbc": "Adres URL podglądu (opcjonalnie)",
+  "7df23e116600c044": "Tydzień",
   "7df42b68a7c35187": ["Ponowne łączenie: ", ["error"]],
   "7df4770ed2f899a2": [
     [
@@ -15484,6 +15487,7 @@
   "8178a60ae9696668": "Zaktualizuj ten serwer, aby wysyłać pliki z odpowiedziami na pytania",
   "817e7ad421192603": "Ładowanie zbioru danych…",
   "8188ab76f4bf694c": "Odświeżanie diff",
+  "8188bc69f6a8db28": "Sesja",
   "8198a326afacb515": "Połączono z Twoim Codex CLI.",
   "8199deb7ae65312b": "Wątek nadrzędny",
   "819b8358f449c6c2": "Wysokość wiersza",
@@ -16202,6 +16206,7 @@
   "87cfc40ccc2aef92": "No open issues",
   "87d58280a7c49e0e": "Interwał sprawdzania stanu dostawcy w sekundach",
   "87d593f7d18f1d57": "To nie jest czytelne archiwum ZIP.",
+  "87d5f63f87a015ad": "Wykorzystany limit",
   "87d9fff2bd603dde": "Polecenie",
   "87da4be19ead198d": "Repair CLI",
   "87e220f3f4ac1c6a": "Nieznany błąd IndexedDB",
@@ -23107,6 +23112,7 @@
   "c2f635b894a95b7a": "Krok 1 z 2: otwórz urządzenie",
   "c301d61dac5c8752": ["Otwarto w ", ["editor"]],
   "c3117cc485d775d5": "Oglądaj symulator iOS lub emulator Android.",
+  "c31644cd4d2ad754": "Miesiąc",
   "c317fa79a76d4963": "Źródło",
   "c318521a16601632": "Tego środowiska nie da się teraz osiągnąć. Spróbuj ponownie po jego ponownym połączeniu.",
   "c3190af064a382a4": "Zatrzymane przez użytkownika",
@@ -29248,6 +29254,7 @@
     }
   ],
   "f65d50129cd76fd7": "Ogranicz, co sparowany klient może robić.",
+  "f666ea990aa9847e": "Pozostały limit",
   "f66c9318201502e0": "Otwórz na pełnym ekranie",
   "f66e29b8b0fff02b": "Commitowanie, wypychanie, zarządzanie gałęziami i repozytoriami oraz zmienianie pull requestów.",
   "f6729ad1815600e9": ["+", ["percent"], "% za ", ["duration"], " · ", ["time"]],

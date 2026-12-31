@@ -9249,6 +9249,7 @@
   ],
   "52a49c91029053f0": "Pasta",
   "52acf53fb73c5091": "testar microfone áudio reprodução loopback gravar nível de entrada",
+  "52af24ba380776fd": "Claude e GPT · Semanal",
   "52b2b7d96f633199": "Uma reserva termina após os minutos de reserva, mesmo em uso.",
   "52b4d993806cfd39": ["Este navegador não consegue decodificar ", ["codec"], "."],
   "52b61e06ee083a4e": [
@@ -12529,6 +12530,7 @@
     " para liberá-lo."
   ],
   "6ebc59f64c761a49": "Nada ainda.",
+  "6ec4799503786e66": "Claude e GPT · Sessão",
   "6ec90227c1607200": "Todas as verificações passaram",
   "6eca3de3fc47c4cc": "Escolher ação do projeto",
   "6ed1357c34d130ae": "Confirmar que o servidor de desenvolvimento está rodando",
@@ -14286,6 +14288,7 @@
   "7de8d5a77f28b27d": "Remoto ativado",
   "7de91e99c8908488": "Abra Configurações -> Controle de versão e issues para configurar este provedor.",
   "7de9d2f24736adbc": "URL de pré-visualização (opcional)",
+  "7df23e116600c044": "Semanal",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
   "7df4770ed2f899a2": [
     [
@@ -14624,6 +14627,7 @@
   "8178a60ae9696668": "Atualize este servidor para enviar arquivos com respostas a perguntas",
   "817e7ad421192603": "Carregando conjunto de dados…",
   "8188ab76f4bf694c": "Atualizando o diff",
+  "8188bc69f6a8db28": "Sessão",
   "8198a326afacb515": "Conectado com seu Codex CLI.",
   "8199deb7ae65312b": "Thread principal",
   "819b8358f449c6c2": "Altura da linha",
@@ -15300,6 +15304,7 @@
   "87cfc40ccc2aef92": "Nenhuma issue aberta",
   "87d58280a7c49e0e": "Intervalo de verificação dos provedores em segundos",
   "87d593f7d18f1d57": "Este não é um arquivo ZIP legível.",
+  "87d5f63f87a015ad": "Cota usada",
   "87d9fff2bd603dde": "Comando",
   "87da4be19ead198d": "Reparar CLI",
   "87e220f3f4ac1c6a": "Erro desconhecido do IndexedDB",
@@ -21758,6 +21763,7 @@
   "c2f635b894a95b7a": "Etapa 1 de 2: abrir o dispositivo",
   "c301d61dac5c8752": ["Aberto no ", ["editor"]],
   "c3117cc485d775d5": "Acompanhe um iOS Simulator ou Android Emulator.",
+  "c31644cd4d2ad754": "Mensal",
   "c317fa79a76d4963": "Código-fonte",
   "c318521a16601632": "Não é possível acessar este ambiente agora. Tente novamente quando ele se reconectar.",
   "c3190af064a382a4": "Parado pelo usuário",
@@ -27529,6 +27535,7 @@
     }
   ],
   "f65d50129cd76fd7": "Limite o que o cliente pareado pode fazer.",
+  "f666ea990aa9847e": "Cota restante",
   "f66c9318201502e0": "Abrir em tela cheia",
   "f66e29b8b0fff02b": "Fazer commit e push, gerenciar branches e repositórios e alterar pull requests.",
   "f6729ad1815600e9": ["+", ["percent"], "% em ", ["duration"], " · ", ["time"]],

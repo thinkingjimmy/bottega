@@ -9200,6 +9200,7 @@
   "52999f0633d14484": ["Bottega där startar om och är tillbaka om cirka ", ["minutes"], " min."],
   "52a49c91029053f0": "Mapp",
   "52acf53fb73c5091": "testa mikrofon ljud uppspelning loopback spela in indatanivå",
+  "52af24ba380776fd": "Claude och GPT · Vecka",
   "52b2b7d96f633199": "En hyra upphör efter hyrminuterna även om enheten används.",
   "52b4d993806cfd39": ["Den här webbläsaren kan inte avkoda ", ["codec"], "."],
   "52b61e06ee083a4e": [["agent"], " kan inte starta, och Bottega kan inte åtgärda det själv."],
@@ -12437,6 +12438,7 @@
     " för att frigöra den."
   ],
   "6ebc59f64c761a49": "Inget än.",
+  "6ec4799503786e66": "Claude och GPT · Session",
   "6ec90227c1607200": "Alla kontroller godkända",
   "6eca3de3fc47c4cc": "Välj projektåtgärd",
   "6ed1357c34d130ae": "Bekräfta att utvecklingsservern körs",
@@ -14187,6 +14189,7 @@
   "7de8d5a77f28b27d": "Fjärrstyrning på",
   "7de91e99c8908488": "Öppna Inställningar -> Versionshantering och ärenden för att konfigurera den här leverantören.",
   "7de9d2f24736adbc": "Förhandsvisnings-URL (valfritt)",
+  "7df23e116600c044": "Vecka",
   "7df42b68a7c35187": ["Återansluter: ", ["error"]],
   "7df4770ed2f899a2": [
     [
@@ -14516,6 +14519,7 @@
   "8178a60ae9696668": "Uppdatera servern för att skicka filer med svar på frågor",
   "817e7ad421192603": "Läser in dataset…",
   "8188ab76f4bf694c": "Uppdaterar diff",
+  "8188bc69f6a8db28": "Session",
   "8198a326afacb515": "Ansluten med ditt Codex CLI.",
   "8199deb7ae65312b": "Överordnad tråd",
   "819b8358f449c6c2": "Radhöjd",
@@ -15186,6 +15190,7 @@
   "87cfc40ccc2aef92": "Inga öppna ärenden",
   "87d58280a7c49e0e": "Intervall för leverantörens hälsokontroll i sekunder",
   "87d593f7d18f1d57": "Det här är inget läsbart ZIP-arkiv.",
+  "87d5f63f87a015ad": "Använd kvot",
   "87d9fff2bd603dde": "Kommando",
   "87da4be19ead198d": "Laga CLI",
   "87e220f3f4ac1c6a": "Okänt IndexedDB-fel",
@@ -21579,6 +21584,7 @@
   "c2f635b894a95b7a": "Steg 1 av 2: öppna enhet",
   "c301d61dac5c8752": ["Öppnades i ", ["editor"]],
   "c3117cc485d775d5": "Titta på en iOS-simulator eller Android-emulator.",
+  "c31644cd4d2ad754": "Månad",
   "c317fa79a76d4963": "Källkod",
   "c318521a16601632": "Den här miljön går inte att nå just nu. Försök igen när den har anslutit igen.",
   "c3190af064a382a4": "Stoppad av användaren",
@@ -27316,6 +27322,7 @@
     }
   ],
   "f65d50129cd76fd7": "Begränsa vad den parkopplade klienten kan göra.",
+  "f666ea990aa9847e": "Återstående kvot",
   "f66c9318201502e0": "Öppna i helskärm",
   "f66e29b8b0fff02b": "Committa, pusha, hantera grenar och repon och ändra pull requests.",
   "f6729ad1815600e9": ["+", ["percent"], "% om ", ["duration"], " · ", ["time"]],

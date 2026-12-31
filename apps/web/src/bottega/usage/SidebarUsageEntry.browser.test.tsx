@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SidebarUsageEntry, mocked environment presentations, client settings test setter, and vitest browser userEvent.
- * [OUTPUT]: Browser tests covering S2 horizontal agent usage rings, single-agent flat card, multi-agent cascade interaction, P2 pending usage-access flows (mixed & all-pending), narrow/short viewport bounds, footer width budgeting, untouched full buckets, and quota removal reset.
+ * [OUTPUT]: Browser coverage for the usage rings, single scrollable quota panel, keyboard and pointer access, pending permissions, footer overflow, and quota removal.
  * [POS]: Browser coverage for apps/web/src/bottega/usage/SidebarUsageEntry.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -76,6 +76,8 @@ const testState = vi.hoisted(() => {
   };
 });
 
+vi.mock("~/hooks/useNowMinute", () => ({ useNowMinute: () => "2026-12-08T10:00" }));
+
 vi.mock("~/state/presentation", () => ({
   environmentPresentations: {
     presentationsWithProvidersAtom: testState.presentationsAtom,
@@ -149,12 +151,14 @@ function makeProvider(input: {
   readonly displayName?: string;
   readonly plan?: string;
   readonly needsUsageAccess?: boolean;
+  readonly checkedAt?: string;
   readonly windows: ReadonlyArray<{
     readonly id: string;
     readonly kind: "session" | "weekly" | "monthly" | "credits";
     readonly label: string;
     readonly usedPercent: number;
     readonly resetsAt?: string;
+    readonly windowDurationMins?: number;
   }>;
 }): ServerProvider {
   return {
@@ -169,7 +173,7 @@ function makeProvider(input: {
       label: input.plan,
     },
     usageLimits: {
-      checkedAt: "2026-12-08T09:56:00.000Z",
+      checkedAt: input.checkedAt ?? "2026-12-08T09:56:00.000Z",
       ...(input.needsUsageAccess ? { needsUsageAccess: true } : {}),
       windows: input.windows,
     },
@@ -201,6 +205,7 @@ const SAMPLE_PROVIDERS: ServerProvider[] = [
   }),
   makeProvider({
     id: "codex-1",
+    checkedAt: "2026-12-08T09:59:40.000Z",
     driver: "codex",
     displayName: "Codex",
     plan: "ChatGPT Pro Subscription",
@@ -210,7 +215,8 @@ const SAMPLE_PROVIDERS: ServerProvider[] = [
         kind: "weekly",
         label: "Weekly",
         usedPercent: 87,
-        resetsAt: "2099-01-06T00:00:00.000Z",
+        resetsAt: "2026-12-14T10:00:00.000Z",
+        windowDurationMins: 10080,
       },
     ],
   }),
@@ -249,7 +255,7 @@ function renderEntry(
 }
 
 describe("SidebarUsageEntry", () => {
-  it("supports mouse and keyboard navigation (Enter, arrows, Escape returning focus) and View all navigation", async () => {
+  it("opens all providers together, returns focus on Escape and opens usage from the heading", async () => {
     setProviders(SAMPLE_PROVIDERS);
     __setClientSettingsForTests({
       ...DEFAULT_CLIENT_SETTINGS,
@@ -265,92 +271,40 @@ describe("SidebarUsageEntry", () => {
     await expect.element(codexRing).toBeVisible();
     await expect.element(claudeRing).toBeVisible();
 
-    // Keyboard open via Enter opens Level 1 and focuses the trigger's option without auto-opening Level 2.
+    const panel = page.getByRole("dialog", { name: "Agent usage" });
+    const codex = page.getByRole("region", { name: "Codex" });
+    const claude = page.getByRole("region", { name: "Claude" });
+    const heading = page.getByRole("link", { name: "Remaining quota" });
     codexRing.element().focus();
     await userEvent.keyboard("{Enter}");
-    const listbox = page.getByRole("listbox", { name: "Agent usage" });
-    await expect.element(listbox).toBeVisible();
-    await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
-    await expect
-      .element(page.getByRole("option", { name: /Codex/ }))
-      .toHaveAttribute("aria-selected", "false");
-    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    await expect.element(page.getByText("13% left", { exact: true })).not.toBeInTheDocument();
+    await expect.element(panel).toBeVisible();
+    await expect.element(codex.getByText("13%")).toBeVisible();
+    await expect.element(claude.getByText("66%")).toBeVisible();
+    await expect.element(claude.getByText("82%")).toBeVisible();
+    await expect.element(codex.getByText("Updated just now")).toBeVisible();
+    await expect.element(claude.getByText("Updated 4m ago")).toBeVisible();
+    await expect.element(heading).toHaveFocus();
 
-    // Moving between Level 1 rows keeps Level 2 closed until explicitly opened.
-    await userEvent.keyboard("{ArrowDown}");
-    await expect.element(page.getByRole("option", { name: /Claude/ })).toHaveFocus();
-    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
-
-    // ArrowRight opens Level 2 for the focused row; arrows then sync Level 2 and ArrowLeft closes it.
-    await userEvent.keyboard("{ArrowRight}");
-    await expect
-      .element(page.getByRole("option", { name: /Claude/ }))
-      .toHaveAttribute("aria-selected", "true");
-    await expect.element(page.getByText("66% left", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("82% left", { exact: true })).toBeVisible();
-
-    await userEvent.keyboard("{ArrowUp}");
-    await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
-    await expect.element(page.getByText("13% left", { exact: true })).toBeVisible();
-
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    await expect.element(listbox).toBeVisible();
-    await expect.element(page.getByRole("option", { name: /Codex/ })).toHaveFocus();
-
-    // Escape closes the popover and returns focus to the opener ring trigger.
     await userEvent.keyboard("{Escape}");
-    await expect.element(listbox).not.toBeInTheDocument();
+    await expect.element(panel).not.toBeInTheDocument();
     await expect.element(codexRing).toHaveFocus();
 
-    // Mouse click opens Level 1 without Level 2; hover reveals Level 2 without shifting Level 1; clicking a footer ring closes cleanly.
-    await userEvent.click(codexRing);
-    await expect.element(listbox).toBeVisible();
-    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    const level1Card = listbox.element().parentElement!;
-    const anchorRect = codexRing.element().getBoundingClientRect();
-    await vi.waitFor(
-      () => {
-        const rect = level1Card.getBoundingClientRect();
-        expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
-        expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
-      },
-      { timeout: 3000 },
-    );
-
-    await userEvent.hover(page.getByRole("option", { name: /Claude/ }));
-    await expect.element(page.getByText("82% left", { exact: true })).toBeVisible();
-    await vi.waitFor(
-      () => {
-        const rect = level1Card.getBoundingClientRect();
-        expect(Math.abs(rect.left - anchorRect.left)).toBeLessThanOrEqual(1);
-        expect(Math.abs(rect.bottom - (anchorRect.top - 8))).toBeLessThanOrEqual(1);
-      },
-      { timeout: 3000 },
-    );
-
     await userEvent.click(claudeRing);
-    await expect.element(listbox).not.toBeInTheDocument();
-
-    // Reopening starts with Level 2 closed again, and clicking the opener ring toggles it closed.
-    await userEvent.click(codexRing);
-    await expect.element(listbox).toBeVisible();
-    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
-    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    await userEvent.click(codexRing);
-    await expect.element(listbox).not.toBeInTheDocument();
-
-    // Follow the quiet "View all" link to /settings/usage.
+    await expect.element(codex).toBeVisible();
+    await expect.element(claude).toBeVisible();
+    await userEvent.hover(codex);
+    await expect.element(claude).toBeVisible();
     await userEvent.click(claudeRing);
-    await expect.element(page.getByRole("region", { name: "Claude" })).not.toBeInTheDocument();
-    await userEvent.click(page.getByRole("link", { name: "View all" }));
+    await expect.element(panel).not.toBeInTheDocument();
+
+    await userEvent.click(codexRing);
+    await userEvent.click(heading);
     expect(onNavigate).toHaveBeenCalledOnce();
     expect(screen.router?.state.location.pathname).toBe("/settings/usage");
-    await expect.element(listbox).not.toBeInTheDocument();
+    await expect.element(panel).not.toBeInTheDocument();
   });
 
-  it("stacks inside narrow viewports, scrolls tall quota lists in short viewports, keeps percentages unclipped on long labels, and omits signed-in source and bogus Reset", async () => {
+  it("keeps the heading fixed and brings the chosen agent into view in one short, narrow panel", async () => {
     setProviders([
       ...SAMPLE_PROVIDERS,
       makeProvider({
@@ -388,49 +342,66 @@ describe("SidebarUsageEntry", () => {
       language: "en",
       sidebarUsageStyle: "rings",
     });
-    await page.viewport(640, 380);
+    await page.viewport(390, 310);
     await using screen = await renderEntry();
 
     const antigravityRing = screen.getByRole("button", { name: "Antigravity usage: 60% left" });
-    await userEvent.click(antigravityRing);
+    antigravityRing.element().focus();
+    await userEvent.keyboard("{Enter}");
 
+    const panel = page.getByRole("dialog", { name: "Agent usage" });
+    const heading = page.getByRole("link", { name: "Remaining quota" });
     const detail = page.getByRole("region", { name: "Antigravity" });
-    await expect.element(detail).not.toBeInTheDocument();
-    await userEvent.click(page.getByRole("option", { name: /Antigravity/ }));
-    await expect.element(detail).toBeVisible();
-    await expect.element(page.getByText("Gemini Models · Weekly", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("100% left", { exact: true })).toBeVisible();
-    const longRowPercent = page.getByText("96% left", { exact: true });
-    await expect.element(longRowPercent).toBeVisible();
-    // Signed-in accounts are the default source and must not repeat "From Signed-in accounts" on every row.
-    await expect.element(page.getByText(/Signed-in accounts/)).not.toBeInTheDocument();
-    // An untouched full bucket without resetsAt must not display a bogus "Reset" label.
-    await expect.element(page.getByText("Reset", { exact: true })).not.toBeInTheDocument();
-
-    // Wait for Floating UI to finish repositioning the stacked detail card before checking bounds and row layout.
-    await vi.waitFor(
-      () => {
-        const longPercentEl = longRowPercent.element() as HTMLElement;
-        expect(longPercentEl.scrollWidth).toBeLessThanOrEqual(longPercentEl.clientWidth + 1);
-        const detailRect = detail.element().getBoundingClientRect();
-        expect(detailRect.left).toBeGreaterThanOrEqual(0);
-        expect(detailRect.top).toBeGreaterThanOrEqual(0);
-        expect(detailRect.right).toBeLessThanOrEqual(640);
-        expect(detailRect.bottom).toBeLessThanOrEqual(380);
-        expect(longPercentEl.getBoundingClientRect().right).toBeLessThanOrEqual(detailRect.right);
-        const longWindowRow = longPercentEl.closest<HTMLElement>("[data-composer-usage-window]")!;
-        const longRowReset = Array.from(longWindowRow.querySelectorAll("span")).find((el) =>
-          /^Resets in /.test(el.textContent ?? ""),
-        );
-        expect(longRowReset).toBeDefined();
-        expect(longRowReset!.getBoundingClientRect().top).toBeGreaterThan(
-          longPercentEl.getBoundingClientRect().bottom,
-        );
-        const listScrollContainer = detail.element().lastElementChild as HTMLElement;
-        expect(listScrollContainer.scrollHeight).toBeGreaterThan(listScrollContainer.clientHeight);
-      },
-      { timeout: 3000 },
+    const percent = detail.getByText("96%", { exact: true });
+    await expect.element(percent).toBeVisible();
+    const scroll = detail.element().parentElement!;
+    await expect.element(scroll).toHaveFocus();
+    await vi.waitFor(() => {
+      const bounds = panel.element().getBoundingClientRect();
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(390);
+      expect(bounds.bottom).toBeLessThanOrEqual(310);
+      expect(scroll.scrollTop).toBeGreaterThan(0);
+      expect(scroll.scrollWidth).toBe(scroll.clientWidth);
+      expect(percent.element().scrollWidth).toBeLessThanOrEqual(percent.element().clientWidth);
+      expect(detail.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        heading.element().getBoundingClientRect().bottom,
+      );
+      expect(detail.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        scroll.getBoundingClientRect().bottom + 1,
+      );
+    });
+    await Promise.all(
+      panel
+        .element()
+        .getAnimations()
+        .map((animation) => animation.finished),
     );
+    const headingTop = heading.element().getBoundingClientRect().top;
+    const reachedTop = new Promise<void>((resolve) => {
+      scroll.addEventListener("scrollend", () => resolve(), { once: true });
+    });
+    await userEvent.keyboard("{Home}");
+    await reachedTop;
+    expect(scroll.scrollTop).toBe(0);
+    await expect.element(scroll).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    await vi.waitFor(() =>
+      expect(scroll.scrollTop + scroll.clientHeight).toBeGreaterThanOrEqual(
+        scroll.scrollHeight - 1,
+      ),
+    );
+    expect(heading.element().getBoundingClientRect().top).toBe(headingTop);
+    await expect.element(detail.getByText("100%", { exact: true })).toBeVisible();
+    await expect.element(page.getByText(/Signed-in accounts/)).not.toBeInTheDocument();
+    await expect.element(page.getByText("Reset", { exact: true })).not.toBeInTheDocument();
+    const codexRing = screen.getByRole("button", { name: "Codex usage: 13% left" });
+    await userEvent.click(codexRing);
+    await expect.element(panel).toBeVisible();
+    await vi.waitFor(() => expect(scroll.scrollTop).toBe(0));
+    await userEvent.keyboard("{Escape}");
+    await expect.element(codexRing).toHaveFocus();
   });
 
   it("reduces visible rings on narrow 208px sidebars so Updates stays inside the footer", async () => {
@@ -473,8 +444,11 @@ describe("SidebarUsageEntry", () => {
     );
 
     await userEvent.click(overflowBtn);
-    await expect.element(page.getByRole("option", { name: /OpenCode/ })).toBeVisible();
-    await expect.element(page.getByRole("region")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("region", { name: "OpenCode" })).toBeVisible();
+    await expect.element(page.getByRole("region", { name: "Codex" })).toBeVisible();
+    expect(
+      page.getByRole("dialog", { name: "Agent usage" }).element().clientHeight,
+    ).toBeLessThanOrEqual(384);
   });
 
   it("clears popup state when quota data disappears while open so it does not reopen on its own", async () => {
@@ -488,61 +462,44 @@ describe("SidebarUsageEntry", () => {
     await using screen = await renderEntry();
 
     await userEvent.click(screen.getByRole("button", { name: "Codex usage: 13% left" }));
-    await expect.element(page.getByRole("listbox", { name: "Agent usage" })).toBeVisible();
+    await expect.element(page.getByRole("dialog", { name: "Agent usage" })).toBeVisible();
 
     // Quota disappears while popover is open -> falls back to classic Usage button.
     setProviders([]);
     await expect.element(screen.getByRole("button", { name: "Usage" })).toBeVisible();
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
+    await expect.element(page.getByRole("dialog", { name: "Agent usage" })).not.toBeInTheDocument();
 
     // Quota returns -> rings render closed instead of reopening the old popover.
     setProviders(SAMPLE_PROVIDERS);
     await expect
       .element(screen.getByRole("button", { name: "Codex usage: 13% left" }))
       .toBeVisible();
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
+    await expect.element(page.getByRole("dialog", { name: "Agent usage" })).not.toBeInTheDocument();
   });
 
-  it("opens a direct single flat card without a listbox when only one agent has usage data", async () => {
+  it("keeps the single-provider heading and meters in sync with the used quota setting", async () => {
     setManageable(true);
     setProviders([SAMPLE_PROVIDERS[1]!]);
     __setClientSettingsForTests({
       ...DEFAULT_CLIENT_SETTINGS,
       language: "en",
+      usageLimitsShowUsed: true,
       sidebarUsageStyle: "rings",
     });
     await page.viewport(1280, 900);
-    const onNavigate = vi.fn();
-    await using screen = await renderEntry({ onNavigate });
+    await using screen = await renderEntry();
 
     const codexRing = screen.getByRole("button", { name: "Codex usage: 13% left" });
     await expect.element(codexRing).toBeVisible();
 
-    // Keyboard open skips any redundant overview list and focuses View all directly.
     codexRing.element().focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(page.getByRole("region", { name: "Codex" })).toBeVisible();
-    await expect
-      .element(page.getByRole("listbox", { name: "Agent usage" }))
-      .not.toBeInTheDocument();
-    await expect.element(page.getByText("Weekly", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("13% left", { exact: true })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "View all" })).toHaveFocus();
-
-    // Escape closes the flat card and returns focus to the ring button.
-    await userEvent.keyboard("{Escape}");
-    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
-    await expect.element(codexRing).toHaveFocus();
-
-    // Follow View all to /settings/usage.
-    await userEvent.click(codexRing);
-    await userEvent.click(page.getByRole("link", { name: "View all" }));
-    expect(onNavigate).toHaveBeenCalledOnce();
-    expect(screen.router?.state.location.pathname).toBe("/settings/usage");
+    const weekly = page.getByRole("meter", { name: "Weekly" });
+    await expect.element(weekly).toHaveAttribute("aria-valuenow", "87");
+    await expect.element(weekly.getByText("Ahead of pace")).toBeVisible();
+    await expect.element(page.getByText("87%", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Used quota" })).toHaveFocus();
   });
 
   it("shows a pending-access strip when another agent needs permission, isolates open dialog prompts, and clears cleanly on scope loss", async () => {
@@ -645,7 +602,7 @@ describe("SidebarUsageEntry", () => {
     await expect
       .element(page.getByText("Codex, Claude need permission to show quota."))
       .toBeVisible();
-    const viewAll = page.getByRole("link", { name: "View all" });
+    const viewAll = page.getByRole("link", { name: "Usage" });
     await expect.element(viewAll).toBeVisible();
     expect(viewAll.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(260);
 
