@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Rendered workspace bounds, numbered stops, and a static contour tile.
- * [OUTPUT]: Pine Loop navigation, page-wide route around the hero controls and scroll progress.
+ * [OUTPUT]: Pine Loop navigation and scroll progress, with the compact route emerging from the hero preview.
  * [POS]: Weekend Atlas on the All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,12 +24,13 @@ function routePoints(page: HTMLElement, area: DOMRect) {
   };
   const center = (r: Rect): Point => [r.x + r.width / 2, r.y + r.height / 2];
   const pos = stops.map((id) => center(box("#" + id + " .at-badge")));
-  const origin = center(box(".at-start i"));
   const hero = box(".at-hero-window"),
     plan = box("#plan .at-window"),
     design = box("#design .at-window"),
     dev = box("#develop .at-window"),
     report = box(".at-carousel");
+  // Start under the preview on narrow screens so the line and progress dot both clear the copy.
+  const origin = center(compact ? hero : box(".at-start i"));
   const p: Point[] = [origin];
   const add = (x: number, y: number) => p.push([x, y]);
   const inside = (panel: Rect, x: number, t: number) =>
@@ -38,17 +39,11 @@ function routePoints(page: HTMLElement, area: DOMRect) {
   if (compact) {
     const edge = plan.x * 0.52;
     const rim = Math.max(10, Math.min(50, edge));
-    add(w - rim - 5, origin[1] + 55);
-    add(w - rim, hero.y - 89);
-    // Keep the bend below the full-width download button on phones.
-    if (w <= 560) add(w - rim - 2, hero.y - 31);
-    add(w - rim - 35, hero.y - (w <= 560 ? 10 : 18));
-    inside(hero, 0.65, 0.15);
-    inside(hero, 0.48, 0.55);
-    inside(hero, 0.7, 0.92);
-    add(hero.x + hero.width * 0.65, hero.bottom + 41);
-    add(w * 0.47, y1 - 61);
-    add(w * 0.27, y1 - 74);
+    inside(hero, 0.5, 0.85);
+    inside(hero, 0.5, 1);
+    add(w * 0.46, hero.bottom + 36);
+    add(w * 0.36, y1 - 65);
+    add(w * 0.24, y1 - 75);
     add(x1 + 12, y1 - 44);
     add(x1, y1);
     [plan, design, dev, report].forEach((panel, i) => {
@@ -249,11 +244,14 @@ export function Trail() {
       (node) => observer.observe(node),
     );
     window.addEventListener("scroll", schedule, { passive: true });
+    // A height-only viewport change moves the progress point without resizing the map.
+    window.addEventListener("resize", schedule);
     motion.addEventListener("change", schedule);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
       motion.removeEventListener("change", schedule);
     };
   }, []);
