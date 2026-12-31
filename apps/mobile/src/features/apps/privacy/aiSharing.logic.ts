@@ -72,7 +72,7 @@ export function needsGitGeneration(input: {
 }
 
 export function sharingScope(input: SharingInput) {
-  if (input.purpose === "appTask" && !input.app) return null;
+  if ((input.purpose === "appTask" || input.purpose === "app") && !input.app) return null;
   const purpose = input.app ? [input.purpose, appSourceKey(input.app)] : input.purpose;
   const rows = new Map<string, string>();
   const routes: string[] = [];
