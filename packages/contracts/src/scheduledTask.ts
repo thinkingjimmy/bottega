@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { approvedAiFields } from "./bottegaAiSharing.ts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -283,6 +285,8 @@ export function scheduledTaskEffectiveSendMode(
 }
 
 export const ScheduledTask = Schema.Struct({
+  // bottega: Persist the selected service across deferred runs.
+  ...approvedAiFields,
   id: ScheduledTaskId,
   title: TrimmedNonEmptyString,
   prompt: TrimmedNonEmptyString,
@@ -345,6 +349,8 @@ export const ScheduledTaskListResult = Schema.Struct({
 export type ScheduledTaskListResult = typeof ScheduledTaskListResult.Type;
 
 export const ScheduledTaskUpsertInput = Schema.Struct({
+  // bottega: Persist the selected service across deferred runs.
+  ...approvedAiFields,
   id: Schema.optional(ScheduledTaskId),
   requireExisting: Schema.optional(Schema.Boolean).annotate({
     description:
@@ -379,6 +385,8 @@ export const ScheduledTaskUpsertInput = Schema.Struct({
 export type ScheduledTaskUpsertInput = typeof ScheduledTaskUpsertInput.Type;
 
 export const ScheduledTaskSetEnabledInput = Schema.Struct({
+  // bottega: Persist the selected service across deferred runs.
+  ...approvedAiFields,
   id: ScheduledTaskId,
   enabled: Schema.Boolean,
 });
@@ -390,6 +398,8 @@ export const ScheduledTaskDeleteInput = Schema.Struct({
 export type ScheduledTaskDeleteInput = typeof ScheduledTaskDeleteInput.Type;
 
 export const ScheduledTaskRunNowInput = Schema.Struct({
+  // bottega: Persist the selected service across deferred runs.
+  ...approvedAiFields,
   id: ScheduledTaskId,
 });
 export type ScheduledTaskRunNowInput = typeof ScheduledTaskRunNowInput.Type;

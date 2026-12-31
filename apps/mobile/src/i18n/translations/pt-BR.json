@@ -2123,6 +2123,10 @@
   "2096b2b2f4610221": "Nenhum computador foi avisado. Abra o Bottega de novo neste dispositivo quando estiver online.",
   "20973d6691a119af": "Tentando conectar novamente…",
   "20a26851a7d52523": "Remover",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " envia seus comentários, os arquivos relevantes do projeto e o contexto da conversa a este serviço para atualizar o artefato."
+  ],
   "20bcb51b72f81d18": "Carregar mesmo assim",
   "20c5f881388e0d08": "Não foi possível concluir a ativação das notificações",
   "20de429f218cecde": [["name"], " está sobrecarregado"],
@@ -6419,6 +6423,7 @@
   "675ace56292fd9f2": "Filtrar por projeto",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Os agentes daqui poderão iniciar threads, enviar mensagens e aguardá-las lá. Ela aparece em Compartilhamento e acesso → Dispositivos conectados daquela máquina, onde pode ser removida.",
+  "6780c7239bab64c1": "Atualize o Bottega no computador para verificar o serviço de IA antes de enviar.",
   "6788f89a9d8b676d": [
     "perguntou ",
     [
@@ -6791,6 +6796,7 @@
       }
     ]
   ],
+  "6c47d9a3dfce171c": "Confira o serviço de IA antes de reativar esta tarefa.",
   "6c49a7f003b216bf": "Nenhuma verificação com falha para executar novamente",
   "6c4bb78722352f63": "Mantém o branch padrão atualizado quando não há alterações locais.",
   "6c4de4cc13b94301": "Mudar para visualização em cartões",
@@ -8317,6 +8323,7 @@
     "\" está sendo usado duas vezes."
   ],
   "83a931e05f64c696": ["Vincular várias máquinas a ", ["environment"], "…"],
+  "83ade41ede061adb": "A fila ou o serviço de IA mudou. Confira as mensagens antes de enviá-las novamente.",
   "83af7104b683b346": "Raiz do repositório",
   "83afa97c0af23107": [
     [
@@ -9724,6 +9731,10 @@
   "95b073613e3f05cc": "Sessão sem título",
   "95be9183d2878d55": "Parar prévia",
   "95e2dbc011342486": ["Diminuir ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " envia as alterações no código e o contexto relevante da conversa a este serviço para escrever mensagens de commit e descrições de pull requests."
+  ],
   "95f6e6eb39eb739a": "A entrega não foi confirmada. A mensagem original ainda pode chegar.",
   "95f83c7a8fca3def": "Mesclar de volta na origem",
   "96049c45cbd5f0e5": "Não foi possível carregar os turnos anteriores. Tente novamente.",
@@ -11024,6 +11035,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " usa uma versão antiga do Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ não resolvidas"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " envia a tarefa deste app, os arquivos relevantes do projeto e os resultados das ferramentas a este serviço para executar a tarefa."
+  ],
   "a6fa2e924e9b2ab2": "Retomar na renovação",
   "a6fb12d3c1a0859c": "Tentar atualizar novamente",
   "a70213a92747bc79": [["count"], " trabalhando"],
@@ -14402,6 +14417,10 @@
   "db538e2eba4af9d6": "Desenvolvimento",
   "db5c97ba37b447fc": "Ver relay",
   "db6a463e0ab588d4": ["Extraindo o ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " envia trechos da conversa e anexos relevantes a este serviço para gerar um título."
+  ],
   "db6e935f737ae3c0": "Mensagens, rótulos e títulos acompanham este tamanho.",
   "db714e2e3e4ef7a4": ["Não foi possível carregar os ambientes do ", ["product"]],
   "db75c621532c2eac": "Estado",

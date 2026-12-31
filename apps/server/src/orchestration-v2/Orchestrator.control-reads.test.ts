@@ -1,3 +1,5 @@
+// bottega: Exercise stored recipient checks on promotion and edits.
+import { aiRecipient } from "@t3tools/contracts/bottega";
 import * as NodeSqlite from "node:sqlite";
 
 import { assert, it } from "@effect/vitest";
@@ -68,6 +70,8 @@ const instanceId = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.1-codex" };
 const adapter = {
   instanceId,
+  // bottega: Make delivery use the adapter that received the command.
+  recipientSnapshot: Effect.succeed({ instanceId, driver: "codex", models: [] }),
   driver: ProviderDriverKind.make("codex"),
   getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
@@ -4108,10 +4112,44 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
     const walks = yield* historyWalks("message.dispatch");
     const queuedRun = (yield* projections.getThreadProjection(threadId)).runs.at(-1)!;
     assert.equal(queuedRun.status, "queued");
+    // bottega: A stale queue snapshot cannot release a newly added message.
+    const stale = yield* orchestrator
+      .dispatch({
+        type: "queue.resume",
+        threadId,
+        commandId: CommandId.make("resume:stale"),
+        approvedQueue: { messages: [], helpers: [] },
+      })
+      .pipe(Effect.result);
+    assert.equal(stale._tag, "Failure");
+    const approvedAi = {
+      service: aiRecipient([{ instanceId, driver, models: [] }], modelSelection)!.id,
+      helpers: [],
+    };
+    yield* orchestrator.dispatch({
+      type: "queued-run.edit",
+      threadId,
+      commandId: CommandId.make("edit:obsolete"),
+      runId: queuedRun.id,
+      text: "Request queued",
+      approvedAi: { service: "obsolete", helpers: [] },
+    });
+    const refused = yield* orchestrator
+      .dispatch({
+        type: "queued-message.promote-to-steer",
+        threadId,
+        commandId: CommandId.make("promote:obsolete"),
+        queuedRunId: queuedRun.id,
+        targetRunId: activeRun.id,
+      })
+      .pipe(Effect.result);
+    assert.equal(refused._tag, "Failure");
     stopReads.length = 0;
     yield* observed(
       orchestrator.dispatch({
         type: "queued-run.edit",
+        // bottega: The replacement text carries a fresh grant.
+        approvedAi,
         commandId: CommandId.make("edit:long-history-reads"),
         threadId,
         runId: queuedRun.id,
@@ -4187,6 +4225,11 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
     walks.push(...(yield* historyWalks(type)));
 
     const after = yield* projections.getThreadProjection(threadId);
+    // bottega: Promotion must not strip the grant when replacing the message.
+    assert.deepEqual(
+      after.messages.find((message) => message.id === queuedRun.userMessageId)?.approvedAi,
+      approvedAi,
+    );
     assert.deepEqual(
       after.messages.filter((message) => message.role === "user").map((message) => message.text),
       [
