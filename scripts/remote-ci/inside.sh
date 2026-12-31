@@ -24,7 +24,7 @@ if [ "$mode" = full ]; then
     check pnpm --dir apps/web exec vp test run --project browser --shard="$batch/6" --maxWorkers=1
   done
   check pnpm --dir apps/desktop run test --maxWorkers=2
-  check pnpm --dir apps/mobile run test --maxWorkers=2
+  check pnpm --dir apps/mobile exec vp test run --maxWorkers=2
   check pnpm --filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop' \
     --filter '!@t3tools/mobile' -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
   for shard in 1 2 3 4 5 6; do

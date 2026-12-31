@@ -242,8 +242,9 @@ jobs:
         if: matrix.suite == 'desktop'
       # bottega: Vitest's default, one worker fewer than the threads, was faster for mobile than
       # two workers and no slower than four when timed on one runner.
+      # bottega: vite-plus 1.12 rejects duplicate package.json scripts alongside vite.config.ts tasks.
       - timeout-minutes: ${{ matrix.test_timeout }}
-        run: pnpm --dir apps/mobile run test
+        run: pnpm --dir apps/mobile exec vp test run
         if: matrix.suite == 'mobile'
       - name: Run package tests
         if: startsWith(matrix.suite, 'packages')
