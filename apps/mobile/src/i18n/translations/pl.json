@@ -332,6 +332,7 @@
   "04d5b11def8ab0fe": "Rebase i scal",
   "04e194d3cc7ae81e": "autouzupełnianie",
   "04e7b762ed2c5c71": "Tu Codex przechowuje ustawienia, dane logowania i sesje. Ustawia CODEX_HOME.",
+  "04ea5457b0f2c371": "Zezwól i wyślij",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Wczytywanie folderów…",
   "0500510ef920a780": "Dostosuj rozmiary czcionki osobno dla sekcji Kod i diffy oraz terminala.",
@@ -1715,6 +1716,7 @@
   "1bad334541b79533": ["Usuń żądanie przeglądu od ", ["login"]],
   "1baf224aab602ee7": "Zamknij obraz",
   "1bb7a8064185c372": "Widok",
+  "1bb982ed32e43533": "Udostępnianie danych AI wymaga Twojej zgody. Sprawdź wersję roboczą i wyślij ponownie.",
   "1bc077d73c9484de": "dostęp do przeglądarki",
   "1bc76534865951ed": "Otwórz go w przeglądarce plików, zapisz albo dodaj do czatu.",
   "1bc98082547bea7b": "Ten wątek pracuje. Najpierw go przerwij, a potem spróbuj ponownie.",
@@ -2257,6 +2259,7 @@
     "."
   ],
   "22aa380db6f12f31": "Zapisz bezpiecznie",
+  "22c203c8279e5d82": "Nie udało się zapisać wyboru. Nic nie wysłano.",
   "22d03bac81f58e91": "Ten pusty folder zostanie usunięty.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Wszystkie kontrole",
@@ -2669,6 +2672,7 @@
     },
     " aby dodać jedno."
   ],
+  "28583b6b15f75ffa": "Treść może obejmować dane osobowe. Aby cofnąć zgodę, przejdź do Ustawienia → O aplikacji.",
   "285a0f1e0c20c4bc": "Ten dostęp wygasł.",
   "285a81db1c306669": "Nie udało się cofnąć dokończenia wątku",
   "287c3a4af473530e": "Dokumentacja",
@@ -4916,7 +4920,6 @@
   "49c9534958ff7cf8": "Ostatnio modyfikowane",
   "49c9b8a07b7e7cf2": ["Ukryj szczegóły połączenia dla ", ["title"]],
   "49cdbde045bf626b": ["Dotknij, aby połączyć w ", ["app"]],
-  "49cdf81a7cacba8c": "Informacje prawne",
   "49cf219449e41d57": "Poprzedni dostęp jest wstrzymany. W sekcji „Bez projektu” zatwierdzaj każde pytanie osobno.",
   "49d1be29d40cbc2f": "Jeszcze niepowiązano",
   "49d1fea9aeb4b81f": "Folder lokalny",
@@ -5084,7 +5087,6 @@
   "4ca0309557e3e88e": ["Jednorazowo, ", ["date"], " o ", ["time"]],
   "4ca6604763ab9ec4": "Przydzielony",
   "4caa6ffee1092bb4": "czytanie na głos",
-  "4caaafb5bd6e5556": "Informacje prawne",
   "4cb6713c457f6d35": ["Nieosiągalny w ", ["environment"]],
   "4cbc877d12a5a1c1": "Nie udało się przywrócić niewysłanej wiadomości.",
   "4cc505ac3795d0e4": "Nieosiągalny",
@@ -5696,6 +5698,7 @@
     ]
   ],
   "5711fad64864f5bd": "Bieżący adres URL przestaje działać natychmiast.",
+  "5712334a5890e030": "To urządzenie ponownie poprosi o zgodę przed wysłaniem nowych żądań z tego konta. Wysłane dane nie zostaną usunięte, a zadania na komputerze będą kontynuowane. Dyktowanie i czytanie na głos możesz zmienić w sekcji Głos.",
   "571efb12978c1c17": ["Kontekst skompaktowany po ", ["age"], " bezczynności"],
   "573cc24c455d486e": [
     "Konfiguracja w tle nadal działa: ",
@@ -6100,6 +6103,10 @@
     ]
   ],
   "5d846b3658d199c0": "Rozpoczynaj nowe wątki w istniejącym obszarze roboczym.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " wysyła szczegóły żądania scalenia i odpowiedni kod do tej usługi, aby utworzyć przewodnik po przeglądzie."
+  ],
   "5d89f2d97c963ea7": "Wymaga Ciebie",
   "5d8e9eaa0b66771c": "Ten tekst pojawia się więcej niż raz. Wybierz zaznaczony fragment.",
   "5d90387035d41443": "Allow camera access",
@@ -7412,6 +7419,7 @@
     ]
   ],
   "703c4066fe412be9": ["Usuń ", ["name"], " z ulubionych"],
+  "703dddcf7b4132bc": "Zarządzaj kontem lub je usuń",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": [
     "Ten plik motywu używa nieobsługiwanej wersji. Oczekiwano ",
@@ -8650,6 +8658,7 @@
   "8250168b4848d840": "Wymagany dostęp do aparatu",
   "82527dc19c9b951d": "Nie udało się wczytać szkiców, więc prompt nie został dodany.",
   "8253bf01dd74b3f5": "Przejdź do pliku",
+  "8253f3871fb0d7ac": "Polityka prywatności",
   "8256c42ae74786f2": "zaczynaj od zdalnego",
   "82632dd41c405179": "Ładowanie wierszy…",
   "826b09a7a6670d64": "Nie udało się odczytać jednego udostępnionego pliku.",
@@ -11045,6 +11054,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Zezwolić na udostępnianie danych AI?",
   "9db33b41d0c1c895": "Nagłówek",
   "9dbe8b76006179c9": "Połączenie nie powiodło się",
   "9dc6388b019d40b1": "Otwiera obszar roboczy grupy.",
@@ -11451,6 +11461,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Nie udało się cofnąć zgody. Odblokuj urządzenie i spróbuj ponownie.",
   "a2d531704cf91055": ["Wpisz pytanie po ", ["command"], ", a następnie wyślij je."],
   "a2dc6f9019170ad9": [
     [
@@ -11709,6 +11720,7 @@
   "a788b88c997a29aa": "Git niedostępny",
   "a78b9776c0784943": "Agent",
   "a78c8455ab1af621": "Nie udało się przesłać decyzji zatwierdzenia.",
+  "a790c90586fe131f": "Przed wysłaniem połącz się z komputerem, aby sprawdzić usługę AI.",
   "a793f341a24b2f28": "Zapisane w pamięci podręcznej dane pozostają dostępne. Terminal wczyta się, gdy połączenie wróci.",
   "a796b45c2e893fdf": [
     [
@@ -12643,6 +12655,7 @@
   "b574088365d63a31": ["Ukryj model: ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Policz unikalne wartości w polu ", ["field"]],
   "b57dc8241168f7d4": ["Usunąć pusty folder „", ["name"], "”?"],
+  "b580a62c8f10fb67": "Cofnąć zgodę na udostępnianie danych AI?",
   "b586099637c674fd": [
     [
       "status",
@@ -13730,6 +13743,10 @@
   "c51b91f33e09ec5c": "domyślny obszar roboczy",
   "c5385a5c132bc69a": "Przestać udostępniać?",
   "c5484bcf6e0540f0": "Wszystkie komputery z Twojego planu są w użyciu.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " wysyła dane wprowadzone w aplikacji do poniższej usługi, aby wygenerować odpowiedź."
+  ],
   "c574c9ec59fa6145": "limity użycia",
   "c576ae38108ad78e": [["names"], " zareagował emoji śmiechu"],
   "c5781c7dc941bb6d": "Nie udało się utworzyć tabeli. Spróbuj ponownie.",
@@ -14799,6 +14816,7 @@
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
   "d56ee365797fccd0": "Widoki",
   "d5719344a523fceb": "Whiteboard",
+  "d57df20daa9f0b92": "Cofnij zgodę na udostępnianie danych AI",
   "d58cd2a76b084587": "Usuwa wpisy checkoutu wybranej maszyny i ich wątki. Inne maszyny i pliki na dysku pozostają nietknięte.",
   "d5a3e620a8c7c609": [
     [
@@ -16612,7 +16630,16 @@
   "eb15d1de4b3d5b39": "Twoja sesja konta na tym komputerze nie może skonfigurować delegowania agentów. Zaloguj się ponownie w Ustawienia → Connect i spróbuj jeszcze raz.",
   "eb18941d08cbd941": "Nieosiągalne",
   "eb1ec0903b8ed338": "Ten komputer nie ma powiązanych komputerów.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " może wysyłać wiadomości, załączniki, pliki projektu i wyniki poleceń do tych usług, aby odpowiadać, wykonywać zadania oraz tworzyć tytuły czatów i nazwy gałęzi."
+  ],
   "eb2c6bd744940fda": "Wygenerowany klucz publiczny DPoP jest nieprawidłowy.",
+  "eb381657d6e1236d": [
+    "Przy każdym uruchomieniu tego zadania ",
+    ["computer"],
+    " może wysyłać polecenie, pliki projektu i wyniki narzędzi do tych usług. Wyłącz zadanie, aby zapobiec kolejnym uruchomieniom."
+  ],
   "eb3d2650a8b6632a": "Przeszukiwanie sieci",
   "eb46001dcc19a82b": "Nikt nie może być tu przydzielony",
   "eb481dd84d147c71": [

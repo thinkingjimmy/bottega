@@ -75,6 +75,8 @@ export const QueuedThreadMessageSchema = Schema.Struct({
   commandId: CommandId,
   text: Schema.String,
   restoreToDraft: Schema.optional(Schema.Boolean),
+  // bottega: Keep the device-only grant reference with deferred messages.
+  sharingReceipt: Schema.optional(Schema.String),
   context: Schema.optional(OrchestrationMessageContext),
   attachments: Schema.Array(DraftComposerAttachmentSchema),
   modelSelection: Schema.optional(ModelSelection),
@@ -114,6 +116,8 @@ export interface QueuedThreadMessage {
   readonly commandId: CommandId;
   readonly text: string;
   readonly restoreToDraft?: boolean;
+  // bottega: Revoked approvals cannot be revived by a later opt-in.
+  readonly sharingReceipt?: string;
   readonly context?: OrchestrationMessageContext;
   readonly attachments: ReadonlyArray<DraftComposerAttachment>;
   readonly modelSelection?: ModelSelectionType;

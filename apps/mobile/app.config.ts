@@ -266,6 +266,22 @@ const config: ExpoConfig = {
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
+    // bottega: Connect uses these linked identifiers for sign-in, pairing and notifications.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyCollectedDataTypes: [
+        "NSPrivacyCollectedDataTypeEmailAddress",
+        "NSPrivacyCollectedDataTypeUserID",
+        "NSPrivacyCollectedDataTypeDeviceID",
+        // bottega: Live Activity snapshots on the relay can include project and thread names.
+        "NSPrivacyCollectedDataTypeOtherUserContent",
+      ].map((NSPrivacyCollectedDataType) => ({
+        NSPrivacyCollectedDataType,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+      })),
+    },
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
     associatedDomains: [
       `applinks:${variant.relyingParty}`,

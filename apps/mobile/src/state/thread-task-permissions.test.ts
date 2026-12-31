@@ -455,7 +455,12 @@ describe("mobile task permissions", () => {
         draftAttachments: [],
         titleSeed: "why does this fail?",
       },
-      { runtimeMode: "approval-required", modelSelection: selection },
+      // bottega: Setup can outlive consent. The fork must be able to check again before sending.
+      {
+        runtimeMode: "approval-required",
+        modelSelection: selection,
+        privacyDenial: expect.any(Function),
+      },
     );
     expect(state.enqueue).not.toHaveBeenCalled();
     expect(state.clearDraft).toHaveBeenCalled();

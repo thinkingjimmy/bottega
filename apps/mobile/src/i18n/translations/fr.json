@@ -327,6 +327,7 @@
   "04d5b11def8ab0fe": "Rebase and merge",
   "04e194d3cc7ae81e": "saisie semi-automatique",
   "04e7b762ed2c5c71": "Où Codex conserve ses paramètres, sa connexion et ses sessions. Définit CODEX_HOME.",
+  "04ea5457b0f2c371": "Autoriser et envoyer",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Chargement des dossiers…",
   "0500510ef920a780": "Ajustez indépendamment la taille de police pour Code et diffs et le terminal.",
@@ -1684,6 +1685,7 @@
   "1bad334541b79533": ["Retirer la demande de revue à ", ["login"]],
   "1baf224aab602ee7": "Fermer l’image",
   "1bb7a8064185c372": "Voir",
+  "1bb982ed32e43533": "Votre accord est nécessaire pour partager des données avec l’IA. Vérifiez votre brouillon et renvoyez-le.",
   "1bc077d73c9484de": "accès au navigateur",
   "1bc76534865951ed": "Ouvrez-le dans la visionneuse de fichiers, enregistrez-le ou ajoutez-le à la discussion.",
   "1bc98082547bea7b": "Ce fil est en cours. Interrompez-le d’abord, puis réessayez.",
@@ -2196,6 +2198,7 @@
     " est joignable."
   ],
   "22aa380db6f12f31": "Enregistrer de façon sécurisée",
+  "22c203c8279e5d82": "Impossible d’enregistrer votre choix. Rien n’a été envoyé.",
   "22d03bac81f58e91": "Ce dossier vide sera supprimé.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Toutes les vérifications",
@@ -2588,6 +2591,7 @@
     },
     " pour en ajouter un."
   ],
+  "28583b6b15f75ffa": "Ces données peuvent être personnelles. Vous pouvez retirer votre accord dans Paramètres → À propos.",
   "285a0f1e0c20c4bc": "Cet accès a pris fin.",
   "285a81db1c306669": "Impossible de rouvrir le fil",
   "287c3a4af473530e": "Documentation",
@@ -4720,7 +4724,6 @@
   "49c9534958ff7cf8": "Modifiés récemment",
   "49c9b8a07b7e7cf2": ["Masquer les détails de connexion de ", ["title"]],
   "49cdbde045bf626b": ["Touchez pour vous connecter dans ", ["app"]],
-  "49cdf81a7cacba8c": "Mentions légales",
   "49cf219449e41d57": "L’accès précédent est suspendu. Dans « Sans projet », approuvez chaque question séparément.",
   "49d1be29d40cbc2f": "Pas encore associé",
   "49d1fea9aeb4b81f": "Dossier local",
@@ -4888,7 +4891,6 @@
   "4ca0309557e3e88e": ["Une fois, le ", ["date"], " à ", ["time"]],
   "4ca6604763ab9ec4": "Assigné",
   "4caa6ffee1092bb4": "lecture à voix haute",
-  "4caaafb5bd6e5556": "Mentions légales",
   "4cb6713c457f6d35": ["Injoignable sur ", ["environment"]],
   "4cbc877d12a5a1c1": "Le message non envoyé n’a pas pu être restauré.",
   "4cc505ac3795d0e4": "Injoignable",
@@ -5478,6 +5480,7 @@
     ]
   ],
   "5711fad64864f5bd": "L’URL actuelle cesse immédiatement de fonctionner.",
+  "5712334a5890e030": "Cet appareil vous redemandera votre accord avant tout nouvel envoi depuis ce compte. Les données déjà envoyées seront conservées et les tâches sur l’ordinateur continueront. Gérez la dictée et la lecture à voix haute dans Voix.",
   "571efb12978c1c17": ["Contexte compacté après ", ["age"], " d’inactivité"],
   "573cc24c455d486e": [
     "La configuration en arrière-plan est toujours en cours : ",
@@ -5874,6 +5877,10 @@
     ]
   ],
   "5d846b3658d199c0": "Démarre les nouveaux fils dans l’espace de travail existant.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " envoie les détails de la demande de fusion et le code pertinent à ce service pour créer un guide de relecture."
+  ],
   "5d89f2d97c963ea7": "Vous attendent",
   "5d8e9eaa0b66771c": "Ce texte apparaît plusieurs fois. Choisissez le passage que vous avez sélectionné.",
   "5d90387035d41443": "Autoriser l’accès à la caméra",
@@ -7091,6 +7098,7 @@
     ]
   ],
   "703c4066fe412be9": ["Retirer ", ["name"], " des favoris"],
+  "703dddcf7b4132bc": "Gérer ou supprimer le compte",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": [
     "Ce fichier de thème utilise une version non prise en charge. Version attendue : ",
@@ -8233,6 +8241,7 @@
   "8250168b4848d840": "Accès à l’appareil photo requis",
   "82527dc19c9b951d": "Les brouillons n’ont pas pu être chargés, le prompt n’a donc pas été ajouté.",
   "8253bf01dd74b3f5": "Aller au fichier",
+  "8253f3871fb0d7ac": "Politique de confidentialité",
   "8256c42ae74786f2": "partir du distant",
   "82632dd41c405179": "Chargement des lignes…",
   "826b09a7a6670d64": "Un fichier partagé n’a pas pu être lu.",
@@ -10418,6 +10427,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Autoriser le partage de données avec l’IA ?",
   "9db33b41d0c1c895": "En-tête",
   "9dbe8b76006179c9": "Échec de la connexion",
   "9dc6388b019d40b1": "Ouvre l’espace du groupe.",
@@ -10803,6 +10813,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Impossible de retirer votre accord. Déverrouillez cet appareil et réessayez.",
   "a2d531704cf91055": ["Tapez la question après ", ["command"], ", puis envoyez-la."],
   "a2dc6f9019170ad9": [
     [
@@ -11053,6 +11064,7 @@
   "a788b88c997a29aa": "Git indisponible",
   "a78b9776c0784943": "Agent",
   "a78c8455ab1af621": "Échec de l’envoi de la décision d’approbation.",
+  "a790c90586fe131f": "Connectez-vous à l’ordinateur pour vérifier le service d’IA avant l’envoi.",
   "a793f341a24b2f28": "Les données en cache restent disponibles. Le terminal se chargera au retour de votre connexion.",
   "a796b45c2e893fdf": [
     [
@@ -11901,6 +11913,7 @@
   "b574088365d63a31": ["Masquer le modèle : ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Compter les valeurs distinctes dans ", ["field"]],
   "b57dc8241168f7d4": ["Supprimer le dossier vide « ", ["name"], " » ?"],
+  "b580a62c8f10fb67": "Retirer votre accord pour le partage avec l’IA ?",
   "b586099637c674fd": [
     [
       "status",
@@ -12908,6 +12921,10 @@
   "c51b91f33e09ec5c": "espace de travail par défaut",
   "c5385a5c132bc69a": "Arrêter le partage ?",
   "c5484bcf6e0540f0": "Tous les ordinateurs de votre forfait sont utilisés.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " envoie les données saisies dans cette app au service ci-dessous pour générer une réponse."
+  ],
   "c574c9ec59fa6145": "limites d’utilisation",
   "c576ae38108ad78e": [["names"], " a réagi avec l’emoji rire"],
   "c5781c7dc941bb6d": "Impossible de créer la table. Veuillez réessayer.",
@@ -13909,6 +13926,7 @@
   "d55b31cfbd775004": "Impossible de démarrer une discussion annexe.",
   "d56ee365797fccd0": "Vues",
   "d5719344a523fceb": "Tableau blanc",
+  "d57df20daa9f0b92": "Retirer l’autorisation de partage avec l’IA",
   "d58cd2a76b084587": "Supprime les entrées de checkout de la machine sélectionnée et leurs fils. Les autres machines et les fichiers sur le disque ne sont pas touchés.",
   "d5a3e620a8c7c609": [
     [
@@ -15571,7 +15589,16 @@
   "eb15d1de4b3d5b39": "Votre session de compte sur cet ordinateur ne peut pas configurer la délégation d'agents. Reconnectez-vous dans Réglages → Connect, puis réessayez.",
   "eb18941d08cbd941": "Injoignable",
   "eb1ec0903b8ed338": "Cette machine n’a aucune machine liée.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " peut envoyer vos messages, pièces jointes, fichiers de projet et sorties de commandes à ces services pour répondre, exécuter des tâches et générer des titres de discussions et des noms de branches."
+  ],
   "eb2c6bd744940fda": "La clé publique DPoP générée n’est pas valide.",
+  "eb381657d6e1236d": [
+    "À chaque exécution de la tâche, ",
+    ["computer"],
+    " peut envoyer la consigne, les fichiers du projet et les résultats des outils à ces services. Désactivez la tâche pour arrêter les prochaines exécutions."
+  ],
   "eb3d2650a8b6632a": "Recherche web",
   "eb46001dcc19a82b": "Personne ne peut être assigné ici",
   "eb481dd84d147c71": [

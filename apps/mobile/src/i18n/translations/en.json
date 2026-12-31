@@ -320,6 +320,7 @@
   "04d5b11def8ab0fe": "Rebase and merge",
   "04e194d3cc7ae81e": "autocomplete",
   "04e7b762ed2c5c71": "Where Codex keeps its settings, sign-in and sessions. Sets CODEX_HOME.",
+  "04ea5457b0f2c371": "Allow and send",
   "04f223ebc4ae6502": "Swap second device",
   "04f2e951064db98f": "Loading folders…",
   "0500510ef920a780": "Adjust font sizes independently for Code & Diffs and the terminal.",
@@ -1656,6 +1657,7 @@
   "1bad334541b79533": ["Remove review request from ", ["login"]],
   "1baf224aab602ee7": "Close image",
   "1bb7a8064185c372": "View",
+  "1bb982ed32e43533": "AI sharing needs your permission. Review the draft and send it again.",
   "1bc077d73c9484de": "browser access",
   "1bc76534865951ed": "Open it in the file viewer, save it, or add it to chat.",
   "1bc98082547bea7b": "This thread is working. Interrupt it first, then try again.",
@@ -2162,6 +2164,7 @@
     " it can reach."
   ],
   "22aa380db6f12f31": "Save securely",
+  "22c203c8279e5d82": "Could not save your choice. Nothing was sent.",
   "22d03bac81f58e91": "This empty folder will be removed.",
   "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "All checks",
@@ -2542,6 +2545,7 @@
     },
     " to add one."
   ],
+  "28583b6b15f75ffa": "This may include personal data. Revoke access in Settings → About.",
   "285a0f1e0c20c4bc": "This access has ended.",
   "285a81db1c306669": "Could not un-settle thread",
   "287c3a4af473530e": "Docs",
@@ -4654,7 +4658,6 @@
   "49c9534958ff7cf8": "Recently modified",
   "49c9b8a07b7e7cf2": ["Hide connection details for ", ["title"]],
   "49cdbde045bf626b": ["Tap to connect in ", ["app"]],
-  "49cdf81a7cacba8c": "Legal",
   "49cf219449e41d57": "Previous access is paused. In “No project”, approve each question separately.",
   "49d1be29d40cbc2f": "Not linked yet",
   "49d1fea9aeb4b81f": "Local folder",
@@ -4810,7 +4813,6 @@
   "4ca0309557e3e88e": ["Once, ", ["date"], " at ", ["time"]],
   "4ca6604763ab9ec4": "Assignee",
   "4caa6ffee1092bb4": "read aloud",
-  "4caaafb5bd6e5556": "Legal",
   "4cb6713c457f6d35": ["Unreachable on ", ["environment"]],
   "4cbc877d12a5a1c1": "The unsent message could not be restored.",
   "4cc505ac3795d0e4": "Unreachable",
@@ -5395,6 +5397,7 @@
     ]
   ],
   "5711fad64864f5bd": "The current URL stops working immediately.",
+  "5712334a5890e030": "This device will ask again before sending new requests from this account. This does not erase data already sent or stop tasks on the computer. Manage dictation and read aloud in Voice.",
   "571efb12978c1c17": ["Context compacted after ", ["age"], " idle"],
   "573cc24c455d486e": [
     "Background setup is still running: ",
@@ -5777,6 +5780,10 @@
     ]
   ],
   "5d846b3658d199c0": "Start new threads in the existing workspace.",
+  "5d8981b7d259e963": [
+    ["computer"],
+    " sends pull request details and relevant code to this service to generate a review guide."
+  ],
   "5d89f2d97c963ea7": "Needs you",
   "5d8e9eaa0b66771c": "This text appears more than once. Choose the passage you selected.",
   "5d90387035d41443": "Allow camera access",
@@ -6978,6 +6985,7 @@
     ]
   ],
   "703c4066fe412be9": ["Remove ", ["name"], " from favorites"],
+  "703dddcf7b4132bc": "Manage or delete account",
   "7057dfdf5b53a7fa": "My computers",
   "707881616f159f66": ["This theme file uses an unsupported version. Expected ", ["version"], "."],
   "70800682b2013031": "Remove folder default",
@@ -8093,6 +8101,7 @@
   "8250168b4848d840": "Camera access needed",
   "82527dc19c9b951d": "Drafts could not be loaded, so the prompt was not added.",
   "8253bf01dd74b3f5": "Go to file",
+  "8253f3871fb0d7ac": "Privacy Policy",
   "8256c42ae74786f2": "start from remote",
   "82632dd41c405179": "Loading rows…",
   "826b09a7a6670d64": "One shared file could not be read.",
@@ -10262,6 +10271,7 @@
       }
     ]
   ],
+  "9daedfce8ef11575": "Allow sharing with AI?",
   "9db33b41d0c1c895": "Header",
   "9dbe8b76006179c9": "Connection failed",
   "9dc6388b019d40b1": "Opens the group workspace.",
@@ -10646,6 +10656,7 @@
       }
     ]
   ],
+  "a2c6f6ff8f9c597d": "Could not revoke access. Unlock this device and try again.",
   "a2d531704cf91055": ["Type the question after ", ["command"], ", then send it."],
   "a2dc6f9019170ad9": [
     [
@@ -10896,6 +10907,7 @@
   "a788b88c997a29aa": "Git unavailable",
   "a78b9776c0784943": "Agent",
   "a78c8455ab1af621": "Failed to submit approval decision.",
+  "a790c90586fe131f": "Connect to the computer to verify the AI service before sending.",
   "a793f341a24b2f28": "Cached data remains available. The terminal will load when your connection returns.",
   "a796b45c2e893fdf": [
     [
@@ -11720,6 +11732,7 @@
   "b574088365d63a31": ["Hide model: ", ["provider"], ", ", ["model"]],
   "b57b44240e6a51f2": ["Count distinct values in ", ["field"]],
   "b57dc8241168f7d4": ["Delete empty folder \"", ["name"], "\"?"],
+  "b580a62c8f10fb67": "Revoke AI sharing?",
   "b586099637c674fd": [
     [
       "status",
@@ -12691,6 +12704,10 @@
   "c51b91f33e09ec5c": "default workspace",
   "c5385a5c132bc69a": "Stop sharing?",
   "c5484bcf6e0540f0": "Your plan's computers are all in use.",
+  "c55bd3b115023ccd": [
+    ["computer"],
+    " sends this app’s input to the service below to generate a response."
+  ],
   "c574c9ec59fa6145": "usage limits",
   "c576ae38108ad78e": [["names"], " reacted with laugh emoji"],
   "c5781c7dc941bb6d": "Could not create the table. Please try again.",
@@ -13689,6 +13706,7 @@
   "d55b31cfbd775004": "Could not start a side chat.",
   "d56ee365797fccd0": "Views",
   "d5719344a523fceb": "Whiteboard",
+  "d57df20daa9f0b92": "Revoke AI sharing",
   "d58cd2a76b084587": "Deletes the selected machine's checkout entries and their threads. Other machines and files on disk are not touched.",
   "d5a3e620a8c7c609": [
     [
@@ -15290,7 +15308,15 @@
   "eb15d1de4b3d5b39": "Your account session on that computer cannot set up agent delegation. Sign in again in Settings → Connect, then try again.",
   "eb18941d08cbd941": "Unreachable",
   "eb1ec0903b8ed338": "This machine has no linked machines.",
+  "eb25fc0bb0071ce4": [
+    ["computer"],
+    " may send messages, attachments, project files and command output to these services for replies, tasks, chat titles and branch names."
+  ],
   "eb2c6bd744940fda": "Generated DPoP public key is invalid.",
+  "eb381657d6e1236d": [
+    ["computer"],
+    " may send the prompt, project files and tool output to these services each time this task runs. Disable the task to stop future runs."
+  ],
   "eb3d2650a8b6632a": "Web search",
   "eb46001dcc19a82b": "Nobody can be assigned here",
   "eb481dd84d147c71": [

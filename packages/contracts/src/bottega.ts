@@ -5,6 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+/** Stable failure details remain readable on clients without localized service errors. */
+export const mobileGenerationFailure = {
+  changed: "The selected review service changed. Review the new selection and try again.",
+  unavailable: "The selected service is unavailable. No fallback was used.",
+} as const;
+
 import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";

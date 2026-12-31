@@ -16,6 +16,8 @@ const native = vi.hoisted(() => ({
   deleted: [] as string[],
   fault: null as DraftFault,
   canOperate: true,
+  // bottega: Model the platform switch without access to real photos.
+  deferUploads: false,
   nextId: 0,
   nextUuid: 0,
   remove: Symbol("remove"),
@@ -23,6 +25,8 @@ const native = vi.hoisted(() => ({
     vi.fn<(uri: string, url: string, options: UploadOptions) => Promise<{ status: number }>>(),
 }));
 
+// bottega: Keep the native consent store out of the upload worker test.
+vi.mock("../features/apps/privacy/aiSharing", () => ({ aiSharing: native }));
 vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
 vi.mock("@effect/atom-react", () => ({
   useAtomValue: (atom: Parameters<typeof appAtomRegistry.get>[0]) => appAtomRegistry.get(atom),
@@ -317,6 +321,22 @@ function uploadState() {
     composerAttachmentUploadKey(environmentId, image.id)
   ];
 }
+
+// bottega: Even a connected and writable environment needs permission for draft bytes.
+it.effect("leaves a deferred image on the device until send", () =>
+  Effect.gen(function* () {
+    native.deferUploads = true;
+    try {
+      const queue = worker();
+      yield* Effect.promise(() => queue.settled());
+      expect(native.transfer).not.toHaveBeenCalled();
+      expect(uploadState()).toBeUndefined();
+      expect(drafts.getComposerDraftSnapshot(draftKey).attachments).toHaveLength(1);
+    } finally {
+      native.deferUploads = false;
+    }
+  }),
+);
 
 it.effect("uploads again at send time when the server swept a finished upload", () =>
   Effect.gen(function* () {

@@ -87,6 +87,8 @@ describe("draft upload scope and offline submission", () => {
     };
     expect(composerAttachmentUploadBlockReason(input)).toBeNull();
     expect(composerAttachmentsStillUploading(input)).toBe(true);
+    // bottega: An attachment waiting for permission has no scheduled upload.
+    expect(composerAttachmentsStillUploading({ ...input, deferUploads: true })).toBe(false);
     expect(
       composerAttachmentsStillUploading({
         ...input,

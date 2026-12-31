@@ -19,6 +19,7 @@ import { environmentCatalog } from "../../connection/catalog";
 import { useEnvironmentServerConfig } from "../../state/entities";
 import { Button } from "../../components/ui/Button";
 import { mobileApps } from "./mobileApps";
+import { aiSharing } from "./privacy/aiSharing";
 
 export function usePublishedSelections(
   environmentId: EnvironmentId,
@@ -118,6 +119,14 @@ export function usePublishedAppAi(environmentId: EnvironmentId, app: AppDetail, 
   const { selections } = resolved.result;
   const host: AppAiHost = {
     document: resolved.document,
+    authorize: (binding) =>
+      aiSharing.request({
+        environmentId,
+        projectId: app.projectId,
+        appId: app.appId,
+        modelSelection: binding.expectedSelection,
+        purpose: "app",
+      }),
     selections,
     refresh,
     visible: (target) =>

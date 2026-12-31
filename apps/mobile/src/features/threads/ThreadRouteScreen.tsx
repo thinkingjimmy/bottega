@@ -9,6 +9,9 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
+// bottega: Cover resume and resend in addition to regular composer sends.
+import { aiSharing } from "../apps/privacy/aiSharing";
+import { sharingGuard } from "../apps/privacy/requestDraftSharing";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { type EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -1225,6 +1228,18 @@ function ThreadRouteContent(
 
   const handleResumeQueue = async () => {
     if (!selectedThread || missingWorkspace) return;
+    // bottega: A resume can itself dispatch a new turn.
+    if (
+      !(await aiSharing.request({
+        environmentId: selectedThread.environmentId,
+        threadId: selectedThread.id,
+        projectId: selectedThread.projectId,
+        includeQueue: composer.queueHeld || composer.resumableRunId === null,
+        modelSelection:
+          composer.resumableRunId === null ? undefined : (composer.modelSelection ?? undefined),
+      }))
+    )
+      return;
     const result = await resumeThread({
       thread: selectedThread,
       resumableRunId: composer.resumableRunId,
@@ -1492,6 +1507,14 @@ function ThreadRouteContent(
   const handleWorkLocally = async () => {
     if (!selectedThread || !selectedThreadProject || !setupMessage || localResendBusy.current)
       return;
+    // bottega: Verify the recipient before cancelling setup and resending on another checkout.
+    const recipient = {
+      environmentId: selectedThread.environmentId,
+      projectId: selectedThread.projectId,
+      modelSelection: selectedThread.modelSelection,
+    };
+    if (!(await aiSharing.request(recipient))) return;
+    const privacyDenial = sharingGuard(recipient, m);
     localResendBusy.current = true;
     const result = await cancelWorktreeSetup({
       environmentId: selectedThread.environmentId,
@@ -1503,6 +1526,13 @@ function ThreadRouteContent(
     }
     // V2 accepts launch before setup; cancellation cannot reject that delivery, so reuse server-owned prompt and uploads.
     const metadata = makeTurnCommandMetadata();
+    // bottega: Keep the cancelled setup's message in place if sharing was withdrawn.
+    const denied = privacyDenial();
+    if (denied) {
+      localResendBusy.current = false;
+      Dialog.alert(denied);
+      return;
+    }
     const launched = await startLocalThread({
       environmentId: selectedThread.environmentId,
       input: buildProjectThreadStartTurnInput(

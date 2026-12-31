@@ -79,7 +79,12 @@ export function useStartSideChat() {
   const start = async (
     source: ScopedThreadRef,
     message: SideChatMessage,
-    settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
+    // bottega: Keep the original approval through side chat setup.
+    settings: {
+      readonly runtimeMode: RuntimeMode;
+      readonly modelSelection: ModelSelection;
+      readonly privacyDenial?: () => string | null;
+    },
     reuseUnconfirmed = true,
   ): Promise<boolean> => {
     const readShell = (threadId: ThreadId) =>
@@ -188,6 +193,14 @@ export function useStartSideChat() {
     const messageId = MessageId.make(uuidv4());
 
     await unconfirmedForks.write(source, { targetThreadId, commandId: turnId, messageId }, turnKey);
+    // bottega: Restore the parent draft if sharing was withdrawn while preparing the fork.
+    const denied = settings.privacyDenial?.();
+    if (denied) {
+      unconfirmedForks.clear(source, turnId, turnKey);
+      discard();
+      Dialog.alert(denied);
+      return false;
+    }
     const turn = await startTurn({
       environmentId: source.environmentId,
       input: {
@@ -224,6 +237,11 @@ export function useStartSideChat() {
   return (
     source: ScopedThreadRef,
     message: SideChatMessage,
-    settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
+    // bottega: Keep the original approval through side chat setup.
+    settings: {
+      readonly runtimeMode: RuntimeMode;
+      readonly modelSelection: ModelSelection;
+      readonly privacyDenial?: () => string | null;
+    },
   ) => start(source, message, settings);
 }
