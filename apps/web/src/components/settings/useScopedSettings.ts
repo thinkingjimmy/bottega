@@ -4,6 +4,7 @@
  * [POS]: Connects Settings controls to the environment settings stores.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { scopedSettingsAreMixed } from "@t3tools/client-runtime/scoped-settings";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
@@ -35,7 +36,6 @@ import {
   planProjectOverridesClear,
   planScopedSettingsClear,
   planScopedSettingsPatch,
-  scopedSettingsAreMixed,
   scopedSettingsSource,
   settlePendingScopedWrites,
   type ProjectOverrideEntry,

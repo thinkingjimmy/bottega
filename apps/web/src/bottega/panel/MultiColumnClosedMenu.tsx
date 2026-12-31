@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, preview snapshots and artifact metadata from the source thread.
- * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and an expandable history of tools and outputs.
+ * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger, disabled when empty in groups, beside `+ Add` with separate Threads (closed active + settled) and an expandable history of tools and outputs.
  * [POS]: Placed via MultiColumnHeaderLeadingControls before Thread details (when shown in idle single-column mode) and MultiColumnAddMenu for both single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,6 @@ import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { T, useGT, useMessages } from "gt-react";
 import {
   AppWindow,
-  ArchiveIcon,
   Bot,
   BoxesIcon,
   CircleCheckIcon,
@@ -40,7 +39,7 @@ import { useClosedViewStore } from "~/closedViewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { Button } from "~/components/ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { Popover, PopoverPopup } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { toastManager } from "~/components/ui/toast";
@@ -66,6 +65,7 @@ import {
 } from "./multiColumnClosed.logic";
 import { deriveMultiColumnClosedGroupThreads } from "./multiColumnGroupChips.logic";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
+import { MultiColumnShelfMenuTrigger } from "./MultiColumnShelfMenuTrigger";
 import { useSnapshotArtifactInfo, type MultiColumnArtifactInfo } from "./multiColumnSurfaceMeta";
 
 function fileBasename(relativePath: string): string {
@@ -296,7 +296,7 @@ export function MultiColumnClosedMenu({
     groupThreads.settledThreads.length;
   const totalCount = threadCount + closedNonThreads.length;
 
-  if (totalCount === 0 && !open) return null;
+  if (!groupContext && totalCount === 0 && !open) return null;
 
   const reopenNonThread = async (item: MultiColumnClosedNonThreadItem) => {
     onBeforeReopen?.();
@@ -369,40 +369,7 @@ export function MultiColumnClosedMenu({
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <SharedTooltipTrigger
-        render={
-          <PopoverTrigger
-            render={
-              <button
-                type="button"
-                aria-label={gt`Closed cards (${{ count: totalCount }})`}
-                data-multi-column-closed-trigger=""
-                className={cn(
-                  "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden",
-                  open
-                    ? "border-border/80 bg-background text-foreground shadow-2xs"
-                    : "border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
-                )}
-              />
-            }
-          >
-            <ArchiveIcon aria-hidden className="size-3.5 shrink-0" />
-            <span className="hidden sm:inline">
-              <T>Closed</T>
-            </span>
-            {totalCount > 0 ? (
-              <span
-                data-multi-column-closed-count=""
-                className="rounded-full bg-foreground/[0.08] px-1.5 text-3xs leading-4 font-medium tabular-nums text-muted-foreground"
-              >
-                {totalCount}
-              </span>
-            ) : null}
-          </PopoverTrigger>
-        }
-        label={gt`Closed`}
-        side="bottom"
-      />
+      <MultiColumnShelfMenuTrigger closedCount={totalCount} />
       <PopoverPopup
         align="end"
         side="bottom"

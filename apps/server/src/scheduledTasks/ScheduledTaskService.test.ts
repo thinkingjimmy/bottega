@@ -15,7 +15,10 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 import { ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+// bottega: Supply an actual matching provider, then replace its recipient.
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { aiRecipient } from "@t3tools/contracts/bottega";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import {
   reportedScheduledRunStatus,
   ScheduledTaskError,
@@ -1777,9 +1780,36 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
         runtimeMode: "full-access",
         interactionMode: "default",
       } as const;
-      yield* service.upsert({ ...input, threadMode: "fresh_session" });
-
-      assert.equal((yield* service.runNow({ id: input.id })).threadId, launched);
+      // bottega: An existing grant survives an older editor, but not a service replacement.
+      const provider = {
+        instanceId: input.modelSelection.instanceId,
+        driver: ProviderDriverKind.make("codex"),
+        enabled: true,
+        installed: true,
+        status: "ready",
+        auth: { status: "authenticated" },
+        version: null,
+        checkedAt: "1970-01-01T00:00:00Z",
+        models: [],
+        slashCommands: [],
+        skills: [],
+      } as const;
+      const empty = yield* ProviderRegistry.ProviderRegistry.pipe(
+        Effect.provide(ProviderRegistry.layerEmpty),
+      );
+      const runWith = (displayName?: string) =>
+        service.runNow({ id: input.id }).pipe(
+          Effect.provideService(ProviderRegistry.ProviderRegistry, {
+            ...empty,
+            getProviders: Effect.succeed([{ ...provider, ...(displayName && { displayName }) }]),
+          }),
+        );
+      const approvedAi = {
+        service: aiRecipient([{ ...provider, auth: {} }], input.modelSelection)!.id,
+        helpers: [],
+      };
+      yield* service.upsert({ ...input, approvedAi, threadMode: "fresh_session" });
+      assert.equal((yield* runWith()).threadId, launched);
       // A form opened before the first run saves no thread; the binding stays.
       const { task } = yield* service.upsert({
         ...input,
@@ -1792,7 +1822,13 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
       const legacy = yield* service.upsert({ ...input, threadId: null });
       assert.equal(legacy.task.threadId, launched);
       assert.equal(legacy.task.threadMode, "fresh_session");
-      yield* service.runNow({ id: input.id });
+      // bottega: The same task can run under the verified recipient only.
+      assert.deepEqual(legacy.task.approvedAi, approvedAi);
+      yield* runWith();
+      yield* runWith("Replacement").pipe(Effect.result);
+      const stopped = (yield* service.list()).tasks.find((task) => task.id === input.id);
+      assert.equal(stopped?.enabled, false);
+      assert.match(stopped?.lastRunError ?? "", /AI service/);
 
       assert.equal(yield* Ref.get(launches), 1);
       assert.deepEqual(yield* Ref.get(sends), [{ threadId: launched, freshContext: true }]);

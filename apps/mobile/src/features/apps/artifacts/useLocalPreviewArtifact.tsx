@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { aiSharing } from "../privacy/aiSharing";
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
@@ -269,10 +270,11 @@ export function useLocalPreviewArtifact(props: {
   const collaboration = useArtifactCollaboration({
     environmentId: props.environmentId,
     threadArtifact: props.artifact,
+    artifactId: allowedTarget?.shellPath.slice("/a/".length),
     spaceArtifact: props.spaceArtifact,
-    onResolveHeldRequest: (replayId, action) => {
+    onResolveHeldRequest: (replayId, action, recipient) => {
       props.onEvaluateJavaScript?.(
-        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken),
+        buildResolveHeldArtifactRequestScript(replayId, action, bridgeToken, recipient),
       );
     },
   });
@@ -281,6 +283,7 @@ export function useLocalPreviewArtifact(props: {
     allowedTarget !== undefined
       ? (buildArtifactWebViewBridgeScript(
           resolveArtifactWebViewBridgeConfig({
+            requireApproval: aiSharing.deferUploads,
             origin: collaboration.origin,
             threadState: collaboration.threadState,
             shellOrigin: allowedTarget.origin,

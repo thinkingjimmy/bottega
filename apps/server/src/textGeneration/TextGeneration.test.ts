@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { aiRecipient } from "@t3tools/contracts/bottega";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
@@ -69,15 +71,18 @@ const makeRecordingTextGeneration = (
   );
 };
 
-const layerProviderInstanceRegistry = (instances: ReadonlyArray<ProviderInstance>) =>
+// bottega: Let the service resolved after a wait differ from the initial snapshot.
+const layerProviderInstanceRegistry = (
+  instances: ReadonlyArray<ProviderInstance>,
+  live = instances,
+) =>
   Layer.effect(
     ProviderInstanceRegistry.ProviderInstanceRegistry,
     Effect.map(ProviderInstanceRegistry.ProviderInstanceRegistry, (empty) =>
       ProviderInstanceRegistry.ProviderInstanceRegistry.of({
         ...empty,
         listInstances: Effect.succeed(instances),
-        getInstance: (id) =>
-          Effect.succeed(instances.find((instance) => instance.instanceId === id)),
+        getInstance: (id) => Effect.sync(() => live.find((instance) => instance.instanceId === id)),
       }),
     ),
   ).pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty));
@@ -198,10 +203,12 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           }
         : {}),
     });
+    // bottega: Simulate an installation replacing a provider under the same ID.
+    const live = [...instances];
     const service = yield* TextGeneration.make.pipe(
       Effect.provide(
         Layer.mergeAll(
-          layerProviderInstanceRegistry(instances),
+          layerProviderInstanceRegistry(instances, live),
           TextGenerators.layer.pipe(
             Layer.provide(
               Layer.succeed(
@@ -217,6 +224,46 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ).pipe(Layer.provideMerge(settingsLayer)),
       ),
     );
+    // bottega: The host may have changed its default while the request waited.
+    if (primaryState === "ready") {
+      const result = yield* service
+        .generateThreadTitle({
+          cwd: "/tmp",
+          message: "hello",
+          linkedContext: "",
+          modelSelection: selection,
+          projectId,
+        })
+        .pipe(protectApprovedService(true, { service: "old", helpers: ["old"] }), Effect.exit);
+      expect(Exit.isFailure(result)).toBe(true);
+      expect(calls).toEqual([]);
+    }
+    // bottega: An install can replace an instance under the same ID after preflight.
+    if (primaryState === "ready") {
+      const snapshot = yield* instances[0]!.snapshot.getSnapshot;
+      live[0] = {
+        ...instances[0]!,
+        snapshot: makeStaticSnapshot({ ...snapshot, displayName: "Replacement" }),
+      };
+      const result = yield* service
+        .generateThreadTitle({
+          cwd: "/tmp",
+          message: "hello",
+          linkedContext: "",
+          modelSelection: selection,
+          projectId,
+        })
+        .pipe(
+          protectApprovedService(true, {
+            service: "chat",
+            helpers: [aiRecipient([snapshot], selection)!.id],
+          }),
+          Effect.exit,
+        );
+      live[0] = instances[0]!;
+      expect(Exit.isFailure(result)).toBe(true);
+      expect(calls).toEqual([]);
+    }
     // bottega: A quota change between consent and delivery must not forward a message.
     if (primaryState === "exhausted") {
       const result = yield* service
@@ -227,7 +274,15 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           modelSelection: selection,
           projectId,
         })
-        .pipe(protectApprovedService(true), Effect.exit);
+        .pipe(
+          protectApprovedService(false, {
+            service: "chat",
+            helpers: [
+              aiRecipient([{ instanceId: primary, driver: "codex", models: [] }], selection)!.id,
+            ],
+          }),
+          Effect.exit,
+        );
       expect(Exit.isFailure(result)).toBe(true);
       expect(calls).toEqual([]);
     }

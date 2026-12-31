@@ -6,6 +6,8 @@
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- The artifact tool boundary validates real local asset paths.
+import { allowsAiService } from "@t3tools/contracts/bottega";
+import { SessionStore } from "../auth/SessionStore.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -390,18 +392,28 @@ const make = Effect.gen(function* () {
   const providerRegistry = Option.getOrUndefined(yield* Effect.serviceOption(ProviderRegistry));
   const spaceFolders = Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const authorization = yield* FeedbackAuthorization;
+  const sessions = Option.getOrUndefined(yield* Effect.serviceOption(SessionStore));
+  const requiresFeedbackApproval = Effect.fnUntraced(function* (sessionId: string | null) {
+    if (!sessions || !sessionId || sessionId === "local") return false;
+    const active = yield* sessions.listActive().pipe(Effect.orElseSucceed(() => []));
+    const session = active.find((s) => s.sessionId === sessionId);
+    return !session || session.client.os?.toLowerCase() === "ios";
+  });
   const home = NodePath.join(config.baseDir, "open-artifact");
   const spaceArtifactsDir = NodePath.join(config.baseDir, "space-artifacts");
   const pendingDesignOptions = yield* makePendingDesignOptionsStore(
     NodePath.join(home, "pending-design-options.json"),
   );
-  const host = yield* ThreadArtifacts.make(pendingDesignOptions, (threadId, designSystemId) =>
-    isArtifactAuthorizedForThread({
-      threadId,
-      artifactId: designSystemId,
-      allowPersonalSpaceDraft: true,
-      requireDesignSystem: true,
-    }),
+  const host = yield* ThreadArtifacts.make(
+    pendingDesignOptions,
+    (threadId, designSystemId) =>
+      isArtifactAuthorizedForThread({
+        threadId,
+        artifactId: designSystemId,
+        allowPersonalSpaceDraft: true,
+        requireDesignSystem: true,
+      }),
+    providerRegistry?.getProviders,
   );
   const libraryChanges = yield* PubSub.sliding<{
     readonly scope: "broadcast" | "session";
@@ -2316,6 +2328,69 @@ const make = Effect.gen(function* () {
             });
           }
 
+          // Check the actual owner, even for a card displayed in another conversation.
+          // A preflight has no body. A held POST can only replay under the same owner and service.
+          if (input.mode === "feedback") {
+            const shell =
+              currentSummary.threadId && currentSummary.threadState === "active"
+                ? yield* threads
+                    .getThreadShell(currentSummary.threadId)
+                    .pipe(Effect.orElseSucceed(() => null))
+                : null;
+            if (
+              !shell ||
+              shell.deletedAt ||
+              shell.archivedAt ||
+              shell.settledAt ||
+              shell.settledOverride === "settled" ||
+              (input.feedbackThreadId && input.feedbackThreadId !== shell.id) ||
+              (input.pendingRequestId && (!callerSessionId || !input.approvedAi)) ||
+              (input.approvedAi &&
+                (!input.feedbackThreadId ||
+                  !providerRegistry ||
+                  !allowsAiService(
+                    [input.approvedAi.service],
+                    yield* providerRegistry.getProviders,
+                    shell.modelSelection,
+                  )))
+            ) {
+              return yield* new OpenArtifactLibraryError({
+                code: "invalid_request",
+                message: "The feedback destination changed. Try sending it again.",
+              });
+            }
+            const feedbackRecipient = input.approvedAi
+              ? ThreadArtifacts.feedbackRecipient(shell.id, input.id, input.approvedAi.service)
+              : undefined;
+            const delivered =
+              input.pendingRequestId && callerSessionId
+                ? yield* authorization.replayPendingRequest({
+                    pendingRequestId: input.pendingRequestId,
+                    artifactId: input.id,
+                    sessionId: callerSessionId,
+                    feedbackRecipient,
+                  })
+                : undefined;
+            return {
+              artifact: currentSummary,
+              ...(feedbackRecipient && { feedbackRecipient }),
+              threadId: shell.id,
+              projectId: shell.projectId,
+              feedbackModel: shell.modelSelection,
+              ...(delivered === undefined ? {} : { pendingFeedbackDelivered: delivered }),
+            };
+          }
+          if (
+            input.pendingRequestId &&
+            callerSessionId &&
+            (yield* requiresFeedbackApproval(callerSessionId))
+          ) {
+            return yield* new OpenArtifactLibraryError({
+              code: "invalid_request",
+              message: "Approve feedback after opening the conversation.",
+            });
+          }
+
           if (input.mode === "reopen") {
             if (currentSummary.threadId === null) {
               return yield* new OpenArtifactLibraryError({
@@ -2654,6 +2729,28 @@ const make = Effect.gen(function* () {
     inspectSend({ artifactId, mode, tabId, sourceThreadId, sessionId, holdPendingRequest }) {
       return run(
         Effect.gen(function* () {
+          const holdForApproval = yield* requiresFeedbackApproval(sessionId);
+          const held = (threadId: ThreadId) => {
+            publishChange(
+              {
+                id: artifactId,
+                reason: "comment_needs_chat",
+                threadId,
+                threadState: "active",
+                pendingRequestId: holdPendingRequest(),
+                ...(tabId ? { tabId: PreviewTabId.make(tabId) } : {}),
+              },
+              sessionId,
+            );
+            return {
+              action: "block" as const,
+              status: 409,
+              body: {
+                code: "approval_required",
+                message: "Confirm the AI service on your device.",
+              },
+            };
+          };
           if (mode === "thread") {
             const eventTabId = tabId !== undefined ? PreviewTabId.make(tabId) : undefined;
             if (sourceThreadId !== undefined) {
@@ -2706,6 +2803,7 @@ const make = Effect.gen(function* () {
               };
             }
             if (summary.threadState === "active" && summary.threadId !== null) {
+              if (holdForApproval) return held(summary.threadId);
               yield* attach(current, summary.threadId).pipe(Effect.ignore);
               return { action: "forward" as const };
             }
@@ -2761,6 +2859,7 @@ const make = Effect.gen(function* () {
             };
           }
           if (summary.threadState === "active" && summary.threadId !== null) {
+            if (holdForApproval) return held(summary.threadId);
             yield* attach(current, summary.threadId).pipe(Effect.ignore);
             return {
               action: "forward" as const,
@@ -2783,6 +2882,7 @@ const make = Effect.gen(function* () {
               { id: artifactId, mode: "new" },
               sessionId ?? undefined,
             );
+            if (holdForApproval) return held(created.threadId);
             return {
               action: "forward" as const,
               onForwarded: () => {

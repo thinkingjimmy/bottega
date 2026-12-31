@@ -7,6 +7,10 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 
 `docs/operations/release.md` is the runbook: what is checked and why. This skill is the order of one release and what runs at the same time. Read the runbook and `AGENTS.md` first.
 
+## Mobile versions
+
+Follow [Mobile versions and store builds](../../../docs/operations/release.md#mobile-versions-and-store-builds). Every device, TestFlight and store package uses the desktop version without the `v` and the same commit. Keep iOS and Android build numbers increasing independently, including local installs. For mobile delivery after publication, stage the matching published tag. Never stamp a newer checkout with an older release number. Verify the actual package before delivery. Start store builds, uploads and invitations only within the requested scope.
+
 ## Order
 
 1. Open the freeze issue titled `Release freeze vX.Y.Z` ([UPSTREAM.md](../../../UPSTREAM.md#release-freeze)). Fetch `origin/main`. Keep the full frozen commit as `SHA` and the version without the prefix as `VERSION`. Every step uses this commit. On the build Mac run `node scripts/bottega-release-cache.ts prepare --version "$VERSION" --commit "$SHA"` before starting local jobs. Append `--devices` for any device delivery. Follow [Local build cache](../../../docs/operations/release.md#local-build-cache) for every job. Use `scratch` for disposable work, `compiler` for reusable compiler outputs, and the separate release artifacts for evidence and packages.

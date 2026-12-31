@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread group members, visible canvas thread keys, local visit timestamps, and minimized multi-column cards.
- * [OUTPUT]: Flat priority-ordered off-canvas thread chip list, settled/closed history partitioning, and right-dock card filtering.
+ * [OUTPUT]: Priority-ordered shelf chips and running threads, settled/closed history partitioning, and right-dock card filtering.
  * [POS]: Logic layer for MultiColumnGroupStatusChips and MultiColumnTopShelf in group workspace mode.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,8 +44,6 @@ export interface MultiColumnClosedGroupThreads {
     readonly isVisible: boolean;
   }[];
 }
-
-const BUCKET_ORDER: readonly MultiColumnGroupChipBucket[] = ["attention", "working", "other"];
 
 const ATTENTION_RANK: Partial<Record<ThreadListStatus, number>> = {
   input: 0,
@@ -109,25 +107,20 @@ function settledTimestampMs(thread: EnvironmentThreadShell): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-/**
- * Returns active off-canvas group members as a flat priority-ordered list (`attention`, `working`,
- * `other`), excluding settled and closed idle threads while auto-surfacing closed active work.
- */
-export function deriveMultiColumnGroupShelfChips(
-  input: DeriveMultiColumnGroupChipsInput,
-): readonly MultiColumnGroupChipMember[] {
+/** Only background work collapses. Completions and requests for attention stay directly accessible. */
+export function deriveMultiColumnGroupShelfChips(input: DeriveMultiColumnGroupChipsInput): {
+  readonly chips: readonly MultiColumnGroupChipMember[];
+  readonly running: readonly MultiColumnGroupChipMember[];
+} {
   const seenKeys = new Set<string>();
   const closedKeys = input.closedThreadKeys;
-  const activeByBucket: Record<
-    MultiColumnGroupChipBucket,
-    Array<{ readonly item: MultiColumnGroupChipMember; readonly order: number }>
-  > = {
+  const activeByBucket: Record<MultiColumnGroupChipBucket, MultiColumnGroupChipMember[]> = {
     attention: [],
     working: [],
     other: [],
   };
 
-  input.members.forEach((member, order) => {
+  input.members.forEach((member) => {
     if (member.archivedAt != null || member.deletedAt != null) return;
     const threadKey = scopedThreadKey(scopeThreadRef(member.environmentId, member.id));
     if (seenKeys.has(threadKey)) return;
@@ -149,30 +142,23 @@ export function deriveMultiColumnGroupShelfChips(
     if (bucket === "other" && closedKeys?.has(threadKey)) return;
 
     activeByBucket[bucket].push({
-      order,
-      item: {
-        thread: member,
-        threadKey,
-        title,
-        bucket,
-        status,
-        unread,
-        goal: member.goal?.status === "active",
-      },
+      thread: member,
+      threadKey,
+      title,
+      bucket,
+      status,
+      unread,
+      goal: member.goal?.status === "active",
     });
   });
 
-  const chips: MultiColumnGroupChipMember[] = [];
-  for (const bucket of BUCKET_ORDER) {
-    const sorted = [...activeByBucket[bucket]].sort((left, right) => {
-      const rankDelta = activeItemPriority(left.item) - activeItemPriority(right.item);
-      return rankDelta !== 0 ? rankDelta : left.order - right.order;
-    });
-    for (const entry of sorted) {
-      chips.push(entry.item);
-    }
-  }
-  return chips;
+  const { attention, working, other } = activeByBucket;
+  const byPriority = (a: MultiColumnGroupChipMember, b: MultiColumnGroupChipMember) =>
+    activeItemPriority(a) - activeItemPriority(b);
+  return {
+    chips: [...attention.sort(byPriority), ...other.sort(byPriority)],
+    running: working.sort(byPriority),
+  };
 }
 
 /**

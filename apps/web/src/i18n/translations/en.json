@@ -1243,6 +1243,7 @@
   "0aff78eaee7cbb9e": "Bundle ID to launch",
   "0b03bcfe00d625a2": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Bottega is open.",
   "0b0dd3fe37f1a2f8": "Both ways",
+  "0b0f57c90ecf9e63": "Credential rejected",
   "0b1272e86761a7d9": "_No description provided._",
   "0b183e0210f2132e": ["Could not restore attachment: ", ["name"]],
   "0b19e2c6b3bf3879": "ACP session already imported",
@@ -1547,6 +1548,7 @@
   "0dc14cfeaf331590": "Choose the folder where local Android virtual devices (AVDs) are stored. Used for discovery, live streaming, and agent-device.",
   "0dc44541671c825b": [["company"], " API key reference"],
   "0dc5834118cf4447": "Set up voice input",
+  "0dcc336eb6d2a321": "Couldn't verify",
   "0dcdd0840deb51ab": "Power off device",
   "0dd01e76442106e2": ["Use ", ["label"], " for dark mode"],
   "0dd4b1666157a2cd": "That theme could not be added.",
@@ -1647,6 +1649,7 @@
     },
     " reads it and stores the token."
   ],
+  "0e943684150dec45": "Coming soon",
   "0e9bbe8311d5a039": "Add machine to Bottega Connect?",
   "0e9bcadb0926d4dd": "Unable to open System Settings.",
   "0ea59749ddaba675": "Move Base tables, attachments, Apps, artifacts, and files from one computer to another online computer. Past threads stay read-only on the original computer.",
@@ -1780,6 +1783,7 @@
   ],
   "10751469b037b920": [["label"], ": ", ["used"], "% used, ", ["timeLeft"], "% of the window left"],
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
+  "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "1077226a93f293de": "Add a project to start your first thread.",
   "107939c6a1f8b95e": "This answer requires a selection. Review the pasted keys in your draft after answering.",
   "107f6f2346d8a602": [
@@ -3036,6 +3040,7 @@
   "1c62629150f90c20": "All of this owner's repositories",
   "1c6364f171ad0ff0": "Adds this side chat to the main thread's next message.",
   "1c63acc81dd47294": "That Open VSX extension manifest is too large.",
+  "1c65d18c199f142a": ["Mixed · couldn't verify ", ["environment"]],
   "1c66ff446c703b6c": "Choose data source",
   "1c683ad0ce1116f0": "Allowed",
   "1c6f520326e58d50": "No installed Apps yet. Paste an official install link to review and install.",
@@ -3465,6 +3470,7 @@
   "209af684ae725118": "Unknown IndexedDB cursor error",
   "20a03c4e556e0c8b": "Base trash & undo",
   "20a353beb7af6197": "App",
+  "20a81e67862a0c7b": "Title instructions",
   "20c4328b8a2ecc7e": "No environment selected",
   "20c8a43bf7240fea": "Closing the window keeps Bottega running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon.",
   "20ca5cb3825b5d89": "3D view",
@@ -4409,8 +4415,10 @@
   "29d01a21b68f3db0": "Large",
   "29d8b88c443dab1f": "Recently updated",
   "29da4b42e31e8c18": "Theme: Select",
+  "29da9c9ab2dbdeee": ["Mixed · credential rejected on ", ["environment"]],
   "29dd981bf838aad1": "Only if the client has one",
   "29e03bbf849d87e3": "Failed to read text from the clipboard.",
+  "29e7d3a9c617a433": ["Mixed · signed in on ", ["environment"]],
   "29ecaaa3a2cb1ce8": "Could not cancel sign-in.",
   "29ee7f10ae79d42f": "Could not update sidebar pin",
   "29f12928c6d2982d": "Read/s",
@@ -4890,6 +4898,7 @@
   "2e499c9f5bdb7959": "Deleting branch...",
   "2e530a3b1d005f53": "Review access",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
+  "2e62b451b5a37d4a": ["Mixed · not connected on ", ["environment"]],
   "2e6574ee1fa81515": "Save plan to workspace",
   "2e694fc04d46f45a": "Open VSX returned an unreadable response.",
   "2e6b284aee404f34": "The font is unavailable.",
@@ -6343,6 +6352,7 @@
       }
     ]
   ],
+  "3a8efe91af5691da": "Includes ignored files, except node_modules.",
   "3a94f973b9a860e6": ["Turn on ", ["provider"], " to sign in."],
   "3a962d28552f422c": "Browser page",
   "3a97a41c9347fe28": "Create an animation",
@@ -6876,6 +6886,7 @@
   ],
   "3ea87db0d6b77043": "Under pace: headroom left for the rest of the window",
   "3eb589386105b027": "Live Processes",
+  "3eb70b43b74b6b09": "Custom",
   "3ebea92ef5fe5dcd": "Stop",
   "3ec2048efef51b7b": "Unit",
   "3ec25100b0f3be83": "Recent Threads",
@@ -8109,6 +8120,7 @@
       }
     ]
   ],
+  "48f84d1e9a268072": ["Mixed · signed in on ", ["count"], " of ", ["total"]],
   "48fd5559566d388a": "Dismiss notice",
   "490be4c634be6a14": "Upload failed",
   "49176210c2822002": "Switched off",
@@ -8188,6 +8200,7 @@
   "49c9534958ff7cf8": "Recently modified",
   "49cf219449e41d57": "Previous access is paused. In “No project”, approve each question separately.",
   "49d1be29d40cbc2f": "Not linked yet",
+  "49d1d39add4e2ca7": ["Checking ", ["environment"], "…"],
   "49d1fea9aeb4b81f": "Local folder",
   "49d64133cd934a93": "Daily cost",
   "49db3568f5951da3": "Project dictionary",
@@ -9303,7 +9316,6 @@
       }
     ]
   ],
-  "53893f6abff70b43": "beta fast worktree checkout clone apfs copy-on-write cache macos speed",
   "539330158a819beb": [
     "Link Bottega account Pro for up to ",
     ["pro"],
@@ -9552,6 +9564,7 @@
   ],
   "554b98a7e91a5d4a": ["Run these where ", ["app"], " runs."],
   "555319803dcce725": "App controls are available for local and SSH devices.",
+  "5558452323257b22": "Right away",
   "555bc7814e684f24": "Double press",
   "555d792279c01c80": "Rebase merge",
   "555e4395693d7abe": "Annotate preview",
@@ -9763,6 +9776,7 @@
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57b2f819950c1dde": "Profile data could not be deleted. Try again.",
   "57b3e781016d3dff": "runs a preview build",
+  "57b6da999c6ba69d": "Deletes untracked and ignored files, including .env.",
   "57b81eacd75d39cf": "Retention policy",
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "57b9b005b24f55c5": "Plain text",
@@ -9774,6 +9788,7 @@
     " Nightly builds are not available; switch to Stable to keep getting updates."
   ],
   "57c9fb344dbf440b": "Could not update the folder design system.",
+  "57cdf8a072906efa": ["Mixed · couldn't check ", ["environment"]],
   "57d7c4de71458cf4": "This document is nested too deeply to preview.",
   "57d8f1f70e18c290": "Install counts are disabled. Bottega fetches this template only from the official GitHub repository and never contacts open-artifacts.ai.",
   "57d944e8e35278d2": "Host diagnostics",
@@ -11380,6 +11395,7 @@
   "67896b614e2bb340": "Show account",
   "6793112a0a873441": "Manage key",
   "679bb783fb9f6dc5": "Update this environment's Bottega server to browse issues.",
+  "679d363a6d7ea46a": "Base folder",
   "67a00ee3872d64a9": "Rewriting this guide. You will be told when the new one is ready.",
   "67a25c6e94bff34b": [
     {
@@ -11611,6 +11627,16 @@
   "696d4f99ef8a6902": "Custom instructions",
   "696e95c6606be836": "Replay needs a dev server with a project and the Replay (dev) provider.",
   "6972e48d3734e56d": "Page zoom applied to new browser tabs.",
+  "69753ecd20aba656": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["After ", ["count"], " day"],
+        "other": ["After ", ["count"], " days"]
+      }
+    ]
+  ],
   "697606d455431465": "This sign-in link is incomplete",
   "6977df3fb154ad9c": [["remaining"], "% left · ", ["timeLeft"], "% of the window left"],
   "6979c1e59fade2f9": "Usage sources",
@@ -11649,6 +11675,7 @@
   ],
   "699cbc0e36dd2d82": [["host"], " could not establish a WebSocket connection."],
   "69a369f4b19909de": "Screen Recording",
+  "69a884e0636c4ba8": ["Signed in as ", ["account"]],
   "69ab232e17f6e4b2": "Deregister",
   "69ac8e85cf38f12f": "Jump to latest",
   "69b0b58c2f98cecc": "voice speech transcription hesitation um uh cleanup",
@@ -13726,6 +13753,7 @@
   "7a61b2730cab41ba": "View all reviews in details",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
   "7a6c6ecad7f35995": "Controlled by this computer",
+  "7a6e8954f57e1303": ["Mixed · not available on ", ["environment"]],
   "7a7799c708bace36": "Pop preview into separate window",
   "7a78b9628ed26e38": "Bottega Connect keeps webhook requests for up to 24 hours while this environment is offline.",
   "7a7a8dede71dc0db": "Find in PDF",
@@ -15485,8 +15513,10 @@
   "8a46b319e4725444": "Image copying is unavailable. Use a secure browser connection or save the image.",
   "8a51da6d48b38844": "Cache write",
   "8a52f98a7c002b34": "Line comments are written from the whole change",
+  "8a5d555e3af13dd3": ["Mixed · connected on ", ["environment"]],
   "8a629e6cec308b24": "Starting local device service…",
   "8a645e035132d01d": "Switch to this computer?",
+  "8a659046b81efb3c": "fast worktree checkout clone apfs copy-on-write cache macos speed",
   "8a671ec441369708": "Refresh failed. Retry",
   "8a68d7e4d75cdb7b": "The address you open Bitbucket at, including any path below the host.",
   "8a6cfec677d0bf81": ["Uninstalled ", ["_gt_1"]],
@@ -15674,7 +15704,6 @@
   "8c835ccf344621a1": "Add to main chat",
   "8c857b432292a196": ["Renew ", ["plan"], " · ", ["price"]],
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
-  "8c92f29a2b29adb5": "Uncommitted changes",
   "8c93ad0dee246874": "ChatGPT sign-in on the primary environment was interrupted. Try again.",
   "8ca9a3aff517d46a": "Inbox · One list",
   "8cab6609659bf27c": "Line",
@@ -16351,6 +16380,7 @@
     ]
   ],
   "946c169c79ce1137": "Verifying installation…",
+  "946cb715a86c34dd": ["Mixed · not signed in on ", ["environment"]],
   "94722bcbd8fb621e": "Enable a provider in Settings to send a message",
   "94745d08c731bde8": "The font took too long to load.",
   "9479ceecc8aea646": "Plain HTTP to another machine; Bottega won't send it a sign-in. Bottega still holds its sign-in.",
@@ -16997,6 +17027,7 @@
     "Could not check which machines are already linked, so none can be picked: ",
     ["error"]
   ],
+  "9a3b1725b04145eb": "Off",
   "9a3de52550c8798e": "Failed to send messages.",
   "9a471246c0b75e69": "Subagents",
   "9a4b206f464e2a69": "Find on page",
@@ -17043,6 +17074,7 @@
   "9af1bc483925f286": ["Collapse ", ["name"]],
   "9af41779502534ed": "Text",
   "9af8c46d11370074": "None",
+  "9b0330fdb23be18a": ["Model unavailable on ", ["environments"], "."],
   "9b06e8601b5b3727": "Copy mention",
   "9b0bc9933df21dd0": "Desktop network access is unavailable.",
   "9b1326a11cfe3308": "No terminal sessions for this thread yet.",
@@ -17187,6 +17219,7 @@
     }
   ],
   "9c835b82b11f1cf2": "Two colors, rest derived",
+  "9c8ace2d70d93be6": [["variable"], " is set on the server and overrides this choice."],
   "9c9580fffa6eb6c2": ["Attach up to ", ["count"], " files to a message."],
   "9ca05b5fe661652d": "Search refs...",
   "9ca43e8bca70373f": "No SSH route to this machine",
@@ -18233,6 +18266,7 @@
   "a6163bffd6001d73": "Add a 1Password provider",
   "a61a3b4dd5176a9b": ["Open or restart Bottega on ", ["host"], "."],
   "a61bf17eb9730694": "Uninstalling a template does not affect creations you already made. Existing artifacts can still be viewed, edited, commented on, and exported.",
+  "a61bfb1d0cb752e3": ["Connected as ", ["account"]],
   "a61dc7b731090016": "Running",
   "a6256e93c82bea1a": "Everything",
   "a62a2e067932d7f9": "Loading live processes...",
@@ -18526,7 +18560,6 @@
       }
     ]
   ],
-  "a899361f5deb3476": "Any local files",
   "a8a799142b0b5373": [["version"], " or a later ", ["major"], ".x version"],
   "a8a79aa2f38c0d46": "Segment",
   "a8a98015e8b21e26": "Search pull requests",
@@ -18622,6 +18655,7 @@
   ],
   "a9432f05227b9193": "Expand diff",
   "a94333217d0fcbd4": "Enter the client ID you registered.",
+  "a9441aac26d163eb": "You don't have permission",
   "a94654682a3c939c": "Entry previews are limited to 10 MB.",
   "a94b0ca26f435c08": [
     "More ",
@@ -18904,6 +18938,7 @@
   "abd263217b93c3fc": "Reveal in Files",
   "abd89e9eefedf11b": "Done",
   "abd95723403df0ca": ["New thread in ", ["project"]],
+  "abdb9c15ec34be59": ["Mixed · turned off on ", ["environment"]],
   "abe09be0859888d6": "current",
   "abe8c635a7cb79fe": ["Switch Linux distribution to ", ["distro"], "?"],
   "abf30d2b57772b3b": "Low",
@@ -20201,6 +20236,7 @@
   "b69b7d542a6b90d3": "Retry loading diff",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "None",
+  "b6a3887f9f88accc": ["Mixed · connected on ", ["count"], " of ", ["total"]],
   "b6ab66822bbf16ae": "The reaction could not be saved",
   "b6ad307ba765d6f4": "Edit name and options",
   "b6b07d6a9d9ac3d8": "No preview for this file",
@@ -22460,6 +22496,7 @@
   "cb0f6b15004a8e41": "Could not switch backend on",
   "cb116c139cdace98": "No checks reported",
   "cb1660ea32c16e1b": "Working…",
+  "cb1afbe8d2d7f549": "Saved",
   "cb1b1265696a5ca0": "New sessions will use the updated providers.",
   "cb21c831f0c34e8f": [
     [
@@ -24277,6 +24314,11 @@
   "db1c267a8ced14b6": ["withdrawn by ", ["by"]],
   "db1e3734340dd332": "Could not save pull request routing permission",
   "db24f962542267dd": "Showing cached threads until the update finishes.",
+  "db250ece72d9837f": [
+    "The chosen login is signed out, so the active ",
+    ["cli"],
+    " login is used."
+  ],
   "db284bdce8444503": "Collapse diff",
   "db2ab9179ba7afa9": "Could not stop server",
   "db2ceba8607de735": "Could not play narration.",
@@ -24633,7 +24675,6 @@
   "dea79f0b74adaf77": "Stopped",
   "deac3ea8d60804a3": "Disable",
   "deb4c6fe3987763f": "Clipboard API is unavailable while copying the proxy rules.",
-  "deb572d6e83f3818": "Edited tracked files",
   "deb8ed2903a131cd": "Add argument",
   "deba65f5e2f62288": [
     "Up to ",
@@ -24836,6 +24877,7 @@
   ],
   "e091394cd447e258": "Merge methods changed. Refresh before merging.",
   "e092f36585c645c5": "Type a port number to forward it",
+  "e093287cf174e3bb": "No permission to change it",
   "e09777ac514010b6": "Loading thread context…",
   "e0aa6fd386bfdbbc": "New thread each run",
   "e0b3be986ba5aa85": "Conflicting file names",
@@ -25206,6 +25248,7 @@
       }
     ]
   ],
+  "e3e4e4e98806b070": "Enter a value.",
   "e3e72e69a5bb801a": "Untitled whiteboard",
   "e3f32bcf2e8f7f4e": "Logical bytes by operation",
   "e3f82d69d5f4af68": "If it keeps failing, copy the diagnostics and report it.",
@@ -25523,6 +25566,7 @@
   "e742d2efbebae9a4": "Could not display the device stream. Reconnect to try again.",
   "e742dda6f2e965a4": "New keybinding",
   "e742ddf4b0857961": "Cancel and clear the selection",
+  "e7431ee50141e23a": "Select All projects to change",
   "e747678bca485d48": ["Copy version ", ["version"]],
   "e74cc699b1df9f1c": "Provider and model",
   "e74d12d1f5e705c4": ["Failed to remove \"", ["title"], "\""],
@@ -26588,6 +26632,7 @@
   "efebda9f5ae6d428": [["title"], " on ", ["environment"]],
   "eff1b91c43c2b398": "Waiting for installer",
   "eff1bc5c16169972": "Project scripts",
+  "eff7084a512aa140": ["Add project starts in this folder. Leave empty to use ", ["path"], "."],
   "effc48605d948380": "Could not update this folder.",
   "effc8d20d853fff8": [
     "This environment has no ",
@@ -26987,6 +27032,7 @@
   "f3e9c66e6a93e92d": "Brand & content",
   "f3eaa973466fdb02": ["Open ", ["app"]],
   "f3f28e2408689268": "custom",
+  "f40146e8bbf3761e": "None",
   "f4076b8f73cc4be1": ["Can’t connect to ", ["environment"]],
   "f41625bd9dbab266": "Marked ready for review",
   "f41af21b5b55a17f": [

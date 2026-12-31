@@ -14,7 +14,9 @@
 - `ci-shard-weights.ts`: Records how long each server test file takes on the CI runners. It reads the `server-tests` job logs of the given CI runs with `gh` and writes `apps/server/src/bottega/ciShardWeights.json`, which the weighted sequencer uses to give each shard the same load.
 - `export-bottega-tokens.ts`: Exports the shared theme tokens as the stylesheet used by the shell and the App runtime.
 - `export-android-icons.ts`: Exports the shared Icon Composer layers and Android system splash drawables for the mobile build.
-- `bottega-mobile-release.ts` checks the frozen commit against the fetched main branch for builds and the published tag for cleanup.
+- `bottega-mobile-release.ts` checks the frozen commit against the fetched main branch for candidates or the published tag for store builds and cleanup.
+- `bottega-mobile-archive.ts` verifies the frozen source before and after installing mobile dependencies and limits the build override to the EAS profile.
+- `bottega-store-release.ts` stages a published desktop tag for [TestFlight and store builds](../docs/operations/release.md#mobile-versions-and-store-builds). With `--build` it builds the latest public tag and verifies the EAS results.
 - `bottega-release-cache.ts` prepares the local build area and retires older caches after [verified delivery](../docs/operations/release.md#local-build-cache).
 - `bottega-android-release.ts` prepares the frozen device APK source offline. With `--submit` it starts or recovers a signed internal EAS build and returns its ID.
 - `bottega-ios-acceptance.ts` runs M7 in a disposable checkout and a fresh iOS simulator. [Release order and commands](../docs/operations/release.md#steps).

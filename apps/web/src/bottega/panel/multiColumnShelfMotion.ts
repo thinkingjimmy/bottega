@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Conversation and tool cards, their shelf targets and the grid's before/after geometry.
+ * [INPUT]: Conversation and tool cards, individual and grouped shelf targets and the grid's before/after geometry.
  * [OUTPUT]: Card flights, staggered grid timing and cleanup for interrupted shelf changes.
  * [POS]: Shared shelf motion inside single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,27 +22,45 @@ interface ShelfTarget {
   readonly railScrollLeft: number;
 }
 
-const pendingRestoreRects = new WeakMap<HTMLElement, DOMRect>();
+const pendingRestores = new WeakMap<HTMLElement, { id: string; target: ShelfTarget }>();
+const runningShelfColumns = new WeakMap<HTMLElement, readonly string[]>();
 
-/** Captures a shelf chip's live viewport rectangle right before restoring it so scrolled rails animate from the visible chip position even if removing the chip clamps scrollLeft. */
-export function recordShelfChipRestoreRect(chip: HTMLElement | null): void {
+/** Each background column minimizes to the same fixed trigger, even when its menu is closed. */
+export function setRunningShelfColumns(trigger: HTMLElement, ids: readonly string[]): void {
+  runningShelfColumns.set(trigger, ids);
+}
+
+function shelfColumnId(chip: HTMLElement) {
+  return chip.dataset.multiColumnMinimizedChip ?? chip.dataset.multiColumnGroupChipThread;
+}
+
+// A status change can replace a chip with the running menu or vice versa without a grid
+// transition. Capture the clicked column's current origin before the rail can reflow.
+export function recordShelfChipRestoreRect(chip: HTMLElement | null, columnId?: string): void {
   if (!chip) return;
+  const canvas = chip.closest<HTMLElement>("[data-multi-column-canvas]");
+  const id = columnId ?? shelfColumnId(chip);
+  if (!canvas || !id) return;
   const rect = chip.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  pendingRestoreRects.set(chip, rect);
+  pendingRestores.set(canvas, { id, target: { chip, rect, rail: null, railScrollLeft: 0 } });
 }
 
 export function measureColumnShelf(canvas: HTMLElement) {
   const targets = new Map<string, ShelfTarget>();
   for (const chip of canvas.querySelectorAll<HTMLElement>(
-    "[data-multi-column-group-chip], [data-multi-column-minimized-chip]",
+    "[data-multi-column-group-chip], [data-multi-column-minimized-chip], [data-multi-column-running-trigger]",
   )) {
     const rect = chip.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
-    const id = chip.dataset.multiColumnMinimizedChip ?? chip.dataset.multiColumnGroupChipThread;
-    if (!id) continue;
+    const id = shelfColumnId(chip);
     const rail = chip.closest<HTMLElement>("[data-multi-column-shelf-rail]");
-    targets.set(id, { chip, rect, rail, railScrollLeft: rail?.scrollLeft ?? 0 });
+    const target = { chip, rect, rail, railScrollLeft: rail?.scrollLeft ?? 0 };
+    if (id) {
+      targets.set(id, target);
+    } else {
+      for (const columnId of runningShelfColumns.get(chip) ?? []) targets.set(columnId, target);
+    }
   }
   return targets;
 }
@@ -59,8 +77,11 @@ export function animateColumnShelf(input: {
   const releaseWebviews: Array<() => void> = [];
   const cards = new Map<string, HTMLElement>();
   const animatedChips = new Set<HTMLElement>();
+  const restore = pendingRestores.get(canvas);
+  pendingRestores.delete(canvas);
+  const origin = (id: string) => (restore?.id === id ? restore.target : previous.get(id));
   const movingToShelf = plan.exitingGhosts.some(({ id }) => current.has(id));
-  const movingFromShelf = plan.enteringCardIds.some((id) => previous.has(id));
+  const movingFromShelf = plan.enteringCardIds.some((id) => origin(id) !== undefined);
   // A full column can travel the entire workspace. Lift first, fly, then close the gap
   // while the conversation is still in view. Respect the user's panel speed throughout.
   const duration = input.duration * (movingToShelf ? 1.6 : movingFromShelf ? 1.25 : 1);
@@ -94,16 +115,10 @@ export function animateColumnShelf(input: {
     });
     const { chip } = target;
     let rect = target.rect;
-    if (!exit) {
-      const recordedRect = pendingRestoreRects.get(chip);
-      if (recordedRect) {
-        pendingRestoreRects.delete(chip);
-        rect = recordedRect;
-      } else if (target.rail?.isConnected) {
-        const scrollDelta = target.rail.scrollLeft - target.railScrollLeft;
-        if (scrollDelta !== 0) {
-          rect = new DOMRect(rect.left - scrollDelta, rect.top, rect.width, rect.height);
-        }
+    if (!exit && target.rail?.isConnected) {
+      const scrollDelta = target.rail.scrollLeft - target.railScrollLeft;
+      if (scrollDelta !== 0) {
+        rect = new DOMRect(rect.left - scrollDelta, rect.top, rect.width, rect.height);
       }
     }
     const scale = Math.min(rect.width / full.width, rect.height / full.height);
@@ -156,7 +171,7 @@ export function animateColumnShelf(input: {
     if (target) fly(exit.id, target, exit);
   }
   for (const id of plan.enteringCardIds) {
-    const target = previous.get(id);
+    const target = origin(id);
     if (target) fly(id, target);
   }
   return {

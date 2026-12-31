@@ -10,6 +10,7 @@ import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
 // bottega: Cover resume and resend in addition to regular composer sends.
+import { queueErrorMessage } from "../apps/privacy/queueSharing";
 import { aiSharing } from "../apps/privacy/aiSharing";
 import { sharingGuard } from "../apps/privacy/requestDraftSharing";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
@@ -1229,17 +1230,15 @@ function ThreadRouteContent(
   const handleResumeQueue = async () => {
     if (!selectedThread || missingWorkspace) return;
     // bottega: A resume can itself dispatch a new turn.
-    if (
-      !(await aiSharing.request({
-        environmentId: selectedThread.environmentId,
-        threadId: selectedThread.id,
-        projectId: selectedThread.projectId,
-        includeQueue: composer.queueHeld || composer.resumableRunId === null,
-        modelSelection:
-          composer.resumableRunId === null ? undefined : (composer.modelSelection ?? undefined),
-      }))
-    )
-      return;
+    const permission = await aiSharing.authorize({
+      environmentId: selectedThread.environmentId,
+      threadId: selectedThread.id,
+      projectId: selectedThread.projectId,
+      includeQueue: composer.queueHeld || composer.resumableRunId === null,
+      modelSelection:
+        composer.resumableRunId === null ? undefined : (composer.modelSelection ?? undefined),
+    });
+    if (!permission) return;
     const result = await resumeThread({
       thread: selectedThread,
       resumableRunId: composer.resumableRunId,
@@ -1251,13 +1250,26 @@ function ThreadRouteContent(
       createdAt: new Date().toISOString(),
       setRuntimeMode: setThreadRuntimeMode,
       setInteractionMode: setThreadInteractionMode,
-      startTurn: continueThreadRun,
-      resumeQueue: resumeThreadQueue,
+      // bottega: A single resume may both continue the turn and release queued work.
+      startTurn: (request) =>
+        continueThreadRun({
+          ...request,
+          input: {
+            ...request.input,
+            ...(permission.approvedAi && { approvedAi: permission.approvedAi }),
+          },
+        }),
+      resumeQueue: (request) =>
+        resumeThreadQueue({
+          ...request,
+          input: { ...request.input, approvedQueue: permission.approvedQueue },
+        }),
     });
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
-        Dialog.alert(gt`Could not resume thread`, errorDisplayMessage(error, m) ?? gt`Try again.`);
+        // bottega: The host can refuse a changed queue after continuation.
+        Dialog.alert(gt`Could not resume thread`, queueErrorMessage(error, m) ?? gt`Try again.`);
       }
       return;
     }

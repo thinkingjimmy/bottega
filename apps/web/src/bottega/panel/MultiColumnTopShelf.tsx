@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active thread title and restore action, optional group context, minimized tools and card actions.
- * [OUTPUT]: Full-width Scheme A top shelf sitting on the sidebar canvas with a frameless title anchor, hairline separators, and unified left-to-right shelf queue beside the stationary top-right + Add button.
+ * [OUTPUT]: Full-width shelf with a title anchor, scrolling thread and tool chips, and pinned Running, Closed, and Add controls.
  * [POS]: Sits flush above the multi-column cards so thread chips and minimized tool chips flow together in one unified order with open drag space before + Add.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -204,7 +204,10 @@ export function MultiColumnShelfFrame({
       )}
     >
       {props.groupContext ? (
-        <div data-multi-column-group-shelf-left="" className="flex shrink-0 items-end gap-1.5">
+        <div
+          data-multi-column-group-shelf-left=""
+          className="flex min-w-0 max-w-1/3 items-end gap-1.5"
+        >
           <MultiColumnGroupHeaderPill groupContext={props.groupContext} />
           <span
             aria-hidden
@@ -269,12 +272,7 @@ export function MultiColumnShelfFrame({
       )}
 
       {props.groupContext ? (
-        <div
-          ref={attachShelfRail}
-          data-multi-column-shelf-rail=""
-          className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <MultiColumnGroupStatusChips groupContext={props.groupContext} />
+        <MultiColumnGroupStatusChips groupContext={props.groupContext} railRef={attachShelfRail}>
           <span
             aria-hidden
             className="mb-[12.5px] hidden size-[3px] shrink-0 rounded-full bg-foreground/25 [[data-multi-column-top-shelf]:has([data-multi-column-group-chip]):has([data-multi-column-minimized-chip])_&]:block"
@@ -286,7 +284,7 @@ export function MultiColumnShelfFrame({
           >
             {props.children}
           </div>
-        </div>
+        </MultiColumnGroupStatusChips>
       ) : (
         <div
           ref={attachSingleDock}
