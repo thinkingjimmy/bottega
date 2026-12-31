@@ -1102,12 +1102,14 @@ function pendingThreadTitleGenerationEffect(
   kind:
     | { readonly type: "initial"; readonly messageId: MessageId }
     | { readonly type: "regenerate" },
+  // bottega: The requesting client can differ from the thread creator.
+  approvedAi?: OrchestrationV2ConversationMessage["approvedAi"],
 ): PendingOrchestrationEffectV2 {
   return {
     id: `effect:${commandId}:thread-title.generate`,
     commandId,
     threadId,
-    request: { type: "thread-title.generate", kind },
+    request: { type: "thread-title.generate", kind, ...(approvedAi && { approvedAi }) },
   };
 }
 
@@ -4539,8 +4541,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   ) {
     if (run.status !== "completed" || run.ordinal !== 1) return;
     const commandId = CommandId.make(`command:voice-thread-title:${run.id}`);
-    const effect = pendingThreadTitleGenerationEffect(commandId, threadId, { type: "regenerate" });
-    if (Option.isSome(yield* effectOutbox.get(effect.id))) return;
     const { thread, messages } = yield* projectionStore.getThreadRecords(threadId, ["messages"], {
       messageIds: [run.userMessageId],
     });
@@ -4551,6 +4551,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       !message.attachments.every((attachment) => voiceMessageDuration(attachment) !== null)
     )
       return;
+    // bottega: Retitling a voice message is still the original request.
+    const effect = pendingThreadTitleGenerationEffect(
+      commandId,
+      threadId,
+      { type: "regenerate" },
+      message.approvedAi,
+    );
+    if (Option.isSome(yield* effectOutbox.get(effect.id))) return;
     // The composer puts an inline chip for each recording in the text; only those count as empty.
     const voiceIds = new Set(message.attachments.map((attachment) => attachment.id));
     const voiceChips = new Set(
@@ -4858,6 +4866,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         dispatchMode: { type: "queue_after_active" },
         createdBy: message.createdBy,
         creationSource: message.creationSource,
+        // bottega: Requeuing a steer must keep its original limits.
+        ...(message.approvedAi && { approvedAi: message.approvedAi }),
         ...(message.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: message.scheduledTaskId }),
@@ -7517,9 +7527,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (command.type === "thread.metadata.update" && command.regenerateTitle === true) {
       yield* Ref.update(effects, (existing) => [
         ...existing,
-        pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
-          type: "regenerate",
-        }),
+        pendingThreadTitleGenerationEffect(
+          command.commandId,
+          command.threadId,
+          {
+            type: "regenerate",
+          },
+          command.approvedAi,
+        ),
       ]);
     }
 
@@ -8461,6 +8476,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       | undefined;
     readonly createdBy: OrchestrationV2ConversationMessage["createdBy"];
     readonly creationSource: OrchestrationV2ConversationMessage["creationSource"];
+    // bottega: Interrupted turns can be queued again.
+    readonly approvedAi?: OrchestrationV2ConversationMessage["approvedAi"];
     readonly scheduledTaskId?: OrchestrationV2ConversationMessage["scheduledTaskId"];
     readonly senderThreadId?: OrchestrationV2ConversationMessage["senderThreadId"];
     readonly linkedSender?: OrchestrationV2ConversationMessage["linkedSender"];
@@ -8615,6 +8632,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const message: OrchestrationV2ConversationMessage = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
+          // bottega: Retain the limit after steering.
+          ...(input.approvedAi && { approvedAi: input.approvedAi }),
           ...(input.delegatedCompletion === undefined
             ? {}
             : { delegatedCompletion: input.delegatedCompletion }),
@@ -8648,6 +8667,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const turnItem: OrchestrationV2TurnItem = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
+          // bottega: Retain the limit after steering.
+          ...(input.approvedAi && { approvedAi: input.approvedAi }),
           ...(input.scheduledTaskId === undefined
             ? {}
             : { scheduledTaskId: input.scheduledTaskId }),
@@ -9937,10 +9958,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
       yield* Ref.update(effects, (existing) => [
         ...existing,
-        pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
-          type: "initial",
-          messageId: command.messageId,
-        }),
+        pendingThreadTitleGenerationEffect(
+          command.commandId,
+          command.threadId,
+          {
+            type: "initial",
+            messageId: command.messageId,
+          },
+          command.approvedAi,
+        ),
       ]);
       projection = applyToProjection(projection, event);
     }
@@ -10464,6 +10490,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         attachments: command.attachments,
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: A queued or recovered run still belongs to this permission.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),
@@ -10819,6 +10847,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const message: OrchestrationV2ConversationMessage = {
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: A queued or recovered run still belongs to this permission.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),
@@ -11267,6 +11297,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const message: OrchestrationV2ConversationMessage = {
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: Carry the permission into provider delivery.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),

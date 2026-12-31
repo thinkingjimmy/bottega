@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { authorizeGit } from "../features/apps/privacy/gitSharing";
 import { useAtomMount } from "@effect/atom-react";
 import { errorDisplayMessage, gitCommandErrorDetail } from "@t3tools/client-runtime/errors";
 
@@ -415,12 +417,21 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
   const onRunSelectedThreadGitAction = async (
     input: GitActionRequestInput & Pick<RunVcsStackedActionInput, "onProgress">,
   ): Promise<GitRunStackedActionResult | null> => {
+    // bottega: Ask before checkout, commit or push and before showing progress.
+    if (!selectedThread) return null;
+    const permission = await authorizeGit(
+      selectedThread.environmentId,
+      selectedThread.projectId,
+      input,
+    );
+    if (!permission) return null;
     const actionId = uuidv4();
     return await runSelectedThreadGitMutation(
       "run_change_request",
       m(msg("Running source control action")),
       async ({ thread, cwd }) => {
         const result = await runStackedAction({
+          ...permission,
           actionId,
           action: input.action,
           ...(input.commitMessage ? { commitMessage: input.commitMessage } : {}),

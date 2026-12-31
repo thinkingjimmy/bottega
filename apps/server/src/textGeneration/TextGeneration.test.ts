@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { aiRecipient } from "@t3tools/contracts/bottegaAiSharing";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
@@ -217,6 +219,20 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ).pipe(Layer.provideMerge(settingsLayer)),
       ),
     );
+    // bottega: The host may have changed its default while the request waited.
+    if (primaryState === "ready") {
+      const result = yield* service
+        .generateThreadTitle({
+          cwd: "/tmp",
+          message: "hello",
+          linkedContext: "",
+          modelSelection: selection,
+          projectId,
+        })
+        .pipe(protectApprovedService(true, { service: "old", helpers: ["old"] }), Effect.exit);
+      expect(Exit.isFailure(result)).toBe(true);
+      expect(calls).toEqual([]);
+    }
     // bottega: A quota change between consent and delivery must not forward a message.
     if (primaryState === "exhausted") {
       const result = yield* service
@@ -227,7 +243,15 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           modelSelection: selection,
           projectId,
         })
-        .pipe(protectApprovedService(true), Effect.exit);
+        .pipe(
+          protectApprovedService(false, {
+            service: "chat",
+            helpers: [
+              aiRecipient([{ instanceId: primary, driver: "codex", models: [] }], selection)!.id,
+            ],
+          }),
+          Effect.exit,
+        );
       expect(Exit.isFailure(result)).toBe(true);
       expect(calls).toEqual([]);
     }

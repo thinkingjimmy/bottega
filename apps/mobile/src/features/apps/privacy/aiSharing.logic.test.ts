@@ -9,6 +9,7 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 import {
   sharingScope,
+  needsGitGeneration,
   resolveSharingTarget,
   createSharingGate,
   type SharingInput,
@@ -47,6 +48,41 @@ function setup() {
 }
 
 describe("sharing with AI services", () => {
+  it("a chat grant includes titles but a title-only grant never allows a chat", async () => {
+    const gate = setup();
+    const title = () => gate.scope({ ...input, purpose: "title" });
+    const chat = () => gate.scope(input);
+    expect(await gate.request(title, async () => true)).toBe(true);
+    expect(gate.permits(chat())).toBe(false);
+    gate.revoke(input.account);
+    expect(await gate.request(chat, async () => true)).toBe(true);
+    expect(gate.permits(title())).toBe(true);
+    expect(gate.permits(gate.scope({ ...input, purpose: "feedback" }))).toBe(false);
+  });
+
+  it("only asks Git for generated text, including PRs after a handwritten commit", () => {
+    expect(needsGitGeneration({ action: "push" })).toBe(false);
+    expect(needsGitGeneration({ action: "commit_push", commitMessage: "Fix tests" })).toBe(false);
+    expect(needsGitGeneration({ action: "commit", commitMessage: "  " })).toBe(true);
+    expect(needsGitGeneration({ action: "commit_push_pr", commitMessage: "Fix tests" })).toBe(true);
+    expect(needsGitGeneration({ action: "create_pr" })).toBe(true);
+  });
+
+  it("binds delivery to approved services without disclosing a local account or a grant token", async () => {
+    const gate = setup();
+    const read = () =>
+      sharingScope({ ...input, helpers: [{ instanceId: "oc", model: "other/third" }] });
+    expect(gate.approval(read())).toBeUndefined();
+    await gate.request(read, async () => true);
+    const approved = gate.approval(read());
+    expect(approved?.helpers).toHaveLength(1);
+    expect(approved?.service).not.toBe(approved?.helpers[0]);
+    expect(JSON.stringify(approved)).not.toContain(input.account);
+    expect(gate.approval(sharingScope({ ...input, purpose: "git" }))).toBeUndefined();
+    gate.revoke(input.account);
+    expect(gate.approval(read())).toBeUndefined();
+  });
+
   it("keeps a refusal private, remembers a recipient and checks again before delivery", async () => {
     const gate = setup();
     let current = input;

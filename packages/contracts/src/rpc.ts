@@ -4,6 +4,8 @@
  * [POS]: Connects wire method names to payloads, results, and authorization errors.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Resolve the target before an app can send a task.
+import { ModelSelection } from "./modelSelection.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -738,6 +740,7 @@ export const WS_METHODS = {
   appsRestore: "apps.restore",
   appsResolveAiSelections: "apps.resolveAiSelections",
   appsAiCall: "apps.aiCall",
+  appsResolveAgent: "apps.resolveAgent",
   appsAgentRun: "apps.agentRun",
   appsGetSettings: "apps.getSettings",
   appsSetSettings: "apps.setSettings",
@@ -2191,6 +2194,12 @@ const WsAppsResolveAiSelectionsRpc = Rpc.make(WS_METHODS.appsResolveAiSelections
 const WsAppsAiCallRpc = Rpc.make(WS_METHODS.appsAiCall, {
   payload: Apps.AppAiCall,
   success: Apps.AppAiResult,
+  error: appRpcError,
+});
+// bottega: The permission preflight carries no task content.
+const WsAppsResolveAgentRpc = Rpc.make(WS_METHODS.appsResolveAgent, {
+  payload: Apps.AppAgentTarget,
+  success: ModelSelection,
   error: appRpcError,
 });
 const WsAppsAgentRunRpc = Rpc.make(WS_METHODS.appsAgentRun, {
@@ -4222,6 +4231,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppsRestoreRpc,
   WsAppsResolveAiSelectionsRpc,
   WsAppsAiCallRpc,
+  WsAppsResolveAgentRpc,
   WsAppsAgentRunRpc,
   WsAppsGetSettingsRpc,
   WsAppsSetSettingsRpc,

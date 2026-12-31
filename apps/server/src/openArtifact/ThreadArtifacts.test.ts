@@ -25,6 +25,7 @@ import {
   type PreviewOpenInput,
   type PreviewSessionSnapshot,
 } from "@t3tools/contracts/preview";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -53,6 +54,8 @@ const wake = {
   receipt: "0749d3f5-6982-46e4-a796-9e51bceb43a9",
 };
 
+const ownerModel = { instanceId: ProviderInstanceId.make("test-service"), model: "test-model" };
+
 function setup() {
   const sent: ThreadManagement.ThreadManagementSendInput[] = [];
   const recorded: OrchestrationV2DomainEvent[] = [];
@@ -80,6 +83,7 @@ function setup() {
         Effect.succeed({
           id: threadId,
           projectId: ProjectId.make("artifact-project"),
+          modelSelection: ownerModel,
           activeRunId,
           latestRunId,
           archivedAt: threadId === owner ? archivedAt : null,
@@ -456,6 +460,7 @@ it.effect("stores an owner note and its bound card independently of the exact ag
       threadId: owner,
       text,
       mode: "queue",
+      modelSelection: ownerModel,
       createdBy: "user",
       creationSource: "server",
       context: {

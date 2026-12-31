@@ -981,3 +981,21 @@ it("resolves unavailable and stale AI selections without reporting an App fault"
   expect(result.result).toBeUndefined();
   expect(host.calls.map((c) => c.method)).toEqual(["ai.call"]);
 });
+
+it("does not turn a declined mobile task into an app error", async () => {
+  using host = setup({
+    native: true,
+    results: {
+      "agent.run": ({ prompt }) =>
+        prompt === "cancel"
+          ? { error: { code: "NOT_GRANTED", message: "The task was not sent." } }
+          : { threadId: "test" },
+    },
+  });
+  await host.sdk.init();
+  await expect(host.sdk.agent.run({ prompt: "cancel" })).rejects.toMatchObject({
+    code: "NOT_GRANTED",
+  });
+  await host.sdk.agent.run({ prompt: "next" });
+  expect(host.calls.some((c) => c.method === "app.error")).toBe(false);
+});

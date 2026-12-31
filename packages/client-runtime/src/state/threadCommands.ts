@@ -4,6 +4,8 @@
  * [POS]: Schedules mutations for each thread and reconciles their local state.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Bind this request to the AI services approved on the device.
+import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
 import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -263,12 +265,15 @@ export function createThreadEnvironmentAtoms<R, E>(
 
   const armTitleRegeneration = Effect.fn("ThreadCommands.armTitleRegeneration")(function* (input: {
     readonly threadId: ThreadId;
+    readonly approvedAi?: ApprovedAi;
   }) {
     const random = yield* SecureRandom.SecureRandom;
     const requestId = CommandId.make(yield* random.uuidV4());
     const result = yield* updateThreadMetadata({
       threadId: input.threadId,
       regenerateTitle: true,
+      // bottega: Pass the service confirmed by this device.
+      ...(input.approvedAi && { approvedAi: input.approvedAi }),
       commandId: requestId,
     });
     return { requestId, sequence: result.sequence };
@@ -493,7 +498,10 @@ export function createThreadEnvironmentAtoms<R, E>(
     label: commands.armTitleRegeneration.label,
     run: (
       registry: AtomRegistry.AtomRegistry,
-      target: { readonly environmentId: EnvironmentId; readonly input: { threadId: ThreadId } },
+      target: {
+        readonly environmentId: EnvironmentId;
+        readonly input: { threadId: ThreadId; approvedAi?: ApprovedAi };
+      },
     ) =>
       withCommandDispatch(commands.armTitleRegeneration.run(registry, target), (session) => ({
         session,

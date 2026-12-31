@@ -94,6 +94,7 @@ export function resolveArtifactBridgeAllowedTarget(
 }
 
 export function resolveArtifactWebViewBridgeConfig(input: {
+  readonly requireApproval?: boolean;
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
   readonly shellOrigin?: string | undefined;
@@ -113,9 +114,9 @@ export function resolveArtifactWebViewBridgeConfig(input: {
     return {
       origin: "thread",
       hideCanvasAskUi: true,
-      blockSendToAgent: isSettled,
-      holdSendToAgent: false,
-      notifySendToAgent: isSettled,
+      blockSendToAgent: isSettled || !!input.requireApproval,
+      holdSendToAgent: !isSettled && !!input.requireApproval,
+      notifySendToAgent: isSettled || !!input.requireApproval,
       ...shared,
     };
   }
@@ -123,7 +124,7 @@ export function resolveArtifactWebViewBridgeConfig(input: {
   // Space / pinned sidebar / Home Dock: native top bar hosts the single unified "Ask agent" button.
   // Hide duplicate canvas Ask buttons & inline Ask inputs; hold Send to agent on non-active threads
   // so native can adopt/reopen a thread and replay the original feedback request once ready.
-  const isActive = input.threadState === "active";
+  const isActive = input.threadState === "active" && !input.requireApproval;
   return {
     origin: input.origin,
     hideCanvasAskUi: true,

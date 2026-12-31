@@ -31,7 +31,8 @@ import {
 import * as Atom from "effect/reactivity/Atom";
 import { msg, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Modal, View } from "react-native";
+import { AppState, Modal, View } from "react-native";
+import { aiSharing } from "./privacy/aiSharing";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   saveProjectSelection,
@@ -225,6 +226,7 @@ function AppDocument({
   const ai = usePublishedAppAi(environmentId, app, visibleForAi);
   const context = {
     aiHost: ai.host,
+    visibleForAi,
     surface,
     route,
     routeRevision: 0,
@@ -354,6 +356,25 @@ function AppDocument({
 
   const makeBridge = useEffectEvent((signal: AbortSignal) =>
     createAppBridge({
+      ...(aiSharing.deferUploads
+        ? {
+            authorizeTask: async (modelSelection) => {
+              const visible = () =>
+                latest.current.visibleForAi &&
+                AppState.currentState === "active" &&
+                !signal.aborted;
+              if (!visible()) return undefined;
+              const permission = await aiSharing.authorize({
+                environmentId,
+                projectId: app.projectId,
+                appId: app.appId,
+                modelSelection,
+                purpose: "appTask",
+              });
+              return visible() ? permission?.approvedAi : undefined;
+            },
+          }
+        : {}),
       app,
       environmentId,
       registry: appAtomRegistry,

@@ -6,6 +6,9 @@
  */
 
 // bottega: Steering delivers explicit skill selections through the same provider projection.
+// bottega: Bind this request to the AI services approved on the device.
+import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ComposerSkills from "../skills/ComposerSkills.ts";
 import { Quiescence } from "@t3tools/shared/Quiescence";
 import {
@@ -124,6 +127,8 @@ export const layer: Layer.Layer<
   Effect.gen(function* () {
     const eventSink = yield* EventSink.EventSinkV2;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
+    // bottega: Check the live provider before steering an existing run.
+    const registry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
     const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
 
@@ -438,6 +443,22 @@ export const layer: Layer.Layer<
               providerTurnId: input.providerTurnId,
               cause: "The persisted steering message or target run is missing.",
             });
+          }
+          // bottega: Steering bypasses the normal provider start path.
+          if (storedMessage.approvedAi) {
+            const approved = [storedMessage.approvedAi.service];
+            const providers = Option.isSome(registry) ? yield* registry.value.getProviders : [];
+            if (
+              !allowsAiService(approved, providers, run.modelSelection) ||
+              (input.modelSelection && !allowsAiService(approved, providers, input.modelSelection))
+            ) {
+              return yield* new ProviderTurnControlError({
+                threadId: input.threadId,
+                operation: "steer",
+                providerTurnId: input.providerTurnId,
+                cause: "The AI service changed. Review the message before sending it again.",
+              });
+            }
           }
           const message = withMessageReferences(storedMessage, loaded.session.value, false);
           const appContext = yield* McpAppModelContext.forProvider(

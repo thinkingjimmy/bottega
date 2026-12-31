@@ -4,6 +4,7 @@
  * [POS]: Non-iOS behavior. Metro selects aiSharing.ios.ts on Apple devices.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { M } from "gt-react-native";
@@ -14,6 +15,8 @@ export type { AiRequest } from "./aiSharing.logic";
 
 export interface MobileAiSharing {
   readonly deferUploads: boolean;
+  approval: (request: AiRequest) => ApprovedAi | undefined;
+  authorize: (request: AiRequest) => Promise<{ approvedAi?: ApprovedAi } | null>;
   reviewModel?: (environmentId: EnvironmentId, projectId: ProjectId) => ModelSelection | undefined;
   request: (request: AiRequest) => Promise<boolean>;
   receipt: (request: AiRequest) => string | undefined;
@@ -29,6 +32,8 @@ export interface MobileAiSharing {
 
 export const aiSharing: MobileAiSharing = {
   deferUploads: false,
+  approval: () => undefined,
+  authorize: async () => ({}),
   request: async () => true,
   receipt: () => undefined,
   denial: () => null,

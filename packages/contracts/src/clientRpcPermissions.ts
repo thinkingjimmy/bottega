@@ -115,6 +115,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // bottega: Preflight uses the same scope as structured generation.
   [WS_METHODS.appsResolveAiSelections]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsAiCall]: AuthOrchestrationOperateScope,
+  [WS_METHODS.appsResolveAgent]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsAgentRun]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsSetSettings]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsClearErrors]: AuthOrchestrationOperateScope,

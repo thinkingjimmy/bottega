@@ -108,6 +108,8 @@ export type ThreadLaunchWorkspaceStrategy =
     };
 
 export interface ThreadLaunchInitialMessage {
+  // bottega: Authorization belongs to the initial message.
+  readonly approvedAi?: import("@t3tools/contracts/bottegaAiSharing").ApprovedAi | undefined;
   readonly messageId?: MessageId;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
@@ -816,7 +818,7 @@ const make = Effect.gen(function* () {
               responseTimeout: BRANCH_NAME_TIMEOUT,
               // bottega: Do not deliver prompt attachments to a fallback on a quota change.
             })
-            .pipe(protectApprovedService(thread.creationSource === "mobile"));
+            .pipe(protectApprovedService(thread.creationSource === "mobile", message.approvedAi));
         },
       );
 
@@ -1740,6 +1742,10 @@ const make = Effect.gen(function* () {
                   .message({ threadId: candidateThreadId, ordinal: 1 })
                   .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
               text: input.initialMessage.text,
+              // bottega: Keep the destination across setup and queueing.
+              ...(input.initialMessage.approvedAi && {
+                approvedAi: input.initialMessage.approvedAi,
+              }),
               ...(input.initialMessage.scheduledTaskId === undefined
                 ? {}
                 : { scheduledTaskId: input.initialMessage.scheduledTaskId }),
@@ -2085,6 +2091,8 @@ const make = Effect.gen(function* () {
           : {
               initialMessage: {
                 text: message.text,
+                // bottega: Resume with the original recipients.
+                ...(message.approvedAi && { approvedAi: message.approvedAi }),
                 attachments: message.attachments,
                 ...(message.scheduledTaskId === undefined
                   ? {}

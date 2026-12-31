@@ -17,7 +17,7 @@ import { appAtomRegistry } from "../../../state/atom-registry";
 import { serverEnvironment } from "../../../state/server";
 import { environmentThreadShells, environmentThreadDetails } from "../../../state/threads";
 import { readCachedCloudAccount } from "../connect/cachedCloudAccount";
-import { createSharingGate, resolveSharingTarget, sharingScope } from "./aiSharing.logic";
+import { createSharingGate, resolveSharingTarget } from "./aiSharing.logic";
 import type { AiRequest, MobileAiSharing } from "./aiSharing";
 
 const key = "bottega.ios.ai-sharing.v1";
@@ -51,9 +51,17 @@ const gate = createSharingGate({
 function currentScope(request: AiRequest) {
   const { environmentId, threadId, purpose = "conversation" } = request;
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
-  if (!config) return null;
-  const target = resolveSharingTarget(request, (id) =>
-    appAtomRegistry.get(environmentThreadShells.threadShellAtom({ environmentId, threadId: id })),
+  if (!config?.aiSharingLimits) return null;
+  const project = request.projectId;
+  const prefs = project ? resolveProjectSettings(config.settings, project).settings : undefined;
+  const writer =
+    prefs && project && purpose === "git" && prefs.sourceControlWriterModelSelection !== null
+      ? resolveSourceControlWriterModelSelection(prefs, config.providers, project)
+      : prefs?.textGenerationModelSelection;
+  const target = resolveSharingTarget(
+    purpose === "title" || purpose === "git" ? { ...request, modelSelection: writer } : request,
+    (id) =>
+      appAtomRegistry.get(environmentThreadShells.threadShellAtom({ environmentId, threadId: id })),
   );
   if (!target) return null;
   const { projectId, selection } = target;
@@ -104,7 +112,7 @@ function currentScope(request: AiRequest) {
             : [resolveSourceControlWriterModelSelection(settings, config.providers, projectId)]),
         ]
       : [];
-  return sharingScope({
+  return gate.scope({
     account: account(),
     computer: environmentId,
     label: config.environment.label,
@@ -112,6 +120,7 @@ function currentScope(request: AiRequest) {
     providers,
     purpose: request.appId === undefined ? purpose : JSON.stringify([purpose, request.appId]),
     helpers: [
+      ...(purpose === "title" || purpose === "git" ? [selection] : []),
       ...queuedSelections,
       ...helpers.filter((helper) =>
         providers.some((p) => p.instanceId === helper.instanceId && p.enabled && p.installed),
@@ -141,6 +150,14 @@ export const aiSharing: MobileAiSharing = {
       Dialog.alert(m(msg("Could not revoke access. Unlock this device and try again.")));
     }
   },
+  approval(request) {
+    return gate.approval(currentScope(request));
+  },
+  async authorize(request) {
+    if (!(await aiSharing.request(request))) return null;
+    const approvedAi = gate.approval(currentScope(request));
+    return approvedAi ? { approvedAi } : null;
+  },
   receipt(request) {
     return gate.receipt(currentScope(request));
   },
@@ -153,6 +170,14 @@ export const aiSharing: MobileAiSharing = {
   async request(request) {
     const read = () => currentScope(request);
     const scope = read();
+    const config = appAtomRegistry.get(serverEnvironment.configValueAtom(request.environmentId));
+    if (config && !config.aiSharingLimits) {
+      const m = await getMessages();
+      Dialog.alert(
+        m(msg("Update Bottega on your computer to verify the AI service before sending.")),
+      );
+      return false;
+    }
     if (gate.permits(scope)) return true;
     const m = await getMessages();
     if (!scope) {
@@ -164,26 +189,46 @@ export const aiSharing: MobileAiSharing = {
         read,
         ({ computer, services }) =>
           new Promise<boolean>((resolve, reject) => {
-            const detail =
-              request.purpose === "schedule"
-                ? m(
+            const detail = () => {
+              switch (request.purpose) {
+                case "title":
+                  return m(
+                    msg`${{ computer }} sends chat excerpts and relevant attachments to this service to write a title.`,
+                  );
+                case "git":
+                  return m(
+                    msg`${{ computer }} sends code changes and relevant chat context to this service to write commit messages and pull request descriptions.`,
+                  );
+                case "appTask":
+                  return m(
+                    msg`${{ computer }} sends this app’s task, relevant project files and tool output to this service to run the task.`,
+                  );
+                case "feedback":
+                  return m(
+                    msg`${{ computer }} sends your feedback, relevant project files and chat context to this service to update the artifact.`,
+                  );
+                case "schedule":
+                  return m(
                     msg`${{ computer }} may send the prompt, project files and tool output to these services each time this task runs. Disable the task to stop future runs.`,
-                  )
-                : request.purpose === "review"
-                  ? m(
-                      msg`${{ computer }} sends pull request details and relevant code to this service to generate a review guide.`,
-                    )
-                  : request.purpose === "app"
-                    ? m(
-                        msg`${{ computer }} sends this app’s input to the service below to generate a response.`,
-                      )
-                    : m(
-                        msg`${{ computer }} may send messages, attachments, project files and command output to these services for replies, tasks, chat titles and branch names.`,
-                      );
+                  );
+                case "review":
+                  return m(
+                    msg`${{ computer }} sends pull request details and relevant code to this service to generate a review guide.`,
+                  );
+                case "app":
+                  return m(
+                    msg`${{ computer }} sends this app’s input to the service below to generate a response.`,
+                  );
+                default:
+                  return m(
+                    msg`${{ computer }} may send messages, attachments, project files and command output to these services for replies, tasks, chat titles and branch names.`,
+                  );
+              }
+            };
             void Dialog.confirm({
               title: m(msg("Allow sharing with AI?")),
               message: [
-                detail,
+                detail(),
                 services.join("\n"),
                 m(msg("This may include personal data. Revoke access in Settings → About.")),
               ].join("\n\n"),

@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Bind this request to the AI services approved on the device.
+import { approvedAiFields } from "./bottegaAiSharing.ts";
 import { OrchestrationMessageContext } from "./composerContext.ts";
 // bottega: Share App thread origins, Base table bounds, and saved artifact card types.
 // bottega: A letter is thread metadata, never a user turn.
@@ -1870,6 +1872,8 @@ export const OrchestrationV2MessageMediaSizes = Schema.Record(Schema.String, Ass
 export type OrchestrationV2MessageMediaSizes = typeof OrchestrationV2MessageMediaSizes.Type;
 
 export const OrchestrationV2ConversationMessage = Schema.Struct({
+  // bottega: Keep delivery limits with the operation, including delayed work.
+  ...approvedAiFields,
   notification: Schema.optional(OrchestrationV2Notification),
   ...OrchestrationV2CreationFields,
   scheduledTaskId: Schema.optional(ScheduledTaskId),
@@ -3869,6 +3873,8 @@ export const OrchestrationV2Command = Schema.Union([
      */
     initialMessage: Schema.optional(
       Schema.Struct({
+        // bottega: Keep delivery limits with the operation, including delayed work.
+        ...approvedAiFields,
         messageId: MessageId,
         text: Schema.String,
         attachments: Schema.Array(ChatAttachment),
@@ -4023,6 +4029,8 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread.metadata.update"),
+    // bottega: Keep delivery limits with the operation, including delayed work.
+    ...approvedAiFields,
     commandId: CommandId,
     threadId: ThreadId,
     title: Schema.optional(TrimmedNonEmptyString),
@@ -4155,6 +4163,8 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("message.dispatch"),
+    // bottega: Keep delivery limits with the operation, including delayed work.
+    ...approvedAiFields,
     notification: Schema.optional(OrchestrationV2Notification),
     /** Sends this pending guest message; the server uses the guest's text, not `text`. */
     guestMessageId: Schema.optional(GuestMessageId),
@@ -4897,6 +4907,8 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   baseTableId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
   initialMessage: Schema.optional(
     Schema.Struct({
+      // bottega: Keep delivery limits with the operation, including delayed work.
+      ...approvedAiFields,
       messageId: Schema.optional(MessageId),
       text: Schema.String,
       context: Schema.optional(OrchestrationMessageContext),

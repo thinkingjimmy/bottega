@@ -696,7 +696,7 @@ const make = Effect.gen(function* () {
     const entry = heldRequests.get(pendingRequestId);
     if (!entry || entry.inFlight) return false;
     if (entry.artifactId !== artifactId) return false;
-    if (entry.sessionId !== null && sessionId !== undefined && entry.sessionId !== sessionId) {
+    if (entry.sessionId !== null && entry.sessionId !== sessionId) {
       return false;
     }
     entry.inFlight = true;

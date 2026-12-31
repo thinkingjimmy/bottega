@@ -2115,6 +2115,10 @@
   "2096b2b2f4610221": "No se ha avisado a ningún equipo. Vuelve a abrir Bottega en este dispositivo cuando tengas conexión.",
   "20973d6691a119af": "Reintentando la conexión…",
   "20a26851a7d52523": "Quitar",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " envía tus comentarios, archivos relevantes del proyecto y el contexto del chat a este servicio para actualizar el artefacto."
+  ],
   "20bcb51b72f81d18": "Cargar de todos modos",
   "20c5f881388e0d08": "No se pudo terminar de activar las notificaciones",
   "20de429f218cecde": [["name"], " está sobrecargado"],
@@ -6426,6 +6430,7 @@
   "675ace56292fd9f2": "Filtrar por proyecto",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Los agentes de aquí podrán iniciar hilos, enviarles mensajes y esperarlos allí. Aparece en Compartir y acceso → Dispositivos conectados de esa máquina, donde se puede quitar.",
+  "6780c7239bab64c1": "Actualiza Bottega en tu ordenador para verificar el servicio de IA antes de enviar.",
   "6788f89a9d8b676d": [
     "preguntado ",
     [
@@ -9738,6 +9743,10 @@
   "95b073613e3f05cc": "Sesión sin título",
   "95be9183d2878d55": "Detener la vista previa",
   "95e2dbc011342486": ["Reducir ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " envía los cambios de código y el contexto relevante del chat a este servicio para redactar mensajes de commit y descripciones de solicitudes de cambios."
+  ],
   "95f6e6eb39eb739a": "No se ha confirmado la entrega. El mensaje original aún podría llegar.",
   "95f83c7a8fca3def": "Fusionar de vuelta al origen",
   "96049c45cbd5f0e5": "No se pudieron cargar los turnos anteriores. Vuelve a intentarlo.",
@@ -11037,6 +11046,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " ejecuta una versión antigua de Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ sin resolver"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " envía la tarea de esta app, archivos relevantes del proyecto y la salida de las herramientas a este servicio para ejecutar la tarea."
+  ],
   "a6fa2e924e9b2ab2": "Reanudar al restablecerse",
   "a6fb12d3c1a0859c": "Reintentar actualización",
   "a70213a92747bc79": [["count"], " trabajando"],
@@ -14416,6 +14429,10 @@
   "db538e2eba4af9d6": "Desarrollo",
   "db5c97ba37b447fc": "Ver relay",
   "db6a463e0ab588d4": ["Extrayendo ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " envía fragmentos del chat y archivos adjuntos relevantes a este servicio para generar un título."
+  ],
   "db6e935f737ae3c0": "Los mensajes, etiquetas y encabezados se ajustan a este tamaño.",
   "db714e2e3e4ef7a4": ["No se pudieron cargar los entornos de ", ["product"]],
   "db75c621532c2eac": "Estado",

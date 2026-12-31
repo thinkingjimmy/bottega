@@ -685,21 +685,19 @@ export function useThreadListActions(origin: "list" | "header" = "list"): {
       return false;
     }
 
-    // bottega: Manual title generation can share message text and attachments.
-    if (
-      !(await aiSharing.request({
-        environmentId: thread.environmentId,
-        projectId: thread.projectId,
-        modelSelection: thread.modelSelection,
-      }))
-    )
-      return false;
+    // bottega: Regeneration uses the project's title service, even for desktop conversations.
+    const permission = await aiSharing.authorize({
+      environmentId: thread.environmentId,
+      projectId: thread.projectId,
+      purpose: "title",
+    });
+    if (!permission) return false;
     titleRegenerationInFlightThreadKeys.current.add(key);
     selectionHaptic();
     const succeeded = await (async () => {
       const result = await regenerateTitle({
         environmentId: thread.environmentId,
-        input: { threadId: thread.id },
+        input: { threadId: thread.id, ...permission },
       });
       if (result._tag === "Failure") {
         const error = Cause.squash(result.cause);

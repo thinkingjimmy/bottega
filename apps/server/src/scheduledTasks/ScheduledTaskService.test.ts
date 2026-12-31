@@ -1777,6 +1777,18 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
         runtimeMode: "full-access",
         interactionMode: "default",
       } as const;
+      // bottega: An unavailable recipient pauses the task, including after an older client edits it.
+      const id = ScheduledTaskId.make("task:restricted");
+      const approvedAi = { service: "previous-service", helpers: [] };
+      yield* service.upsert({ ...input, id, approvedAi });
+      yield* service.upsert({ ...input, id });
+      const restricted = (yield* service.list()).tasks.find((task) => task.id === id);
+      assert.deepEqual(restricted?.approvedAi, approvedAi);
+      yield* service.runNow({ id }).pipe(Effect.result);
+      const stopped = (yield* service.list()).tasks.find((task) => task.id === id);
+      assert.equal(stopped?.enabled, false);
+      assert.match(stopped?.lastRunError ?? "", /AI service/);
+      assert.equal(yield* Ref.get(launches), 0);
       yield* service.upsert({ ...input, threadMode: "fresh_session" });
 
       assert.equal((yield* service.runNow({ id: input.id })).threadId, launched);

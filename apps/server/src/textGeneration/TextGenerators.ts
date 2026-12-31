@@ -1,3 +1,7 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
+import { ApprovedTextRecipients } from "../bottega/mobileTextGeneration.ts";
 import { TextGenerationError } from "@t3tools/contracts/git";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -122,7 +126,25 @@ export const make = Effect.gen(function* () {
           }),
         )) satisfies TextGenerationOperations.Runner;
     }
-    return TextGenerationOperations.withoutInvestigation(label, runnerFor(config));
+    // bottega: Check the same API origin that this runner captured, even after a settings edit.
+    const approved = yield* ApprovedTextRecipients;
+    const run = TextGenerationOperations.withoutInvestigation(label, runnerFor(config));
+    if (!approved) return run;
+    const service = {
+      instanceId: id,
+      driver: config.kind,
+      displayName: new URL(config.baseUrl).origin,
+      models: [],
+    };
+    return ((request) =>
+      allowsAiService(approved, [service], request.modelSelection)
+        ? run(request)
+        : Effect.fail(
+            new TextGenerationError({
+              operation: request.operation,
+              detail: mobileGenerationFailure.unavailable,
+            }),
+          )) satisfies TextGenerationOperations.Runner;
   });
 
   const listModels = Effect.fn("TextGenerators.listModels")(

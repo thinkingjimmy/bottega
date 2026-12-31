@@ -2129,6 +2129,10 @@
   "2096b2b2f4610221": "Aucun ordinateur n’a été averti. Rouvrez Bottega sur cet appareil une fois en ligne.",
   "20973d6691a119af": "Nouvelle tentative de connexion…",
   "20a26851a7d52523": "Supprimer",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " envoie vos commentaires, les fichiers pertinents du projet et le contexte de la discussion à ce service pour mettre à jour la création."
+  ],
   "20bcb51b72f81d18": "Charger quand même",
   "20c5f881388e0d08": "Impossible de terminer l’activation des notifications",
   "20de429f218cecde": [["name"], " est surchargé"],
@@ -6449,6 +6453,7 @@
   "675ace56292fd9f2": "Filtrer par projet",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Les agents d’ici pourront alors y lancer des fils, leur écrire et les attendre. Elle apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
+  "6780c7239bab64c1": "Mettez à jour Bottega sur votre ordinateur pour vérifier le service d’IA avant l’envoi.",
   "6788f89a9d8b676d": [
     "demandé ",
     [
@@ -9772,6 +9777,10 @@
   "95b073613e3f05cc": "Session sans titre",
   "95be9183d2878d55": "Arrêter l’aperçu",
   "95e2dbc011342486": ["Diminuer ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " envoie les modifications du code et le contexte pertinent de la discussion à ce service pour rédiger les messages de commit et les descriptions des pull requests."
+  ],
   "95f6e6eb39eb739a": "La remise n’est pas confirmée. Le message d’origine peut encore arriver.",
   "95f83c7a8fca3def": "Fusionner dans la source",
   "96049c45cbd5f0e5": "Impossible de charger les tours précédents. Réessayez.",
@@ -11070,6 +11079,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " utilise une ancienne version de Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ non résolues"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " envoie la tâche de cette app, les fichiers pertinents du projet et les résultats des outils à ce service pour exécuter la tâche."
+  ],
   "a6fa2e924e9b2ab2": "Reprendre à la réinitialisation",
   "a6fb12d3c1a0859c": "Réessayer la mise à jour",
   "a70213a92747bc79": [["count"], " en cours"],
@@ -14454,6 +14467,10 @@
   "db538e2eba4af9d6": "Développement",
   "db5c97ba37b447fc": "Voir le relais",
   "db6a463e0ab588d4": ["Extraction de ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " envoie des extraits de la discussion et les pièces jointes pertinentes à ce service pour créer un titre."
+  ],
   "db6e935f737ae3c0": "Les messages, libellés et titres s’adaptent à cette taille.",
   "db714e2e3e4ef7a4": ["Impossible de charger les environnements ", ["product"]],
   "db75c621532c2eac": "État",

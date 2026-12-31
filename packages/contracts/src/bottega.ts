@@ -11,6 +11,7 @@ export const mobileGenerationFailure = {
   unavailable: "The selected service is unavailable. No fallback was used.",
 } as const;
 
+import { approvedAiFields } from "./bottegaAiSharing.ts";
 import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -1783,9 +1784,13 @@ export const AppAiLogEntry = Schema.Struct({
   instanceId: ProviderInstanceId,
   model: Schema.String,
 });
-export const AppAgentRun = Schema.Struct({
+export const AppAgentTarget = Schema.Struct({
   ...AppRef.fields,
   document: Schema.optionalKey(AppAiDocument),
+});
+export const AppAgentRun = Schema.Struct({
+  ...AppAgentTarget.fields,
+  ...approvedAiFields,
   prompt: TrimmedNonEmptyString.check(Schema.isMaxLength(100_000)),
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
 });
@@ -2356,13 +2361,16 @@ export type OpenArtifactOpenResult = typeof OpenArtifactOpenResult.Type;
 
 export const OpenArtifactResolveChatInput = Schema.Struct({
   id: OpenArtifactId,
-  mode: Schema.Literals(["new", "reopen"]),
+  mode: Schema.Literals(["new", "reopen", "feedback"]),
+  ...approvedAiFields,
+  feedbackThreadId: Schema.optionalKey(ThreadId),
   pendingRequestId: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(128))),
   projectId: Schema.optionalKey(ProjectId),
 });
 export type OpenArtifactResolveChatInput = typeof OpenArtifactResolveChatInput.Type;
 
 export const OpenArtifactResolveChatResult = Schema.Struct({
+  feedbackModel: Schema.optionalKey(ModelSelection),
   artifact: OpenArtifactSummary,
   threadId: ThreadId,
   projectId: ProjectId,

@@ -759,6 +759,8 @@ export const layerExecutor: Layer.Layer<
                 threadId: effect.threadId,
                 requestId: effect.commandId,
                 kind: effect.request.kind,
+                // bottega: Restrict this job even on a desktop-created thread.
+                approvedAi: effect.request.approvedAi,
               })
               .pipe(
                 Effect.mapError(

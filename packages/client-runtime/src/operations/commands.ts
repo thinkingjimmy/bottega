@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // bottega: Preserve an attached Base selection across a queued send.
+// bottega: Bind this request to the AI services approved on the device.
+import type { ApprovedAi } from "@t3tools/contracts/bottegaAiSharing";
 import { refreshBaseDraft } from "../bottega/baseDrafts.ts";
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
@@ -180,6 +182,8 @@ export interface VisitThreadInput extends ThreadCommandInput {
 export type MarkThreadUnreadInput = ThreadCommandInput;
 
 export interface UpdateThreadMetadataInput extends ThreadCommandInput {
+  // bottega: Scoped to this dispatch, never a thread default.
+  readonly approvedAi?: ApprovedAi | undefined;
   readonly limitRecovery?:
     | import("@t3tools/contracts/orchestrationV2").OrchestrationV2LimitRecoveryUpdate
     | null;
@@ -249,6 +253,8 @@ interface StartThreadBootstrap {
 }
 
 export interface StartThreadTurnInput extends ThreadCommandInput {
+  // bottega: Scoped to this dispatch, never a thread default.
+  readonly approvedAi?: ApprovedAi | undefined;
   readonly manualContinuationOfRunId?: RunId;
   readonly message: {
     readonly messageId: MessageId;
@@ -931,6 +937,8 @@ export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadM
         ...(input.expectedBranch === undefined ? {} : { expectedBranch: input.expectedBranch }),
         ...(input.expectedEmpty === true ? { expectedEmpty: true } : {}),
         ...(input.regenerateTitle === undefined ? {} : { regenerateTitle: input.regenerateTitle }),
+        // bottega: Manual regeneration can target a desktop-created thread.
+        ...(input.approvedAi && { approvedAi: input.approvedAi }),
         ...(input.linkedPullRequest === undefined
           ? {}
           : { linkedPullRequest: input.linkedPullRequest }),
@@ -1083,6 +1091,8 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       ...(bootstrap?.baseTableId === undefined ? {} : { baseTableId: bootstrap.baseTableId }),
       initialMessage: {
         messageId: input.message.messageId,
+        // bottega: Preserve the approval through launch and delivery.
+        ...(input.approvedAi && { approvedAi: input.approvedAi }),
         text: input.message.text,
         ...(context ? { context } : {}),
         attachments,
@@ -1101,6 +1111,8 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
         creationSource: input.creationSource ?? "web",
         threadId: input.threadId,
         messageId: input.message.messageId,
+        // bottega: Preserve the approval through launch and delivery.
+        ...(input.approvedAi && { approvedAi: input.approvedAi }),
         ...(input.manualContinuationOfRunId === undefined
           ? {}
           : { manualContinuationOfRunId: input.manualContinuationOfRunId }),
@@ -1139,6 +1151,8 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       creationSource: input.creationSource ?? "web",
       threadId: input.threadId,
       messageId: input.message.messageId,
+      // bottega: Preserve the approval through launch and delivery.
+      ...(input.approvedAi && { approvedAi: input.approvedAi }),
       text: input.message.text,
       ...(context ? { context } : {}),
       ...(input.message.idleCompaction === undefined

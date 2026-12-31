@@ -20,7 +20,8 @@ import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { fallbackTextGenerationModelSelection } from "@t3tools/shared/serverSettings";
 // bottega: Restrict mobile naming to the service disclosed on the device.
 import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
-import { RequireApprovedService } from "../bottega/mobileTextGeneration.ts";
+import { allowsAiService } from "@t3tools/contracts/bottegaAiSharing";
+import { ApprovedTextRecipients, RequireApprovedService } from "../bottega/mobileTextGeneration.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 
@@ -109,6 +110,14 @@ export const make = Effect.gen(function* () {
       );
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
+    // bottega: The current default can change between enqueue and execution.
+    const approved = yield* ApprovedTextRecipients;
+    if (approved && !allowsAiService(approved, snapshots, selection)) {
+      return yield* new TextGenerationError({
+        operation,
+        detail: mobileGenerationFailure.unavailable,
+      });
+    }
     const selectedDisabled = selected?.enabled === false;
     // A review guide reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =

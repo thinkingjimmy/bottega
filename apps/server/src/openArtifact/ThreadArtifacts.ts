@@ -414,6 +414,8 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
       messageId: MessageId.make(messageKey),
       text,
       mode: "queue",
+      // An approved note must not inherit the model of a later queued turn.
+      ...(ownerFeedback ? { modelSelection: thread.modelSelection } : {}),
       attachments: [],
       ...(feedback === undefined
         ? {}
