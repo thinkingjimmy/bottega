@@ -5,9 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
+import { toastManager } from "~/components/ui/toast";
+import type { MessageResolver } from "~/i18n/messages";
 import {
+  checkForDesktopUpdate,
   shouldRefreshDesktopUpdateOnOpen,
   shouldRefreshOfferedDesktopUpdate,
 } from "./checkForDesktopUpdate";
@@ -129,5 +132,30 @@ describe("desktop update refresh on open", () => {
   ])("decides refresh for $label", ({ state, onOpen, offeredOnly }) => {
     expect(shouldRefreshDesktopUpdateOnOpen(state)).toBe(onOpen);
     expect(shouldRefreshOfferedDesktopUpdate(state)).toBe(offeredOnly);
+  });
+
+  it("reports a manual check failure via toast without leaking raw Electron updater errors", async () => {
+    using toastAdd = vi.spyOn(toastManager, "add");
+    const rawMessage = "Electron updater failed to check for updates on channel latest.";
+    const state = makeState({
+      status: "error",
+      errorContext: "check",
+      message: rawMessage,
+      canRetry: true,
+    });
+    const resolve = (() => "无法检查更新") as unknown as MessageResolver;
+
+    await checkForDesktopUpdate(
+      { checkForUpdate: async () => ({ checked: true, state }) },
+      resolve,
+    );
+
+    expect(toastAdd).toHaveBeenCalledOnce();
+    const toast = toastAdd.mock.calls[0]?.[0];
+    expect(toast).toMatchObject({
+      type: "error",
+      title: "无法检查更新",
+    });
+    expect(toast?.description).toBeUndefined();
   });
 });

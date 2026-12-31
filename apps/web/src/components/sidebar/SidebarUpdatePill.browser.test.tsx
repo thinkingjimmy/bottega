@@ -122,19 +122,23 @@ function publish(update: DesktopUpdateState | null) {
 }
 
 describe("SidebarUpdatePill availability", () => {
-  it("hides the desktop update button without a feed", async () => {
+  // bottega: The unified sidebar update anchor stays hidden while idle and appears only when an update is offered.
+  it("hides the desktop update button without an available update and shows it once offered", async () => {
     setup(NO_UPDATE_FEED);
     await using screen = await render(<SidebarUpdatePill />);
-    const updateButton = screen.getByRole("button", {
-      name: /Updates unavailable|Check for updates/,
+    const anyUpdateButton = screen.getByRole("button", {
+      name: /Updates unavailable|Check for updates|Software updates/,
     });
-    await expect.element(updateButton).not.toBeInTheDocument();
+    await expect.element(anyUpdateButton).not.toBeInTheDocument();
 
     await publish({ ...NO_UPDATE_FEED, enabled: true, status: "idle", message: null });
-    await expect.element(updateButton).toBeEnabled();
+    await expect.element(anyUpdateButton).not.toBeInTheDocument();
+
+    await publish(nightlyUpdate([]));
+    await expect.element(screen.getByRole("button", { name: "Software updates" })).toBeEnabled();
 
     await publish(NO_UPDATE_FEED);
-    await expect.element(updateButton).not.toBeInTheDocument();
+    await expect.element(anyUpdateButton).not.toBeInTheDocument();
   });
 });
 

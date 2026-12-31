@@ -11,7 +11,6 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { getMessages, msg } from "gt-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -31,7 +30,7 @@ import {
   waitForUpdateRestart,
 } from "~/components/sidebar/updateEverythingRun";
 import { SidebarProvider, SidebarTrigger } from "~/components/ui/sidebar";
-import { toastManager, ToastProvider } from "~/components/ui/toast";
+import { toastManager } from "~/components/ui/toast";
 import { confirmDialogsFor } from "~/confirmDialog";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { act, fakeTimers, render, stubGlobal } from "../../../../test/render";
@@ -226,36 +225,69 @@ function acquireFixture(): Disposable {
 }
 
 describe("UnifiedSidebarUpdateControl", () => {
-  it("reports a manual check failure in the user's language and lets them check again", async () => {
+  it("stays hidden when idle or quietly checking, surfaces for updates, and keeps an existing offer visible during a refresh", async () => {
     using _fixture = acquireFixture();
-    const message = "Electron updater failed to check for updates on channel latest.";
-    using _bridge = stubGlobal("desktopBridge", {
-      getLocalEnvironmentBootstraps: () => [],
-      checkForUpdate: async () => {
-        const state = makeDesktop({
-          status: "error",
-          errorContext: "check",
-          message,
-          canRetry: true,
-        });
-        mocks.desktop = state;
-        mocks.notifyDesktop();
-        return { checked: true, state };
-      },
-    });
     await using screen = await render(
-      <ToastProvider>
-        <SidebarUpdatePill />
-      </ToastProvider>,
-      { locale: "zh" },
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
     );
 
-    const resolve = await getMessages();
-    const check = screen.getByRole("button", { name: resolve(msg("Check for updates")) });
-    await userEvent.click(check);
-    await expect.element(page.getByText(resolve(msg("Could not check for updates")))).toBeVisible();
-    await expect.element(page.getByText(message)).not.toBeInTheDocument();
-    await expect.element(check).toBeEnabled();
+    const anchorSelector = '[data-sidebar-update-anchor="true"]';
+    expect(screen.container.querySelector(anchorSelector)).toBeNull();
+
+    for (const quietState of [
+      makeDesktop({ status: "up-to-date" }),
+      makeDesktop({ status: "checking" }),
+      makeDesktop({
+        status: "error",
+        errorContext: "check",
+        message: "Connection closed",
+        canRetry: true,
+      }),
+    ]) {
+      await act(() => {
+        mocks.desktop = quietState;
+        mocks.notifyDesktop();
+      });
+      expect(screen.container.querySelector(anchorSelector)).toBeNull();
+    }
+
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        status: "downloaded",
+        availableVersion: "0.1.25",
+        downloadedVersion: "0.1.25",
+        downloadPercent: 100,
+      });
+      mocks.notifyDesktop();
+    });
+    const anchor = screen.container.querySelector<HTMLButtonElement>(anchorSelector);
+    expect(anchor?.getAttribute("data-update-glyph")).toBe("downloaded");
+
+    // Quietly refreshing an existing downloaded offer keeps the anchor mounted without flickering out.
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        status: "checking",
+        availableVersion: "0.1.25",
+        downloadedVersion: "0.1.25",
+        downloadPercent: 100,
+      });
+      mocks.notifyDesktop();
+    });
+    expect(
+      screen.container
+        .querySelector<HTMLButtonElement>(anchorSelector)
+        ?.getAttribute("data-update-glyph"),
+    ).toBe("checking");
+
+    await act(() => {
+      mocks.desktop = makeDesktop({ status: "up-to-date" });
+      mocks.notifyDesktop();
+    });
+    expect(screen.container.querySelector(anchorSelector)).toBeNull();
   });
 
   it("opens L1 hover preview on hover, stays open inside preview, and closes when pointer leaves", async () => {
@@ -518,7 +550,7 @@ describe("UnifiedSidebarUpdateControl", () => {
     await act(() => {
       vi.advanceTimersByTime(3_100);
     });
-    expect(anchor.getAttribute("data-update-glyph")).toBe("idle");
+    expect(screen.container.querySelector('[data-sidebar-update-anchor="true"]')).toBeNull();
 
     await act(() => {
       screen.container.querySelector<HTMLButtonElement>('[aria-label="Collapse sidebar"]')?.click();
@@ -541,7 +573,7 @@ describe("UnifiedSidebarUpdateControl", () => {
     expect(toastAdd).toHaveBeenCalledOnce();
   });
 
-  it("renders fixed 28x28 in TopTabBar without suppressing fallback toasts", async () => {
+  it("renders fixed 28x28 in TopTabBar only when an update exists without suppressing fallback toasts", async () => {
     using _fixture = acquireFixture();
     await using screen = await render(
       <RegistryContext.Provider value={appAtomRegistry}>
@@ -550,6 +582,17 @@ describe("UnifiedSidebarUpdateControl", () => {
         </ul>
       </RegistryContext.Provider>,
     );
+
+    expect(isSidebarUpdateAnchorVisible()).toBe(false);
+    expect(screen.container.querySelector('[data-sidebar-update-anchor="true"]')).toBeNull();
+
+    await act(() => {
+      mocks.desktop = makeDesktop({
+        status: "available",
+        availableVersion: "0.1.25",
+      });
+      mocks.notifyDesktop();
+    });
 
     expect(isSidebarUpdateAnchorVisible()).toBe(false);
     const anchor = screen.container.querySelector<HTMLButtonElement>(
@@ -948,6 +991,20 @@ describe("UnifiedSidebarUpdateControl", () => {
     });
     await expect.element(list.getByText("0.1.24 → 0.1.26")).toBeVisible();
     await expect.element(list.getByRole("button", { name: "Download Bottega" })).toBeVisible();
+
+    // Clearing the last offer unmounts only the anchor while preserving open dialog identity and focus.
+    const dialogNode = list.element();
+    const closeButton = list.getByRole("button", { name: "Close" }).element() as HTMLElement;
+    closeButton.focus();
+    expect(document.activeElement).toBe(closeButton);
+    await act(() => {
+      mocks.desktop = makeDesktop({ status: "up-to-date" });
+      mocks.notifyDesktop();
+    });
+    expect(screen.container.querySelector('[data-sidebar-update-anchor="true"]')).toBeNull();
+    expect(list.element()).toBe(dialogNode);
+    expect(document.activeElement).toBe(closeButton);
+
     await userEvent.keyboard("{Escape}");
     await expect.element(list).not.toBeInTheDocument();
 
@@ -963,11 +1020,16 @@ describe("UnifiedSidebarUpdateControl", () => {
     });
     checkForUpdate.mockResolvedValue({ checked: true, state: newer });
     await act(() => {
+      mocks.desktop = newer;
       mocks.providersByEnvironment = new Map([[LOCAL_ENV, [failedClaude]]]);
+      mocks.notifyDesktop();
       mocks.notifyProviders();
     });
     await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
-    await userEvent.click(anchor);
+    const nextAnchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(nextAnchor);
     await userEvent.click(page.getByRole("button", { name: "Manage all updates" }));
     await expect.element(list).toBeVisible();
     expect(checkForUpdate).toHaveBeenCalledTimes(2);
@@ -988,7 +1050,7 @@ describe("UnifiedSidebarUpdateControl", () => {
       mocks.notifyDesktop();
     });
     await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
-    await userEvent.click(anchor);
+    await userEvent.click(nextAnchor);
     await userEvent.click(page.getByRole("button", { name: "Manage all updates" }));
     await expect.element(list).toBeVisible();
     expect(checkForUpdate).toHaveBeenCalledTimes(2);
