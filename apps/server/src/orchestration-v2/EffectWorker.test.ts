@@ -1,3 +1,5 @@
+// bottega: The retry fixture supplies the columns read by the delivery worker.
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { assert, it } from "@effect/vitest";
 import {
   CheckpointId,
@@ -480,20 +482,23 @@ it.effect("a steer never reads every run of the thread", () =>
       completedAt: null,
       lastError: null,
     };
+    // bottega: The follow-up uses the grant on the persisted steer, even if its turn ended.
+    const approvedAi = { service: "confirmed", helpers: [] };
+    const retried = yield* Ref.make<unknown>(null);
     const readsAfter = Effect.fnUntraced(function* (
       outcome: Effect.Effect<void, ProviderTurnControlService.ProviderTurnControlError>,
     ) {
       const reads = yield* Ref.make<ReadonlyArray<"every run" | "narrowed">>([]);
       yield* Effect.gen(function* () {
         const executor = yield* EffectWorker.OrchestrationEffectExecutorV2;
-        yield* Effect.exit(executor.execute(steer, { willRetry: true }));
+        yield* executor.execute(steer, { willRetry: true });
       }).pipe(
         Effect.provide(
           makeExecutorLayer({
             steer: () => outcome,
             decorateThreads: (threads) => ({
               ...threads,
-              getThreadRecords: (id, fields, filter) =>
+              getThreadRecords: (_id, fields, filter) =>
                 Ref.update(reads, (current) => [
                   ...current,
                   fields.some((field) => field === "runs") &&
@@ -501,7 +506,27 @@ it.effect("a steer never reads every run of the thread", () =>
                   filter?.runIds === undefined
                     ? ("every run" as const)
                     : ("narrowed" as const),
-                ]).pipe(Effect.andThen(threads.getThreadRecords(id, fields, filter))),
+                ]).pipe(
+                  Effect.as({
+                    messages: [
+                      {
+                        id: MessageId.make("message:steer"),
+                        runId,
+                        approvedAi,
+                        text: "follow up",
+                        attachments: [],
+                        createdBy: "user",
+                        creationSource: "mobile",
+                      },
+                    ],
+                    runs: [{ id: runId, userMessageId: MessageId.make("original") }],
+                  } as unknown as OrchestrationV2ThreadProjection),
+                ),
+              dispatch: (command) =>
+                Ref.set(
+                  retried,
+                  command.type === "message.dispatch" ? command.approvedAi : null,
+                ).pipe(Effect.as({ sequence: 1, storedEvents: [] })),
             }),
           }),
         ),
@@ -521,6 +546,8 @@ it.effect("a steer never reads every run of the thread", () =>
       ),
     );
     assert.notInclude(accepted, "every run");
+    // bottega: A late retry must not broaden delivery.
+    assert.deepEqual(yield* Ref.get(retried), approvedAi);
     assert.notInclude(turnEnded, "every run");
   }),
 );

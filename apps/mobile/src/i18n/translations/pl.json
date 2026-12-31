@@ -2187,6 +2187,10 @@
   "2096b2b2f4610221": "Nie powiadomiono żadnego komputera. Po połączeniu z siecią ponownie otwórz Bottega na tym urządzeniu.",
   "20973d6691a119af": "Ponawianie połączenia…",
   "20a26851a7d52523": "Usuń",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " wysyła Twoje uwagi, powiązane pliki projektu i kontekst rozmowy do tej usługi, aby zaktualizować artefakt."
+  ],
   "20bcb51b72f81d18": "Wczytaj mimo to",
   "20c5f881388e0d08": "Nie udało się dokończyć włączania powiadomień",
   "20de429f218cecde": [["name"], " jest przeciążona"],
@@ -6697,6 +6701,7 @@
   "675ace56292fd9f2": "Filtruj według projektu",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenci stąd będą mogli tam uruchamiać wątki, wysyłać do nich wiadomości i czekać na nie. Ta maszyna pojawi się w sekcji Połączone urządzenia w Udostępnianiu i dostępie, gdzie można ją usunąć.",
+  "6780c7239bab64c1": "Zaktualizuj Bottega na komputerze, aby sprawdzić usługę AI przed wysłaniem.",
   "6788f89a9d8b676d": [
     "zapytano ",
     [
@@ -7132,6 +7137,7 @@
       }
     ]
   ],
+  "6c47d9a3dfce171c": "Sprawdź usługę AI przed ponownym włączeniem tego zadania.",
   "6c49a7f003b216bf": "Nie znaleziono nieudanych sprawdzeń do ponownego uruchomienia",
   "6c4bb78722352f63": "Utrzymuj domyślną gałąź na bieżąco, gdy nie ma lokalnych zmian.",
   "6c4de4cc13b94301": "Przełącz na widok kart",
@@ -8789,6 +8795,7 @@
     "\" jest używany dwukrotnie."
   ],
   "83a931e05f64c696": ["Połącz kilka maszyn z ", ["environment"], "…"],
+  "83ade41ede061adb": "Kolejka lub usługa AI uległa zmianie. Sprawdź wiadomości przed ponownym wysłaniem.",
   "83af7104b683b346": "Katalog główny repozytorium",
   "83afa97c0af23107": [
     [
@@ -10374,6 +10381,10 @@
   "95b073613e3f05cc": "Sesja bez tytułu",
   "95be9183d2878d55": "Zatrzymaj podgląd",
   "95e2dbc011342486": ["Zmniejsz ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " wysyła zmiany w kodzie i odpowiedni kontekst rozmowy do tej usługi, aby utworzyć komunikaty commitów i opisy pull requestów."
+  ],
   "95f6e6eb39eb739a": "Nie potwierdzono dostarczenia wiadomości. Pierwotna wiadomość może jeszcze dotrzeć.",
   "95f83c7a8fca3def": "Scal z powrotem do źródła",
   "96049c45cbd5f0e5": "Nie udało się wczytać wcześniejszych wymian. Spróbuj ponownie.",
@@ -11725,6 +11736,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " uruchamia starszy Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ nierozwiązanych"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " wysyła zadanie tej aplikacji, powiązane pliki projektu i wyniki narzędzi do tej usługi, aby wykonać zadanie."
+  ],
   "a6fa2e924e9b2ab2": "Wznów przy resecie",
   "a6fb12d3c1a0859c": "Ponów aktualizację",
   "a70213a92747bc79": [["count"], " działa"],
@@ -15371,6 +15386,10 @@
   "db538e2eba4af9d6": "Dev",
   "db5c97ba37b447fc": "Wyświetlanie relay",
   "db6a463e0ab588d4": ["Rozpakowywanie ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " wysyła fragmenty rozmowy i powiązane załączniki do tej usługi, aby utworzyć tytuł."
+  ],
   "db6e935f737ae3c0": "Wiadomości, etykiety i nagłówki skalują się z tym rozmiarem.",
   "db714e2e3e4ef7a4": ["Nie udało się wczytać środowisk ", ["product"]],
   "db75c621532c2eac": "Stan",

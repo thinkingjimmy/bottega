@@ -150,6 +150,7 @@ async function loadFromSignedUrl(
 async function loadHtmlRenderFromEnvironment(
   environmentId: EnvironmentId,
   htmlRender: Pick<HtmlRenderReference, "attachmentId" | "title">,
+  refresh = false,
 ): Promise<HtmlRenderLoaderResult | null> {
   const fileName = htmlRenderFileName(htmlRender.title);
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
@@ -193,7 +194,7 @@ async function loadHtmlRenderFromEnvironment(
   const minted = await executeAtomQuery(
     appAtomRegistry,
     assetEnvironment.createUrl({ environmentId, input: { resource } }),
-    { reportFailure: false },
+    { reportFailure: false, refresh },
   );
   if (minted._tag !== "Success") return null;
   return loadFromSignedUrl(environmentId, minted.value.relativeUrl, minted.value.expiresAt, {
@@ -236,7 +237,8 @@ export function useCachedHtmlRender(
   const sessionGeneration = useAtomValue(
     environmentSessionGenerationAtom(connectionAtomRuntime, environmentId),
   );
-  const attemptKey = `${targetKey}:${connectionPhase ?? ""}:${sessionGeneration}`;
+  const [retries, setRetries] = useState(0);
+  const attemptKey = `${targetKey}:${connectionPhase ?? ""}:${sessionGeneration}:${retries}`;
 
   const [state, setState] = useState<{
     readonly key: string;
@@ -269,7 +271,7 @@ export function useCachedHtmlRender(
       void htmlRenderCache
         .resolve(
           target,
-          () => loadHtmlRenderFromEnvironment(environmentId, { attachmentId, title }),
+          () => loadHtmlRenderFromEnvironment(environmentId, { attachmentId, title }, retries > 0),
           sessionGeneration,
         )
         .then((resolved) => {
@@ -309,6 +311,7 @@ export function useCachedHtmlRender(
     connectionPhase,
     environmentId,
     hasResolved,
+    retries,
     sessionGeneration,
     targetKey,
     title,
@@ -339,6 +342,8 @@ export function useCachedHtmlRender(
     resolved,
     documentKey,
     failed,
+    canRetry: connectionPhase === "connected",
+    retry: () => setRetries((count) => count + 1),
     resolveFullscreenSource,
   };
 }

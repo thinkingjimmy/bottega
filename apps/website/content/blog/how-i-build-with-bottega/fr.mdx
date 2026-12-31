@@ -1,6 +1,7 @@
 ---
 title: Comment je développe des produits avec Bottega
 description: Discuter les besoins avec un Agent pour les figer dans un document Artifact, comparer plusieurs pistes d’interface dans Design ou valider un démo directement dans le fil, vérifier les parcours complexes avec Review UI, puis faire relire le tout par Astra avant d’ouvrir une PR.
+summary: Des premières idées à la dernière revue du code.
 metaDescription: Mon workflow produit quotidien dans Bottega : specs Artifact, comparaison Design, vérification Review UI et revues pré-PR avec Astra.
 date: 2026-12-18
 category: Workflow
@@ -8,7 +9,7 @@ author: Jimmy
 readingTime: 5 min de lecture
 ---
 
-## Quatre points de contrôle dans un seul espace
+## Quatre points de contrôle dans un seul espace {/* toc: Quatre étapes */}
 
 On me demande souvent comment j’utilise réellement Bottega au quotidien — y compris pour développer Bottega lui-même.
 
@@ -23,7 +24,7 @@ Ma façon de travailler s’est stabilisée autour de quatre étapes, toutes dan
 
 Voici comment se déroule chaque étape concrètement.
 
-## Étape 1 : clarifier le besoin, puis l’écrire dans un document Artifact
+## Étape 1 : clarifier le besoin, puis l’écrire dans un document Artifact {/* toc: Documenter le plan */}
 
 Quand une nouvelle idée arrive, je ne demande pas à l’Agent de modifier le dépôt tout de suite. J’ouvre une conversation dans Bottega et nous discutons de l’approche :
 
@@ -39,7 +40,7 @@ Passer par un document Artifact m’apporte deux avantages :
 - **Lire et corriger à l’endroit exact** : le document reste affiché à côté du fil au lieu de se perdre dans les messages. Si une règle manque de précision ou oublie un cas particulier, je surligne le passage, je laisse un commentaire directement sur le document et l’Agent ajuste uniquement ce point sans que j’aie à tout réexpliquer.
 - **Une source de vérité commune pour la suite** : le document validé reste dans l’espace projet. Le design, le développement et la vérification d’interface s’appuient tous sur les mêmes décisions écrites plutôt que sur un résumé approximatif.
 
-## Étape 2 : valider l’interface avant le code — Design pour les gros sujets, démo dans le message pour les retouches
+## Étape 2 : valider l’interface avant le code — Design pour les gros sujets, démo dans le message pour les retouches {/* toc: Valider l’interface */}
 
 Même une fois le document validé, je n’attaque pas le code tant que le changement touche à l’interface. Décrire une mise en page, une hiérarchie et des interactions uniquement par texte laisse trop de marge d’erreur entre ce que j’imagine et ce que l’Agent va produire.
 
@@ -59,7 +60,7 @@ Dans ces cas-là, je demande à l’Agent de créer un **démo** interactif lég
 
 Le principe reste le même dans les deux cas : **adapter la légèreté de l’aperçu à la taille du changement, mais toujours voir l’interface avant de modifier le code.**
 
-## Étape 3 : vérifier les fonctionnalités complexes avec Review UI
+## Étape 3 : vérifier les fonctionnalités complexes avec Review UI {/* toc: Tester avec Review UI */}
 
 Des tests unitaires au vert et un typage sans erreur confirment que le code compile et que la logique isolée tient debout — pas que l’interface réelle se comporte correctement dans tous ses états.
 
@@ -73,7 +74,7 @@ Au lieu de croire l’Agent sur parole quand il affirme que « tout fonctionne �
 
 Si la carte révèle un chevauchement, un décalage ou un cas limite oublié, je pointe directement cette étape dans le chat, l’Agent corrige et nous vérifions à nouveau. Pour un guide complet sur le navigateur intégré, les simulateurs mobiles et les cartes UI Journey, consultez [Revue visuelle d’interface pour Claude Code et Codex](/fr/blog/claude-code-visual-ui-review/).
 
-## Étape 4 : plusieurs tours de relecture avec un autre modèle avant d’ouvrir une PR
+## Étape 4 : plusieurs tours de relecture avec un autre modèle avant d’ouvrir une PR {/* toc: Vérifier avant la PR */}
 
 Même lorsque l’écran est propre et que les vérifications locales passent, je n’ouvre pas la pull request tout de suite. L’Agent qui vient d’écrire le code garde les angles morts de sa propre session : il se souvient de ce qu’il _voulait_ faire, ce qui rend plus facile de manquer un appelant cassé, un bug de cas limite, du code défensif inutile ou un écart discret par rapport aux règles du dépôt.
 
@@ -87,7 +88,7 @@ Quelques règles gardent cette relecture utile sans dériver vers des débats de
 
 Au moment d’ouvrir la pull request, la plupart des régressions subtiles et des ajouts superflus ont déjà été repérés et retirés en local. La PR finale est plus courte, plus propre et plus sereine à fusionner.
 
-## Ce que ce workflow fait vraiment gagner : moins de retouches
+## Ce que ce workflow fait vraiment gagner : moins de retouches {/* toc: Éviter les retouches */}
 
 En prenant du recul sur ces quatre étapes, l’objectif n’est pas de tout demander à l’IA en un seul coup, mais de placer un point de contrôle léger juste avant que les erreurs ne deviennent coûteuses :
 

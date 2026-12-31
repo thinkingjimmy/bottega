@@ -2,6 +2,7 @@
 title: Por qué mantengo varias suscripciones de IA a la vez
 metaTitle: Combinar Claude Code y Codex — Por qué mantener varios planes de IA
 description: Las tablas de benchmarks cambian cada pocas semanas y modelos con puntuaciones casi idénticas rinden de forma muy distinta en tareas reales. Con datos de finales de 2026 y experiencia práctica, cuento por qué combino varios planes de IA y por qué dejo las revisiones de código en manos de GPT-6.3 Astra.
+summary: Uso distintos modelos para investigar, diseñar y revisar.
 metaDescription: Por qué usar Claude Code, Codex y Gemini juntos supera depender de un solo plan: fortalezas por tarea, revisiones con GPT-6.3 Astra y margen frente a límites.
 date: 2026-12-19
 category: Flujo de trabajo
@@ -9,7 +10,7 @@ author: Jimmy
 readingTime: 6 min de lectura
 ---
 
-## Un solo «mejor plan» ya no alcanza
+## Un solo «mejor plan» ya no alcanza {/* toc: ¿Basta con un plan? */}
 
 Cuando hablo de herramientas de IA con otros desarrolladores y creadores de producto, casi siempre surge la misma pregunta: «Si todos los modelos de frontera ya son muy buenos, ¿por qué no eliges el mejor, pagas su plan más alto y dejas de mantener varias suscripciones a la vez?».
 
@@ -20,7 +21,7 @@ Hace algo más de un año, quedarse con un único proveedor resultaba mucho más
 
 Al sumar ambos factores, mantener dos o tres planes principales —repartiendo el trabajo según la especialidad de cada uno en lugar de esperar que un solo modelo lo haga todo— acabó siendo la opción más práctica.
 
-## Razón 1: los lanzamientos avanzan por semanas y el liderazgo rota sin parar
+## Razón 1: los lanzamientos avanzan por semanas y el liderazgo rota sin parar {/* toc: El ritmo de los lanzamientos */}
 
 El ritmo de publicación de los modelos de frontera hace tiempo que dejó de ser anual. Basta mirar las menos de doce semanas transcurridas entre finales de septiembre y mediados de diciembre de 2026, en las que los tres grandes laboratorios se turnaron el primer puesto casi sin respiro:
 
@@ -43,7 +44,7 @@ Atar todo tu flujo a un solo proveedor equivale a apostar a que ese único labor
 
 También hay una ventaja muy directa en **cuotas de uso**. Casi todos los planes imponen ventanas móviles de 5 horas o límites semanales. En semanas intensas es fácil agotar una cuota a mitad de tarea; tener otra suscripción lista te deja cambiar al instante en lugar de esperar a que se reinicie el contador.
 
-## Razón 2: puntuaciones cercanas esconden especialidades muy distintas
+## Razón 2: puntuaciones cercanas esconden especialidades muy distintas {/* toc: Más allá de las cifras */}
 
 Aunque todos los laboratorios congelaran hoy sus modelos, seguiría usando más de uno. En el desarrollo diario, el «carácter» y los puntos fuertes de cada familia son muy consistentes: tener una media más alta no significa que convenga delegarle todas las fases.
 
@@ -84,7 +85,7 @@ Incluso al margen de la especialidad de cada uno, escribir el código con un mod
 
 El Agente que acaba de implementar un cambio arrastra la inercia de su propia sesión: sabe lo que _quería_ construir y pasa por alto con facilidad pequeños fallos en su diff. Entregar ese mismo diff a un modelo de otra familia, sin historial previo, saca a la luz suposiciones ocultas y casos límite en cuestión de minutos.
 
-## El verdadero problema no es pagar varios planes, sino la fragmentación
+## El verdadero problema no es pagar varios planes, sino la fragmentación {/* toc: Herramientas dispersas */}
 
 En cuanto decides mantener varias suscripciones de IA, la fricción real aparece rápido en el flujo diario:
 
@@ -100,7 +101,7 @@ En el espacio [All-in-one](/es/features/why-all-in-one/) de Bottega conectas dir
 - **Relevo entre modelos sin perder contexto**: cierras la interfaz con el modelo cuyo criterio visual te convence y pasas el mismo hilo con sus archivos a otro modelo para implementar o continuar cuando baja una cuota.
 - **Revisión independiente en el mismo espacio**: cuando el Agente principal termina, delegas una revisión de solo lectura a GPT-6.3 Astra desde el mismo proyecto en contexto limpio, aplicas los ajustes mínimos y vuelves a comprobar sin copiar diffs entre ventanas.
 
-## Mantener el control en tus manos
+## Mantener el control en tus manos {/* toc: Conservar la elección */}
 
 Nadie necesita empezar con tres suscripciones de IA el primer día. Si estás dando tus primeros pasos con Agentes de código, un buen plan alineado con tu trabajo principal es más que suficiente. Añadir un segundo plan surge de forma natural cuando empiezas a topar con límites de uso en semanas exigentes o cuando quieres un segundo par de ojos independiente antes de cada pull request.
 

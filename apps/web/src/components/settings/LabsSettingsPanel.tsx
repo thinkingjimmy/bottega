@@ -148,8 +148,7 @@ function LabsSettings() {
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />
         ) : null}
-        {/* bottega: Fold background updates stays hidden until Bottega decides on the feature. */}
-        {!isHidden("fold-background-updates") ? <FoldBackgroundUpdatesRow /> : null}
+        <FoldBackgroundUpdatesRow />
         {/* bottega: Desktop-only Labs toggle for View -> Use Custom Frontend. */}
         <CustomDesktopFrontendLabRow />
         {/* Clerk is only mounted when this build has Bottega Connect. */}

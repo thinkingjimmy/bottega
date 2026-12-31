@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { aiSharing } from "../features/apps/privacy/aiSharing";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { trimMessageText } from "@t3tools/shared/model";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
@@ -923,15 +925,12 @@ export function createThreadOutboxDelivery(): {
     if (!serverConfig) return yield* retryDelivery;
     const settings = resolveQueuedThreadSettings(queuedMessage, thread, serverConfig.providers);
     // bottega: Restore stale or revoked sends as drafts, without a background prompt.
-    const privacyDenial = sharingGuard(
-      {
-        environmentId: queuedMessage.environmentId,
-        projectId: thread.projectId,
-        modelSelection: settings.modelSelection,
-      },
-      initialMessages,
-      queuedMessage,
-    );
+    const recipient = {
+      environmentId: queuedMessage.environmentId,
+      projectId: thread.projectId,
+      modelSelection: settings.modelSelection,
+    };
+    const privacyDenial = sharingGuard(recipient, initialMessages, queuedMessage);
     const denied = privacyDenial();
     if (denied) return yield* restoreQueuedMessage(queuedMessage, denied);
     if (isModelSelectionUnavailable(serverConfig, settings.modelSelection, thread.projectId)) {
@@ -1051,7 +1050,8 @@ export function createThreadOutboxDelivery(): {
       settings,
       currentConfig.providers,
     );
-    // bottega: Uploads can outlive a grant.
+    // bottega: Uploads can outlive a grant or a change in the actual selection.
+    recipient.modelSelection = sendSettings.modelSelection;
     const afterUpload = privacyDenial();
     if (afterUpload) return yield* restoreQueuedMessage(persistedMessage, afterUpload);
     if (queuedMessage.compactBeforeSend === true) {
@@ -1062,6 +1062,8 @@ export function createThreadOutboxDelivery(): {
         input: {
           commandId: settingsCommandId(queuedMessage, "compact"),
           creationSource: "mobile",
+          // bottega: The host must also check the actual recipients.
+          approvedAi: aiSharing.approval(recipient),
           threadId: queuedMessage.threadId,
           message: {
             messageId: MessageId.make(`${queuedMessage.messageId}:compact`),
@@ -1104,6 +1106,8 @@ export function createThreadOutboxDelivery(): {
       input: {
         commandId: queuedMessage.commandId,
         creationSource: "mobile",
+        // bottega: The host must also check the actual recipients.
+        approvedAi: aiSharing.approval(recipient),
         threadId: queuedMessage.threadId,
         message: {
           messageId: queuedMessage.messageId,
@@ -1181,15 +1185,12 @@ export function createThreadOutboxDelivery(): {
       serverConfig.providers,
     );
     // bottega: Restore stale or revoked sends as drafts, without a background prompt.
-    const privacyDenial = sharingGuard(
-      {
-        environmentId: queuedMessage.environmentId,
-        projectId: creation.projectId,
-        modelSelection: settings.modelSelection,
-      },
-      initialMessages,
-      queuedMessage,
-    );
+    const recipient = {
+      environmentId: queuedMessage.environmentId,
+      projectId: creation.projectId,
+      modelSelection: settings.modelSelection,
+    };
+    const privacyDenial = sharingGuard(recipient, initialMessages, queuedMessage);
     const denied = privacyDenial();
     if (denied) return yield* restoreQueuedMessage(queuedMessage, denied);
     if (isModelSelectionUnavailable(serverConfig, settings.modelSelection, creation.projectId)) {
@@ -1259,7 +1260,8 @@ export function createThreadOutboxDelivery(): {
       currentConfig.providers,
     );
     if (!hasAccess()) return;
-    // bottega: Uploads can outlive a grant.
+    // bottega: Uploads can outlive a grant or a change in the actual selection.
+    recipient.modelSelection = sendSettings.modelSelection;
     const afterUpload = privacyDenial();
     if (afterUpload) return yield* restoreQueuedMessage(persistedMessage, afterUpload);
     let workspace = creation;
@@ -1320,49 +1322,53 @@ export function createThreadOutboxDelivery(): {
     launchedCreations.set(persistedMessage.messageId, launch);
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
       environmentId: queuedMessage.environmentId,
-      input: buildProjectThreadStartTurnInput(
-        {
-          projectId: creation.projectId,
-          projectCwd,
-          threadId: queuedMessage.threadId,
-          commandId: queuedMessage.commandId,
-          messageId: queuedMessage.messageId,
-          createdAt: queuedMessage.createdAt,
-          titleText: queuedMessage.text,
-          ...serializeComposerMessageForServer(
-            trimMessageText(queuedMessage.text),
-            uploadedComposerContext(
-              queuedMessage.context,
-              queuedMessage.attachments,
-              prepared.attachments,
+      // bottega: A resumed worktree must use the same approved services.
+      input: {
+        approvedAi: aiSharing.approval(recipient),
+        ...buildProjectThreadStartTurnInput(
+          {
+            projectId: creation.projectId,
+            projectCwd,
+            threadId: queuedMessage.threadId,
+            commandId: queuedMessage.commandId,
+            messageId: queuedMessage.messageId,
+            createdAt: queuedMessage.createdAt,
+            titleText: queuedMessage.text,
+            ...serializeComposerMessageForServer(
+              trimMessageText(queuedMessage.text),
+              uploadedComposerContext(
+                queuedMessage.context,
+                queuedMessage.attachments,
+                prepared.attachments,
+              ),
             ),
-          ),
-          uploadedAttachments: prepared.attachments,
-          modelSelection: sendSettings.modelSelection,
-          runtimeMode: sendSettings.runtimeMode,
-          interactionMode: sendSettings.interactionMode,
-          workspaceMode: workspace.workspaceMode,
-          branch: workspace.branch,
-          worktreePath: workspace.worktreePath,
-          startFromOrigin: workspace.startFromOrigin ?? false,
-          ...(workspace.repositories === undefined
-            ? {}
-            : { worktreeRepositories: workspace.repositories }),
-          // bottega: Forward thread group membership from queued draft creation into thread bootstrap.
-          ...(workspace.group &&
-          appAtomRegistry.get(
-            serverEnvironment.threadGroupsEnabledAtom(queuedMessage.environmentId),
-          )
-            ? {
-                group: currentThreadGroup(
-                  workspace.group,
-                  appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
-                ),
-              }
-            : {}),
-        },
-        m,
-      ),
+            uploadedAttachments: prepared.attachments,
+            modelSelection: sendSettings.modelSelection,
+            runtimeMode: sendSettings.runtimeMode,
+            interactionMode: sendSettings.interactionMode,
+            workspaceMode: workspace.workspaceMode,
+            branch: workspace.branch,
+            worktreePath: workspace.worktreePath,
+            startFromOrigin: workspace.startFromOrigin ?? false,
+            ...(workspace.repositories === undefined
+              ? {}
+              : { worktreeRepositories: workspace.repositories }),
+            // bottega: Forward thread group membership from queued draft creation into thread bootstrap.
+            ...(workspace.group &&
+            appAtomRegistry.get(
+              serverEnvironment.threadGroupsEnabledAtom(queuedMessage.environmentId),
+            )
+              ? {
+                  group: currentThreadGroup(
+                    workspace.group,
+                    appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
+                  ),
+                }
+              : {}),
+          },
+          m,
+        ),
+      },
     });
     if (AsyncResult.isFailure(deliveryResult) && !hasAccess()) return;
     const failure = reportCommandFailure(queuedMessage, deliveryResult, "start-turn", m);

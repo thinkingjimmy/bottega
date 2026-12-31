@@ -4,6 +4,8 @@ import { mapAtomCommandResult, settlePromise } from "@t3tools/client-runtime/sta
 import { shellSnapshotSequence } from "@t3tools/client-runtime/state/shell";
 import { useGT, useMessages } from "gt-react";
 
+// bottega: Project removal also deletes its thread histories.
+import { forgetDeletedThreads } from "../bottega/panel/closedCardLifecycle";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { releaseProjectDraftUploads } from "../lib/composerDraftUploads";
 import { readLocalApi } from "../localApi";
@@ -115,14 +117,14 @@ export function useRemoveProjectMembers() {
         }
       }
       // After the move, so only drafts that go with the checkout lose their files.
-      releaseProjectDraftUploads(
-        projectRef,
-        projectThreads.flatMap((thread) =>
-          thread.environmentId === member.environmentId && thread.projectId === member.id
-            ? [scopeThreadRef(thread.environmentId, thread.id)]
-            : [],
-        ),
+      // bottega: Remove only histories belonging to successfully deleted checkouts.
+      const removedRefs = projectThreads.flatMap((thread) =>
+        thread.environmentId === member.environmentId && thread.projectId === member.id
+          ? [scopeThreadRef(thread.environmentId, thread.id)]
+          : [],
       );
+      releaseProjectDraftUploads(projectRef, removedRefs);
+      forgetDeletedThreads(removedRefs);
       draftStore.clearProjectDraftThreadId(projectRef);
     }
 

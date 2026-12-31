@@ -2,6 +2,7 @@
 title: Claude Code・Codex 向けのオープンソースデスクトップ GUI
 metaTitle: Claude Code・Codex 対応オープンソース GUI（Mac / Win / Linux）
 description: ターミナルで複数の Claude Code・Codex・OpenCode を回す限界を感じたら、macOS・Windows・Linux 対応のオープンソース GUI で差分確認・worktree・エディタ・スマホ遠隔操作を 1 か所にまとめられます。
+summary: ターミナルの会話をまとめ、変更をプレビューし、作業ツリーを分けて管理します。
 metaDescription: macOS・Windows・Linux 対応のオープンソース GUI（独自コア MIT）。公式の Claude Code・Codex・OpenCode・Kimi Code CLI をトークン上乗せなしで統合し、スマホ遠隔操作にも対応。
 date: 2026-12-29
 category: ワークフロー
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 分で読了
 ---
 
-## ターミナル CLI の強みと、デスクトップ GUI が効く場面
+## ターミナル CLI の強みと、デスクトップ GUI が効く場面 {/* toc: ターミナルと GUI */}
 
 `claude`、`codex`、`opencode`、`kimi` といったターミナル型コーディング Agent が支持されている理由は明快です。軽快で自動化に強く、すでに契約しているアカウントのまま手元のリポジトリへ直接作用します。
 
@@ -23,7 +24,7 @@ readingTime: 5 分で読了
 
 マルチ Agent 前提のオープンソース GUI を使えば、公式 CLI と既存サブスクリプションをそのまま活かしつつ、これらのストレスを取り除けます。
 
-## macOS・Windows・Linux すべてに対応するローカル GUI
+## macOS・Windows・Linux すべてに対応するローカル GUI {/* toc: 対応 OS */}
 
 Bottega は主要 3 OS すべてにデスクトップ版を提供しており、同じローカルサーバーと Web / モバイルクライアントで連携します。
 
@@ -36,7 +37,7 @@ Bottega は主要 3 OS すべてにデスクトップ版を提供しており、
 
 実行はすべて手元のマシン上の公式 CLI で行われ、トークンの中継や上乗せ課金は一切ありません。
 
-## ただのターミナルラッパーと何が違うのか
+## ただのターミナルラッパーと何が違うのか {/* toc: 複数の Agent */}
 
 チャット欄を CLI にかぶせただけでは不十分です。Bottega はターミナル運用で本当に詰まりやすい部分をまとめて解決します。
 
@@ -52,7 +53,7 @@ Bottega は主要 3 OS すべてにデスクトップ版を提供しており、
 
 5. **MIT コア＋コード削除によるゼロテレメトリー**：独自コアは MIT ライセンスで公開（同梱エディタは各ライセンスに従います）し、分析・接続トレース・モバイルのクラッシュ送信は設定オフではなくコードから削除して自動テストで守っています（詳しくは[「T3 Code のテレメトリーを無効化する方法」](/ja/blog/disable-t3-code-telemetry/)）。
 
-## 純正デスクトップアプリ・本家 T3 Code との比較
+## 純正デスクトップアプリ・本家 T3 Code との比較 {/* toc: デスクトップ版の比較 */}
 
 | 項目                    | Bottega                                      | 純正アプリ（Claude Desktop / Codex App） | 本家 T3 Code                       |
 | ----------------------- | -------------------------------------------- | ---------------------------------------- | ---------------------------------- |
@@ -64,7 +65,7 @@ Bottega は主要 3 OS すべてにデスクトップ版を提供しており、
 
 より詳しい比較は [Bottega と Claude Desktop の比較](/ja/compare/claude-desktop/)、[Bottega と Codex App の比較](/ja/compare/codex-app/)、[Bottega と T3 Code の比較](/ja/compare/t3-code/) をご覧ください。
 
-## 3 ステップで使い始める
+## 3 ステップで使い始める {/* toc: 導入手順 */}
 
 1. [GitHub Releases](https://github.com/thinkingjimmy/bottega/releases) から macOS・Windows・Linux 向けのインストーラーをダウンロードする。
 2. 既存の CLI ログインをそのまま使う：ターミナルで `claude`、`codex`、`opencode`、`kimi` が動いていれば自動で検出されます。

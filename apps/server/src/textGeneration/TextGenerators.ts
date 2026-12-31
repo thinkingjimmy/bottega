@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { limitTextRunner } from "../bottega/mobileTextGeneration.ts";
 import { TextGenerationError } from "@t3tools/contracts/git";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -122,7 +124,12 @@ export const make = Effect.gen(function* () {
           }),
         )) satisfies TextGenerationOperations.Runner;
     }
-    return TextGenerationOperations.withoutInvestigation(label, runnerFor(config));
+    // bottega: Check the same API origin that this runner captured, even after a settings edit.
+    return yield* limitTextRunner(
+      id,
+      config,
+      TextGenerationOperations.withoutInvestigation(label, runnerFor(config)),
+    );
   });
 
   const listModels = Effect.fn("TextGenerators.listModels")(

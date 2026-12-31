@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A MultiColumnCard, preview session snapshots, desktop overlays, thread turn items, and terminal labels.
  * [OUTPUT]: Localized Type / Title breadcrumb strings, category icons (including peer group thread cards across environments), and Open Artifact metadata for card headers and minimized chips.
- * [POS]: Shared display resolver for right panel tabs, MultiColumnCardDeck and MultiColumnMinimizedChip.
+ * [POS]: Shared display resolver for right-panel tabs, live cards, minimized chips and the Closed menu.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -80,6 +80,14 @@ export function usePreviewArtifactInfo(
     (surface.kind === "preview" && surface.resourceId !== null
       ? surface.targetThreadRef?.environmentId
       : undefined) ?? hostEnvironmentId;
+  return useSnapshotArtifactInfo(environmentId, snapshot, resolve);
+}
+
+export function useSnapshotArtifactInfo(
+  environmentId: EnvironmentId | null,
+  snapshot: PreviewSessionSnapshot | undefined,
+  resolve: MessageResolver,
+): MultiColumnArtifactInfo | null {
   const itemId = snapshot?.artifactItemId;
   const source =
     itemId && environmentId

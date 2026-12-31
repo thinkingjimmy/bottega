@@ -23,6 +23,11 @@
   background: var(--card);
 }
 
+/* Give StageScaler the same width from clientWidth and ResizeObserver. */
+.blog-demo .wf-fit {
+  width: round(down, 100%, 1px);
+}
+
 .blog-demo-caption {
   margin-top: 10px;
   color: var(--ink-3);

@@ -2995,11 +2995,15 @@ it.live(
         const markWakePromise = nextWake();
         const authSend = yield* httpJson(new URL("_api/comments/send", page), {
           method: "POST",
-          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          headers: {
+            "x-bottega-artifact-feedback": feedbackToken,
+            "x-bottega-recipient": "a".repeat(64),
+          },
           body: { threadId: thread.id },
         });
         expect(authSend.status).toBe(200);
         const markWake = yield* Effect.promise(() => markWakePromise);
+        expect(markWake.source).toMatchObject({ bottegaRecipient: "a".repeat(64) });
         expect(markWake.text).toContain("#1");
         expect(markWake.text).toContain("Marks (1)");
         expect(markWake.text).toContain("Picture:");

@@ -2,6 +2,7 @@
 title: How to Use Claude Code and Codex Together
 metaTitle: Use Claude Code and Codex Together in One Workspace
 description: A practical workflow for running Claude Code and OpenAI Codex together on the same repository—splitting UI, refactoring, and code review without copying prompts between separate terminals.
+summary: Divide the work, hand off a conversation and get a second model to review changes.
 metaDescription: Practical workflow for running Claude Code and Codex together on one repository: split UI and review tasks, switch mid-thread, and avoid quota stalls.
 date: 2026-12-30
 category: Workflow
@@ -10,7 +11,7 @@ author: Jimmy
 readingTime: 5 min read
 ---
 
-## Why pairing Claude Code and Codex beats picking one
+## Why pairing Claude Code and Codex beats picking one {/* toc: Why use both */}
 
 For most engineers shipping software every day, the debate is no longer “Claude Code vs. Codex.” Each tool is genuinely better at a different half of the job:
 
@@ -20,7 +21,7 @@ For most engineers shipping software every day, the debate is no longer “Claud
 
 The hard part is not paying for both plans—it is running them together without turning your day into copy-pasting context between two terminals.
 
-## Where running two CLIs in separate terminals breaks down
+## Where running two CLIs in separate terminals breaks down {/* toc: Separate terminals */}
 
 If you open `claude` in one terminal pane and `codex` in another on the same repository, three frictions appear within the first hour:
 
@@ -28,7 +29,7 @@ If you open `claude` in one terminal pane and `codex` in another on the same rep
 2. **The start-over tax on handoff:** Once Claude Code finishes the UI and hits an edge-case test failure you want Codex to investigate, switching apps means summarizing ten turns of context by hand.
 3. **Scattered specs and quotas:** Your plans live in one terminal scrollback, diffs in another, and remaining usage across accounts sits behind separate dashboards.
 
-## Three workflows that hold up every day
+## Three workflows that hold up every day {/* toc: Three workflows */}
 
 Inside Bottega, both official CLIs (`claude` and `codex`, alongside OpenCode and Kimi Code) run inside one local workspace using the subscriptions you already pay for. In practice, three patterns cover almost every task.
 
@@ -61,7 +62,7 @@ Before opening a pull request:
 2. Hand the diff to Codex in a fresh, read-only review thread so it traces callers and edge cases without carrying the author’s assumptions.
 3. Verify each finding against source code—fix real issues in the authoring thread and dismiss false positives with evidence.
 
-## How to set up Claude Code + Codex in 3 minutes
+## How to set up Claude Code + Codex in 3 minutes {/* toc: Set up the workspace */}
 
 Bottega never proxies your traffic or marks up tokens; it drives the official CLIs installed on your computer:
 
@@ -77,6 +78,6 @@ Bottega never proxies your traffic or marks up tokens; it drives the official CL
 | Shared artifacts & data | Buried in separate scrollbacks                  | Local Docs, Canvas, Sheets, and Base shared across Agents |
 | Pricing & telemetry     | Official subscriptions                          | Free local desktop app, MIT core, zero telemetry          |
 
-## Keep reading
+## Related resources
 
 For a deeper look at how mid-thread handoff works under the hood, read [Why Switching Agents Mid-Thread Matters](/blog/why-switching-agents-matters/). For benchmark context on splitting work between Claude, Codex, and Gemini, see [Why I Subscribe to Multiple AI Plans](/blog/why-multiple-ai-subscriptions/). You can also compare Bottega side by side with first-party clients in [Bottega vs Codex App](/compare/codex-app/) and [Bottega vs Claude Desktop](/compare/claude-desktop/), or explore the full [All-in-one](/features/why-all-in-one/) workflow.
