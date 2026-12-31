@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * [INPUT]: Uses browser observers, localized hero copy, HeroWord, HeroDevices, server-rendered CTA actions, product windows, and dynamically loaded AppStudioWindow.
- * [OUTPUT]: Exports HeroShowcase composing the Atelier Tactile homepage hero with inline interactive code/product objects and live All-in-one / Anywhere preview.
- * [POS]: Owns homepage hero interactivity, synchronizing headline micro-objects with the desktop Canvas and mobile Connect stage.
+ * [INPUT]: Localized hero copy, BuildWordmark, server-rendered CTA actions, product windows, and dynamically loaded AppStudioWindow.
+ * [OUTPUT]: HeroShowcase with an interactive code card and a headline verb that switches the live preview.
+ * [POS]: Homepage introduction and desktop Canvas / mobile Connect stage.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { HeroDevices, HeroWord } from "./hero-objects";
+import { BuildWordmark } from "./hero-objects";
 import { D, Stroke } from "./icons";
 import { ProductPhone } from "./window/product-phone";
 import { ProductWindow } from "./window/product-window";
@@ -24,10 +24,10 @@ const AppStudioWindow = dynamic(
 // Let the Apps card's press cue finish before opening the App window.
 const APP_LEAD_OPEN = 1150;
 
-function splitCodeWord(line: string, codeWord: string): [string, string, string] {
-  const index = line.indexOf(codeWord);
+function splitWord(line: string, word: string): [string, string, string] {
+  const index = line.indexOf(word);
   if (index < 0) return [line, "", ""];
-  return [line.slice(0, index), codeWord, line.slice(index + codeWord.length)];
+  return [line.slice(0, index), word, line.slice(index + word.length)];
 }
 
 export function HeroShowcase({
@@ -114,10 +114,8 @@ export function HeroShowcase({
     return () => clearTimeout(timer);
   }, [appsGalleryReady, demo.galleryApps, lead, run]);
 
-  const [line1Before, codeWord, line1After] = splitCodeWord(copy.title[0], copy.codeWord);
-  const [line2Before, line2After] = copy.line2Split;
-  const latinLine2Space = /[A-Za-z0-9\u00C0-\u024F]$/.test(line2Before);
-  const isAnywhere = surface === "chat";
+  const [line1Before, codeWord, line1After] = splitWord(copy.title[0], copy.codeWord);
+  const [line2Before, buildWord, line2After] = splitWord(copy.title[1], copy.buildWord);
 
   return (
     <>
@@ -125,10 +123,13 @@ export function HeroShowcase({
       <div className="hero-atelier-dots" aria-hidden="true" />
 
       <div className="hero-intro">
-        <h1 id="hero-title" className="hero-title">
+        <h1
+          id="hero-title"
+          className="hero-title hero-title--home"
+          aria-label={copy.title.join(" ")}
+        >
           <span className="hero-title-line">
-            {line1Before ? <span>{line1Before}</span> : null}
-            {codeWord ? <HeroWord word={codeWord} alternate={codeAlt} /> : null}
+            {line1Before + codeWord}
             <button
               type="button"
               className="hero-code-card"
@@ -226,13 +227,22 @@ export function HeroShowcase({
                 )}
               </span>
             </button>
-            {line1After ? <span>{line1After}</span> : null}
+            {line1After}
           </span>{" "}
           <span className="hero-title-line hero-title-line--second">
-            <span>{line2Before}</span>
-            {latinLine2Space ? " " : null}
-            <HeroDevices label={copy.duoWidgetLabel} active={isAnywhere} onClick={toggleSurface} />
-            <span>{line2After}</span>
+            {line2Before}
+            {buildWord ? (
+              <button
+                type="button"
+                className="hero-build"
+                title={copy.previewToggleLabel}
+                aria-pressed={surface === "chat"}
+                onClick={toggleSurface}
+              >
+                <BuildWordmark word={buildWord} />
+              </button>
+            ) : null}
+            {line2After}
           </span>
         </h1>
         <p className="hero-lede">{copy.description}</p>

@@ -42,28 +42,6 @@
   white-space: nowrap;
 }
 
-.faq-uwrap {
-  position: relative;
-  display: inline-block;
-}
-
-.faq-ustroke {
-  position: absolute;
-  left: -2%;
-  right: -3%;
-  bottom: -0.05em;
-  width: 105%;
-  height: 0.23em;
-  color: var(--ink);
-  pointer-events: none;
-  overflow: visible;
-}
-
-.faq-title:lang(zh) .faq-ustroke,
-.faq-title:lang(ja) .faq-ustroke {
-  bottom: -0.11em;
-}
-
 /* ── F2 Inline Widget: Interactive Q&A Stacked Cards ─────────────── */
 .faq-qa-btn {
   position: relative;

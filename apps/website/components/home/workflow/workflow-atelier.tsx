@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, localized DemoData and SiteCatalog workflow copy, usePlayWhenSeen, shared icons, WORKFLOW_STEPS/renderWorkflowStep/useReducedMotion, and WorkflowSlideSketch.
+ * [INPUT]: Uses React, localized DemoData and SiteCatalog workflow copy, usePlayWhenSeen, shared icons, WORKFLOW_STEPS/renderWorkflowStep/useReducedMotion, and shared WorkflowNote and WorkflowSlideSketch components.
  * [OUTPUT]: Exports WorkflowAtelierShowcase with a responsive section heading, interactive workspace icon, tab rail and annotated filmstrip.
  * [POS]: Homepage All-in-one section client showcase rendered inside WorkflowSection.
  * [PROTOCOL]: Update this header when making changes.
@@ -24,6 +24,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
+import { SectionAccent } from "../section-accent";
 import {
   WORKFLOW_NATURAL_HEIGHT,
   WORKFLOW_NATURAL_WIDTH,
@@ -32,7 +33,7 @@ import {
   useReducedMotion,
   type WorkflowStepId,
 } from "./workflow-showcase";
-import { WorkflowSlideSketch } from "./workflow-sketches";
+import { WorkflowNote, WorkflowSlideSketch } from "./workflow-sketches";
 
 type WorkflowCopy = SiteCatalog["home"]["workflow"];
 
@@ -73,12 +74,6 @@ const TRACK_SLOTS: readonly TrackSlot[] = [
   { pos: 8, stageIndex: 0, isClone: true, key: "clone-next-docs" },
   { pos: 9, stageIndex: 1, isClone: true, key: "clone-next-canvas" },
 ];
-
-function splitHighlight(line: string, phrase: string): [string, string, string] {
-  const index = line.indexOf(phrase);
-  if (index < 0) return [line, "", ""];
-  return [line.slice(0, index), phrase, line.slice(index + phrase.length)];
-}
 
 export function WorkflowAtelierShowcase({
   copy,
@@ -380,10 +375,6 @@ export function WorkflowAtelierShowcase({
     }
   };
 
-  const [line2Before, highlightWord, line2After] = splitHighlight(
-    copy.title[1],
-    copy.highlightPhrase,
-  );
   const activeStep = WORKFLOW_STEPS[active];
   const vesselPhase =
     activeStep.id === "docs" || activeStep.id === "data"
@@ -403,27 +394,7 @@ export function WorkflowAtelierShowcase({
         <h2 className="home-section-title wfa-title">
           <span className="wfa-title-line">{copy.title[0]}</span>
           <span className="wfa-title-line">
-            {line2Before ? <span>{line2Before}</span> : null}
-            {highlightWord ? (
-              <span className="wfa-uwrap">
-                <span>{highlightWord}</span>
-                <svg
-                  className="wfa-ustroke"
-                  viewBox="0 0 198 18"
-                  fill="none"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-                    stroke="currentColor"
-                    strokeWidth="4.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            ) : null}
-            {line2After ? <span>{line2After}</span> : null}
+            <SectionAccent phrase={copy.highlightPhrase}>{copy.title[1]}</SectionAccent>
             <button
               type="button"
               className="wfa-vessel-btn"
@@ -529,6 +500,7 @@ export function WorkflowAtelierShowcase({
             return (
               <div
                 key={slot.key}
+                data-step={step.id}
                 className={isStack ? "wfa-slide wfa-slide--stack" : "wfa-slide"}
                 data-active={isCurrent ? "true" : undefined}
                 data-clone={slot.isClone ? "true" : undefined}
@@ -558,25 +530,7 @@ export function WorkflowAtelierShowcase({
       </div>
 
       <div className="wfa-mobile-note" aria-hidden="true" data-markdown-ignore="true">
-        <div className="wfa-note-title">
-          <span>{activeStepCopy.title}</span>
-          <svg
-            className="wfa-note-uline"
-            viewBox="0 0 120 8"
-            fill="none"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 5.5 C 34 2.2, 86 2.6, 119 4.8"
-              stroke="currentColor"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-        <p className="wfa-note-body">{activeStepCopy.description}</p>
+        <WorkflowNote title={activeStepCopy.title} description={activeStepCopy.description} />
       </div>
     </div>
   );

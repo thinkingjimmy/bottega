@@ -12,6 +12,7 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { D, Glyph, Stroke } from "../icons";
 import { Reveal } from "../reveal";
+import { SectionAccent } from "./section-accent";
 
 const COPY_RESET_MS = 1800;
 
@@ -118,23 +119,7 @@ export function TrustSection({ copy }: { copy: SiteCatalog["home"]["trust"] }) {
               <span className="trust-title-line">{copy.headline.line1}</span>
               <span className="trust-title-line">
                 {copy.headline.line2Before}
-                <span className="trust-uwrap">
-                  <span>{copy.headline.line2Highlight}</span>
-                  <svg
-                    className="trust-ustroke"
-                    viewBox="0 0 198 18"
-                    fill="none"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-                      stroke="currentColor"
-                      strokeWidth="4.4"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
+                <SectionAccent>{copy.headline.line2Highlight}</SectionAccent>
                 <button
                   type="button"
                   className="trust-switch-btn"

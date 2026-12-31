@@ -27,28 +27,6 @@
   display: block;
 }
 
-.trust-uwrap {
-  position: relative;
-  display: inline-block;
-}
-
-.trust-ustroke {
-  position: absolute;
-  left: -2%;
-  right: -3%;
-  bottom: -0.05em;
-  width: 105%;
-  height: 0.23em;
-  color: var(--ink);
-  pointer-events: none;
-  overflow: visible;
-}
-
-.trust-title:lang(zh) .trust-ustroke,
-.trust-title:lang(ja) .trust-ustroke {
-  bottom: -0.11em;
-}
-
 /* ── Tactile 3-Stop Physical Privacy Switch Pill ──────────────────────────── */
 .trust-switch-btn {
   position: relative;
@@ -428,7 +406,7 @@
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 880px) {
+@media (max-width: 900px) {
   .trust-subrow {
     flex-direction: column;
     align-items: flex-start;

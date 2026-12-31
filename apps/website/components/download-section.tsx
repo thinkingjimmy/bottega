@@ -1,11 +1,12 @@
 /**
- * [INPUT]: Uses localized SiteCatalog download/downloadSection copy, REPO URL, next/image (/app-icon.png), shared icons, and DownloadButton.
+ * [INPUT]: Localized download copy, optional heading markup, REPO URL, next/image, shared icons and DownloadButton.
  * [OUTPUT]: Exports DownloadSection: the shared full-bleed D1 Airy Gallery Vellum closing band with radial skylight mist, masked drafting dots, sculpted 5-tile Agent + Bottega fan, tactile macOS split keycap, and silver GitHub keycap.
  * [POS]: Shared page-closing download callout positioned directly above SiteFooter across Home, Blog, Compare, and Feature pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Image from "next/image";
+import type { ReactNode } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { DownloadButton } from "./download";
@@ -25,8 +26,10 @@ const FAN_PATHS = {
 
 export function DownloadSection({
   catalog,
+  title,
 }: {
   catalog: Pick<SiteCatalog, "download" | "downloadSection">;
+  title?: ReactNode;
 }) {
   const copy = catalog.downloadSection;
 
@@ -62,7 +65,7 @@ export function DownloadSection({
         </div>
 
         <h2 className="download-band-title" id="download-band-title">
-          {copy.title}
+          {title ?? copy.title}
         </h2>
         <p className="download-band-description">{copy.description}</p>
 

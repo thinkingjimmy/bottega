@@ -2,144 +2,168 @@
 
 /**
  * [INPUT]: Uses WorkflowStepId and localized step title/description copy.
- * [OUTPUT]: Exports WorkflowSlideSketch rendering each stage's baked-in hand-drawn terracotta arrow SVG and tilted Caveat highlighter ink note.
- * [POS]: Per-slide annotation layer inside WorkflowAtelierShowcase so notes glide 1:1 with their own product window without jumping.
+ * [OUTPUT]: Exports WorkflowNote for both layouts and WorkflowSlideSketch for each slide’s ink arrows and caption.
+ * [POS]: Positions freehand arrows beside the localized captions on the workflow slides.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { WorkflowStepId } from "./workflow-showcase";
 
-interface SketchConfig {
-  readonly paths: ReadonlyArray<{
-    readonly d: string;
-    readonly strokeWidth: number;
-    readonly join?: "round";
-  }>;
-  readonly noteStyle: CSSProperties;
-  readonly belowStage?: boolean;
+interface SketchAnchors {
+  readonly x: number;
+  readonly y: number;
+  readonly title: DOMRect;
+  readonly tip: number;
 }
 
-/* Coordinates live in the 860×572 natural stage space so arrows track live product elements 1:1. */
+interface SketchConfig {
+  readonly noteStyle: CSSProperties;
+  readonly target?: string;
+  readonly draw: (anchors: SketchAnchors) => string;
+}
+
+// Keep the freehand curves in the product window's 860 × 572 coordinate system.
+// Leave a small gap beside the words, independent of the caption's available width.
+const INK_GAP = 17;
 const SKETCHES: Record<WorkflowStepId, SketchConfig> = {
-  /* Gesture 1: Solid hand-inked loop-de-loop -> Core field limits table */
   docs: {
-    paths: [
-      {
-        d: "M 738 504 C 782 506, 816 476, 804 436 C 792 404, 758 416, 768 444 C 778 470, 806 422, 756 356",
-        strokeWidth: 2.25,
-      },
-      { d: "M 753 371 L 755 355 L 769 363", strokeWidth: 2.3, join: "round" },
-    ],
-    noteStyle: { left: "37.6%", top: "81.6%", width: "45.5%" },
+    noteStyle: { left: "37.6%", bottom: "2.2%", width: "52%" },
+    target: ".wf-docs-table",
+    draw: ({ x, y, tip }) =>
+      `M ${x} ${y} C ${x + 48} ${y - 2} 818 480 804 431 C 794 398 759 412 768 440
+       C 778 466 808 422 754 ${tip} m -2 17 l 2 -17 14 9`,
   },
-  /* Gesture 2: Graceful calligraphic S-wave sweep -> Explore Canvas screen */
   canvas: {
-    paths: [
-      {
-        d: "M 295 375 C 324 385, 340 353, 352 330 C 360 316, 365 308, 373 299",
-        strokeWidth: 2.25,
-      },
-      { d: "M 358 302 L 374 298 L 370 314", strokeWidth: 2.3, join: "round" },
-    ],
-    noteStyle: { left: "2.2%", top: "55.2%", width: "32.0%" },
+    noteStyle: { left: "2.2%", top: "55.2%", width: "32%" },
+    draw: ({ x, y }) => `M ${x} ${y} C ${x + 52} ${y + 21} 340 314 374 298 m -16 3 l 16 -3 -5 16`,
   },
-  /* Gesture 3: Airy solid loop-de-loop -> live Pine Loop iPhone simulator */
   device: {
-    paths: [
-      {
-        d: "M 321 400 C 356 414, 401 406, 399 371 C 397 338, 354 340, 356 373 C 358 406, 410 392, 448 310",
-        strokeWidth: 2.25,
-      },
-      { d: "M 434 318 L 449 309 L 450 325", strokeWidth: 2.3, join: "round" },
-    ],
-    noteStyle: { left: "2.2%", top: "60.4%", width: "35.8%" },
+    noteStyle: { left: "2.2%", top: "56.6%", width: "34%" },
+    draw: ({ x, y }) =>
+      `M ${x} ${y} C ${x + 52} ${y + 20} 415 407 395 361 C 384 334 351 350 360 369
+       C 372 394 425 348 449 309 m -15 9 l 15 -9 1 16`,
   },
-  /* Gesture 4: Clean architectural upward C-arc -> Signal online? decision hex */
   review: {
-    paths: [
-      { d: "M 543 416 C 551 379, 530 351, 504 322", strokeWidth: 2.25 },
-      { d: "M 502 337 L 503 321 L 517 328", strokeWidth: 2.3, join: "round" },
-    ],
-    noteStyle: { left: "50.8%", top: "73.5%", width: "39.0%" },
+    noteStyle: { left: "50.8%", top: "73.5%", width: "39%" },
+    draw: ({ title }) => {
+      const x = title.left + title.width * 0.52;
+      return `M ${x} ${title.top - 12} C ${x + 8} 377 524 346 503 325 m -1 16 l 1 -16 15 6`;
+    },
   },
-  /* Gesture 5: Two-pronged branch arrow from pure gallery paper below the 4-window collage -> Sheets & Slides */
   data: {
-    paths: [
-      { d: "M 186 594 C 164 584, 158 572, 168 558", strokeWidth: 2.25 },
-      { d: "M 157 567 L 169 556 L 174 571", strokeWidth: 2.2, join: "round" },
-      { d: "M 702 602 C 734 596, 756 582, 760 562", strokeWidth: 2.25 },
-      { d: "M 749 573 L 760 560 L 768 575", strokeWidth: 2.2, join: "round" },
-    ],
-    noteStyle: { left: "16.5%", top: "102.8%", width: "65.0%" },
-    belowStage: true,
+    noteStyle: { left: "17.5%", top: "102.8%", width: "65%" },
+    draw: ({ title }) => {
+      const y = title.top + title.height / 2;
+      return `M ${title.left - INK_GAP} ${y} C 216 619 159 604 169 563 m -12 10 l 12 -10 5 15
+              M ${title.right + INK_GAP} ${y - 4} C 638 613 738 626 760 573 m -12 9 l 12 -9 6 15`;
+    },
   },
-  /* Gesture 6: Wide expressive upward J-hook curve -> Fix · Add to chat action */
   pr: {
-    paths: [
-      { d: "M 702 486 C 766 490, 808 448, 782 374", strokeWidth: 2.25 },
-      { d: "M 773 387 L 782 372 L 793 384", strokeWidth: 2.3, join: "round" },
-    ],
-    noteStyle: { left: "36.8%", top: "76.8%", width: "44.0%" },
+    noteStyle: { left: "36.8%", top: "76.8%", width: "44%" },
+    target: ".wf-pr-comment-actions",
+    draw: ({ x, y, tip }) =>
+      `M ${x} ${y} C 763 501 801 475 827 438 C 850 406 853 ${tip + 20} 820 ${tip} m 6 14 l -6 -14 15 -1`,
   },
 };
+
+interface WorkflowNoteProps {
+  title: string;
+  description: string;
+}
+
+export function WorkflowNote({ title, description }: WorkflowNoteProps) {
+  return (
+    <>
+      <div className="wfa-note-title">
+        {title}
+        <svg
+          className="wfa-note-uline"
+          viewBox="0 0 200 10"
+          preserveAspectRatio="none"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M2 6.1C35 1 93 -1.2 152 1.6C167 2 194 4.3 199 5.5Q200 6.2 194 6.2C125 3.6 51 5.7 5 9.6Q-2 10.2 2 6.1Z" />
+        </svg>
+      </div>
+      <p className="wfa-note-body">{description}</p>
+    </>
+  );
+}
 
 export function WorkflowSlideSketch({
   stepId,
   title,
   description,
   isClone,
-}: {
+}: WorkflowNoteProps & {
   stepId: WorkflowStepId;
-  title: string;
-  description: string;
   isClone: boolean;
 }) {
   const sketch = SKETCHES[stepId];
+  const layerRef = useRef<HTMLDivElement>(null);
+  const [path, setPath] = useState("");
+
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    const arrow = layer?.querySelector<SVGSVGElement>(".wfa-arrow-svg");
+    const heading = layer?.querySelector(".wfa-note-title");
+    const body = layer?.querySelector(".wfa-note-body");
+    if (!layer || !arrow || !heading || !body) return;
+    const target = sketch.target && layer.closest(".wfa-slide")?.querySelector(sketch.target);
+    const text = document.createRange();
+
+    // Measure the first line of ink, not the paragraph's box. The SVG translates
+    // with the carousel and scales with the window, so map back to its viewBox.
+    const observer = new ResizeObserver(() => {
+      if (!layer.clientWidth) return;
+      const frame = arrow.getScreenCTM();
+      text.selectNodeContents(body);
+      const first = text.getClientRects()[0];
+      if (!frame || !first) return;
+      const m = frame.inverse();
+      const local = (r: DOMRect) =>
+        new DOMRect(r.left * m.a + m.e, r.top * m.d + m.f, r.width * m.a, r.height * m.d);
+      const line = local(first);
+      setPath(
+        sketch.draw({
+          x: line.right + INK_GAP,
+          y: line.top + line.height / 2,
+          title: local(heading.getBoundingClientRect()),
+          tip: target ? local(target.getBoundingClientRect()).bottom + 5 : 0,
+        }),
+      );
+    });
+    observer.observe(layer);
+    observer.observe(heading);
+    observer.observe(body);
+    if (target) observer.observe(target);
+    return () => observer.disconnect();
+  }, [sketch, title, description]);
 
   return (
     <div
+      ref={layerRef}
       className="wfa-sketch"
-      data-below={sketch.belowStage ? "true" : undefined}
       aria-hidden={isClone ? "true" : undefined}
       data-markdown-ignore={isClone ? "true" : undefined}
     >
-      <svg className="wfa-arrow-svg" viewBox="0 0 860 572" fill="none" aria-hidden="true">
-        {sketch.paths.map((stroke) => (
-          <path
-            key={stroke.d}
-            d={stroke.d}
-            stroke="currentColor"
-            strokeWidth={stroke.strokeWidth}
-            strokeLinecap="round"
-            strokeLinejoin={stroke.join}
-          />
-        ))}
+      <svg
+        className="wfa-arrow-svg"
+        viewBox="0 0 860 572"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={path} />
       </svg>
 
-      <div
-        className={sketch.belowStage ? "wfa-ink-note wfa-ink-note--below" : "wfa-ink-note"}
-        style={sketch.noteStyle}
-      >
-        <div className="wfa-note-title">
-          <span>{title}</span>
-          <svg
-            className="wfa-note-uline"
-            viewBox="0 0 120 8"
-            fill="none"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 5.5 C 34 2.2, 86 2.6, 119 4.8"
-              stroke="currentColor"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-        <p className="wfa-note-body">{description}</p>
+      <div className="wfa-ink-note" style={sketch.noteStyle}>
+        <WorkflowNote title={title} description={description} />
       </div>
     </div>
   );

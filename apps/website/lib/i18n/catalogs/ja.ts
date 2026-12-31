@@ -194,6 +194,7 @@ export const ja = {
   },
   downloadSection: {
     title: "いつもの Agent で、今すぐ始めよう。",
+    highlightPhrase: "今すぐ始めよう。",
     description:
       "Apple シリコン搭載 Mac 向けに無料配布。お持ちのプランとローカルデータのまま、テレメトリーなし。",
     note: "コア MIT · Apple シリコン Mac · テレメトリーゼロ",
@@ -228,12 +229,12 @@ export const ja = {
     hero: {
       title: ["コードが書けなくても", "良いプロダクトは作れる"],
       codeWord: "コード",
-      line2Split: ["良いプロダクトは", "作れる"],
+      buildWord: "作れる",
       description:
         "契約中の AI Agent をそのまま活用。実際の画面と体験に集中し、コードは AI が書き上げます。",
       designDetailsCta: "デザインのこだわりを見る",
       codeWidgetLabel: "コードカードの構文表示とターミナル出力を切り替える",
-      duoWidgetLabel: "プレビューをオールインワンとモバイル連携で切り替える",
+      previewToggleLabel: "プレビューをオールインワンとモバイル連携で切り替える",
       phoneTime: "9:36",
       chatChip: "どこからでも",
       artifactChip: "オールインワン",
@@ -1190,8 +1191,35 @@ export const ja = {
       "Bottega を支えるオープンソースプロジェクト — T3 Code と Open Artifact への感謝。",
     eyebrow: "特別感謝",
     title: "感謝を込めて。",
+    home: {
+      title: ["ありがとう、", "オープンソース。"],
+      description: "Bottega を支えるツールを開発し、保守してくださる皆さんに感謝します。",
+      link: "プロジェクトを見る",
+      projectLink: "このプロジェクトへの謝辞",
+      reset: "Bottega · 感謝の言葉に戻る",
+    },
     introduction:
-      "Bottega は、ものづくりを公開してくれたオープンソース開発者たちの土台の上に成り立っています。特にこの 2 つのプロジェクトが Bottega を可能にしました。",
+      "コードを公開し、ドキュメントを書き、不具合を直してくださる皆さんに感謝します。特にこの 2 つのプロジェクトは、Bottega の原点です。",
+    librariesTitle: "Bottega を支えるオープンソース",
+    libraries: {
+      t3code: "Bottega の原点となったオープンソースのワークスペースです。",
+      "open-artifact": "キャンバス、文書、スライド、表計算の編集機能を支えています。",
+      react: "チャットとワークスペースの画面を描画します。",
+      tanstack: "Base の表に行と列を並べます。",
+      nodejs: "Bottega のローカルサーバーを動かします。",
+      tiptap: "チャットのメッセージ入力欄を支えます。",
+      echarts: "Base のデータをグラフにします。",
+      playwright: "Agent がブラウザのプレビューを操作できるようにします。",
+      electron: "デスクトップで Bottega を動かします。",
+      lucide: "Base のアイコンを提供します。",
+      effect: "サーバー上のタスクの実行を管理します。",
+      sqlite: "プロジェクトのデータを手元のパソコンに保存します。",
+      zustand: "スレッドを切り替えても下書きを保持します。",
+      expo: "Bottega のモバイルアプリを支えます。",
+      pdfjs: "ワークスペースに PDF を表示します。",
+      maplibre: "Base の位置情報を地図に表示します。",
+      tailwind: "ウェブ版と Base の見た目を整えます。",
+    },
     visitRepo: "GitHub で見る",
     projects: {
       t3code: {

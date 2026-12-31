@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Shared Atelier sky, typography, keycap and surface tokens, and the Special Thanks markup.
- * [OUTPUT]: A letter heading and equal project credits that stack on smaller screens.
+ * [OUTPUT]: A thank-you letter, two featured projects and a responsive library directory.
  * [POS]: Route styles for the localized Special Thanks pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -219,6 +219,77 @@
   text-underline-offset: 3px;
 }
 
+.thanks-libraries {
+  max-width: 1184px;
+  margin-top: clamp(58px, 7.2vw, 94px);
+}
+
+.thanks-libraries h2 {
+  margin-bottom: clamp(24px, 3vw, 38px);
+  text-align: center;
+}
+
+.thanks-libraries ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px clamp(14px, 2.2vw, 30px);
+}
+
+.thanks-library {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 14px;
+  align-items: start;
+  height: 100%;
+  margin-inline: -10px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.thanks-library .project-mark {
+  border: 2px solid white;
+  box-shadow: var(--shadow-plate);
+}
+
+.thanks-library strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 16.5px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+
+.thanks-library strong svg {
+  color: var(--ink-3);
+}
+
+.thanks-library:is(:hover, :focus-visible) {
+  background: var(--surface);
+}
+
+.thanks-library,
+.thanks-project h2 {
+  scroll-margin-top: 36px;
+}
+
+.thanks-library:target {
+  background: var(--cobalt-soft);
+}
+
+.thanks-project h2:target {
+  color: var(--cobalt-ink);
+}
+
 .thanks-closing {
   max-width: 734px;
   margin-block: clamp(76px, 7.8vw, 92px) clamp(70px, 7.2vw, 96px);
@@ -280,6 +351,11 @@
 }
 
 @media (max-width: 954px) {
+  .thanks-libraries ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 26px;
+  }
+
   .thanks-grid {
     grid-template-columns: minmax(0, 1fr);
     max-width: 658px;
@@ -291,6 +367,19 @@
 }
 
 @media (max-width: 650px) {
+  .thanks-libraries h2 {
+    text-align: left;
+  }
+
+  .thanks-libraries ul {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .thanks-library {
+    grid-template-columns: 38px 1fr;
+  }
+
   .thanks-preview {
     margin-bottom: 24px;
   }
@@ -369,6 +458,8 @@
   .thanks-site svg,
   .thanks-github,
   .thanks-github svg:last-child,
+  .thanks-library .project-mark,
+  .thanks-library strong svg,
   .thanks-licenses svg {
     transition: transform 220ms var(--ease-spring);
   }
@@ -389,11 +480,16 @@
     transform: translateY(-1px);
   }
 
+  .thanks-library:is(:hover, :focus-visible) .project-mark {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+
   .thanks-github:active {
     transform: translateY(1px) scale(0.985);
   }
 
   .thanks-site:hover svg,
+  .thanks-library:is(:hover, :focus-visible) strong svg,
   .thanks-github:hover svg:last-child,
   .thanks-licenses:hover svg {
     transform: translate(1.5px, -1.5px);

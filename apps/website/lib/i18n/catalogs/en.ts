@@ -210,6 +210,7 @@ export const en = {
   },
   downloadSection: {
     title: "Start with the Agents you already use.",
+    highlightPhrase: "you already use.",
     description:
       "Free to download for Apple silicon Mac. Keep your own subscriptions, local files, and zero telemetry.",
     note: "MIT Core · Apple silicon Mac · Zero telemetry",
@@ -246,12 +247,12 @@ export const en = {
     hero: {
       title: ["You don’t need to code", "to build great products."],
       codeWord: "code",
-      line2Split: ["to build", "great products."],
+      buildWord: "build",
       description:
         "Use the AI Agents you already subscribe to. You focus on real screens and experience; AI writes the code.",
       designDetailsCta: "Explore Design Details",
       codeWidgetLabel: "Toggle code editor card between syntax tags and terminal output",
-      duoWidgetLabel: "Switch preview between All-in-one desktop and Anywhere mobile",
+      previewToggleLabel: "Switch preview between All-in-one desktop and Anywhere mobile",
       phoneTime: "9:36",
       chatChip: "Anywhere",
       artifactChip: "All-in-one",
@@ -597,7 +598,7 @@ export const en = {
             },
           },
           plansSubtitle:
-            "Use the AI subscriptions you already pay for—plug them right in without paying twice.",
+            "Use the AI subscriptions you already pay for. Plug them right in without paying twice.",
           plansGridLabel: "16 supported AI plans",
         },
       },
@@ -1208,8 +1209,35 @@ export const en = {
       "The open-source projects behind Bottega — special thanks to T3 Code and Open Artifact.",
     eyebrow: "Special Thanks",
     title: "Built with gratitude.",
+    home: {
+      title: ["Built on", "open source."],
+      description: "Thank you to everyone who builds and maintains the tools behind Bottega.",
+      link: "Meet the projects",
+      projectLink: "View project credits",
+      reset: "Bottega · Show the thank-you note",
+    },
     introduction:
-      "Bottega stands on the work of open‑source builders who chose to share their craft in public. These two projects make Bottega possible.",
+      "To everyone who shares code, writes documentation, or takes the time to fix a bug, thank you. Two projects in particular shaped Bottega.",
+    librariesTitle: "Open source in Bottega",
+    libraries: {
+      t3code: "The open source workspace Bottega grew from.",
+      "open-artifact": "Powers the canvas, documents, slides, and spreadsheets.",
+      react: "Renders the chat and workspace.",
+      tanstack: "Lays out rows and columns in Base.",
+      nodejs: "Runs Bottega’s local server.",
+      tiptap: "Powers the message editor in chat.",
+      echarts: "Turns Base records into charts.",
+      playwright: "Lets Agents interact with browser previews.",
+      electron: "Brings Bottega to the desktop.",
+      lucide: "Draws the icons you see in Base.",
+      effect: "Coordinates tasks on the server.",
+      sqlite: "Stores project data on your computer.",
+      zustand: "Keeps your drafts as you switch threads.",
+      expo: "Powers Bottega’s mobile app.",
+      pdfjs: "Displays PDFs in the workspace.",
+      maplibre: "Plots locations on maps in Base.",
+      tailwind: "Styles the web app and Base.",
+    },
     visitRepo: "View on GitHub",
     projects: {
       t3code: {

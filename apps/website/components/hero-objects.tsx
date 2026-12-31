@@ -1,13 +1,47 @@
 /**
  * [INPUT]: A highlighted word and the current workspace mode.
- * [OUTPUT]: Inline pencil underline and interactive desktop and phone pair.
+ * [OUTPUT]: Brush lettering for “build”, a pencil underline and an interactive desktop and phone pair.
  * [POS]: Headline objects shared by the homepage and All-in-one.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-export function HeroWord({ word, alternate = false }: { word: string; alternate?: boolean }) {
+// The brush and first letter follow the Bottega wordmark. Keep the word in the heading text.
+export function BuildWordmark({ word }: { word: string }) {
+  if (word !== "build") return word;
+
   return (
-    <span className="hero-code-word" data-alt={alternate ? "true" : undefined}>
+    <>
+      <span className="sr-only">{word}</span>
+      <svg
+        className="hero-build-mark"
+        viewBox="0 -27 284 124"
+        fill="currentColor"
+        role="presentation"
+      >
+        <g transform="translate(43 8) rotate(21)" opacity="0.6">
+          <path d="M-10 0L-13 -23Q-12 -28 -7 -28H-5L-2 -16L0 -28H8Q14 -28 13 -21L10 0Z" />
+          <path d="M-10 5H10L7 34H-7Z" />
+        </g>
+        <path
+          fillRule="evenodd"
+          d="M0 4L21 0V33C25 27 32 24 40 24C58 24 72 38 72 59.5C72 81.7 57.2 96 36 96S0 82 0 60Z M36 42C26.6 42 21 49 21 60S26.6 78 36 78S51 71 51 60S45.4 42 36 42Z"
+        />
+        <path d="M79 26H100V63Q100 78 113 78Q127 78 127 61V26H148V94H128V85Q120 96 104 96Q79 96 79 68Z" />
+        <path d="M157 26H178V94H157Z M167.5 -4C174.4 -4 179.5 1 179.5 7.7S174.4 19.4 167.5 19.4S155.5 14.4 155.5 7.7S160.6 -4 167.5 -4Z" />
+        <path d="M187 4L208 0V94H187Z" />
+        <path
+          transform="translate(286 0) scale(-1 1)"
+          fillRule="evenodd"
+          d="M0 0L21 4V33C25 27 32 24 40 24C58 24 72 38 72 59.5C72 81.7 57.2 96 36 96S0 82 0 60Z M36 42C26.6 42 21 49 21 60S26.6 78 36 78S51 71 51 60S45.4 42 36 42Z"
+        />
+      </svg>
+    </>
+  );
+}
+
+export function HeroWord({ word }: { word: string }) {
+  return (
+    <span className="hero-code-word">
       <span>{word}</span>
       <svg
         className="hero-code-stroke"

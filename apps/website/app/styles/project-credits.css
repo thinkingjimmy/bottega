@@ -1,0 +1,89 @@
+/**
+ * [INPUT]: Local project marks, sized by the parent on both pages.
+ * [OUTPUT]: A consistent square mark with each project's own colors.
+ * [POS]: Shared by the homepage and the Special Thanks directory.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.project-mark {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: white;
+  color: #141416;
+  border-radius: 23%;
+  overflow: hidden;
+}
+
+.project-mark :is(img, svg) {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.project-mark[data-project="t3code"],
+.project-mark[data-project="effect"],
+.project-mark[data-project="expo"] {
+  color: white;
+  background: linear-gradient(155deg, #34343b, #111115);
+}
+
+.project-mark[data-project="open-artifact"] img,
+.project-mark[data-project="tiptap"] img {
+  width: 100%;
+  height: 100%;
+}
+
+.project-mark[data-project="playwright"] img,
+.project-mark[data-project="tanstack"] img,
+.project-mark[data-project="zustand"] img {
+  width: 87%;
+  height: 87%;
+}
+
+.project-mark[data-project="react"] {
+  color: #60dafb;
+  background: #1d2c3c;
+}
+
+.project-mark[data-project="electron"] {
+  color: #9fe9f6;
+  background: #2f3242;
+}
+
+.project-mark[data-project="nodejs"] {
+  color: white;
+  background: linear-gradient(145deg, #77ba54, #398344);
+}
+
+.project-mark[data-project="echarts"] {
+  color: #aa344d;
+}
+
+.project-mark[data-project="lucide"] {
+  color: white;
+  background: linear-gradient(145deg, #ff8276, #ed4b58);
+}
+
+.project-mark[data-project="sqlite"] {
+  color: #075987;
+  background: linear-gradient(145deg, white, #b6e6ff);
+}
+
+.project-mark[data-project="zustand"] {
+  background: #ffdf9c;
+}
+
+.project-mark[data-project="maplibre"] {
+  color: #285eaa;
+}
+
+.project-mark[data-project="tailwind"] {
+  color: white;
+  background: linear-gradient(145deg, #50d9d5, #039ad9);
+}
+
+.project-mark[data-project="tailwind"] svg {
+  width: 76%;
+  height: 76%;
+}

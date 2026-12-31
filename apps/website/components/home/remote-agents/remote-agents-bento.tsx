@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Uses React, next/link, localizedPath, DemoData, localized SiteCatalog agents/workflow copy, usePlayWhenSeen, shared icons, StageScaler/useReducedMotion, RemoteBridgePanel, RemoteSyncPanel, HandoffReel, and PlanBrandMark/PlanKeycapWall.
- * [OUTPUT]: Exports RemoteAgentsBento with the shared section heading and action, remote control tabs, plan grid and handoff reel.
+ * [INPUT]: Localized Agent and workflow copy, demo data, remote panels, HandoffReel, PlanBrandMark and PlanGrid.
+ * [OUTPUT]: RemoteAgentsBento with an accented interactive heading, Remote Control preview, supported plans and Multi-Agent Handoff.
  * [POS]: Homepage Remote Control & Agents section client showcase rendered inside AgentsSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,13 +24,14 @@ import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
 import { D, Stroke } from "../../icons";
 import { usePlayWhenSeen } from "../../reels/use-play-when-seen";
+import { SectionAccent } from "../section-accent";
 import { HandoffReel } from "../stories/handoff/handoff-reel";
 import {
   StageScaler,
   WORKFLOW_NATURAL_WIDTH,
   useReducedMotion,
 } from "../workflow/workflow-showcase";
-import { PlanBrandMark, PlanKeycapWall, type SupportedPlanId } from "./plan-logos";
+import { PlanBrandMark, PlanGrid, type SupportedPlanId } from "./plan-logos";
 import { REMOTE_BRIDGE_CYCLE_MS, RemoteBridgePanel } from "./remote-agents-panels";
 import { REMOTE_SYNC_CANVAS_MS, REMOTE_SYNC_DEVICE_MS, RemoteSyncPanel } from "./remote-sync-panel";
 
@@ -164,32 +165,9 @@ export function RemoteAgentsBento({
     agentsCopy.title[0],
     agentsCopy.phoneAnchor,
   );
-  const [l1BeforeHl, l1Hl, l1AfterHl] = sameAnchorAndHighlight
-    ? ["", "", ""]
-    : splitPhrase(l1AfterPhone, agentsCopy.highlightPhrase);
   const [l2BeforeAgents, l2Agents, l2AfterAgents] = splitPhrase(
     agentsCopy.title[1],
     agentsCopy.agentsAnchor,
-  );
-
-  const renderUnderline = (phrase: string) => (
-    <span className="rab-uwrap">
-      <span>{phrase}</span>
-      <svg
-        className="rab-ustroke"
-        viewBox="0 0 198 18"
-        fill="none"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-          stroke="currentColor"
-          strokeWidth="4.4"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
   );
 
   const phoneWidget = (
@@ -234,19 +212,17 @@ export function RemoteAgentsBento({
       <div className="rab-head">
         <h2 className="home-section-title rab-title">
           <span className="rab-title-line">
-            {l1BeforePhone ? <span>{l1BeforePhone}</span> : null}
+            {l1BeforePhone}
             {sameAnchorAndHighlight ? (
-              <span className="rab-phone-keep">
-                {l1Phone ? renderUnderline(l1Phone) : null}
+              <span className="rab-title-keep">
+                <SectionAccent>{l1Phone}</SectionAccent>
                 {phoneWidget}
               </span>
             ) : (
               <>
-                {l1Phone ? <span>{l1Phone}</span> : null}
+                {l1Phone}
                 {phoneWidget}
-                {l1BeforeHl ? <span>{l1BeforeHl}</span> : null}
-                {l1Hl ? renderUnderline(l1Hl) : null}
-                {l1AfterHl ? <span>{l1AfterHl}</span> : null}
+                <SectionAccent phrase={agentsCopy.highlightPhrase}>{l1AfterPhone}</SectionAccent>
               </>
             )}
             {sameAnchorAndHighlight && l1AfterPhone.trimStart() ? (
@@ -257,32 +233,34 @@ export function RemoteAgentsBento({
             ) : null}
           </span>
           <span className="rab-title-line">
-            {l2BeforeAgents.trimEnd() ? <span>{l2BeforeAgents.trimEnd()}</span> : null}
-            <span
-              className="rab-agent-row"
-              role="group"
-              aria-label={agentsCopy.agentsWidgetLabel}
-              data-markdown-ignore="true"
-            >
-              {TITLE_AGENTS.map((agent) => {
-                const isSelected = featuredAgent === agent.id;
-                return (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    className="rab-agent-tile"
-                    data-active={isSelected ? "true" : undefined}
-                    aria-label={agent.name}
-                    aria-pressed={isSelected}
-                    onClick={() => setFeaturedAgent(agent.id)}
-                  >
-                    <PlanBrandMark id={agent.id} size={18} geminiGradId={titleGeminiGradId} />
-                  </button>
-                );
-              })}
+            {l2BeforeAgents}
+            <span className="rab-title-keep">
+              <span
+                className="rab-agent-row"
+                role="group"
+                aria-label={agentsCopy.agentsWidgetLabel}
+                data-markdown-ignore="true"
+              >
+                {TITLE_AGENTS.map((agent) => {
+                  const isSelected = featuredAgent === agent.id;
+                  return (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      className="rab-agent-tile"
+                      data-active={isSelected ? "true" : undefined}
+                      aria-label={agent.name}
+                      aria-pressed={isSelected}
+                      onClick={() => setFeaturedAgent(agent.id)}
+                    >
+                      <PlanBrandMark id={agent.id} size={18} geminiGradId={titleGeminiGradId} />
+                    </button>
+                  );
+                })}
+              </span>
+              {l2Agents}
             </span>
-            {l2Agents ? <span>{l2Agents}</span> : null}
-            {l2AfterAgents ? <span>{l2AfterAgents}</span> : null}
+            {l2AfterAgents}
           </span>
         </h2>
         <div className="rab-subrow">
@@ -389,27 +367,20 @@ export function RemoteAgentsBento({
           </div>
         </article>
 
-        {/* Row 2: E4 Obsidian 4x4 16-Plan Anchor : Frameless Real Website HandoffReel */}
         <div className="rab-row2">
-          <article className="rab-card rab-card--obsidian">
+          <article className="rab-card rab-card--plans">
             <div className="rab-card-head">
               <h3 className="rab-card-title">{copy.steps.plans.title}</h3>
-              <p className="rab-card-desc">
-                {copy.bento.plansSubtitle}
-                {locale === "zh-CN" || locale === "ja" ? null : " "}
-                <Link
-                  className="rab-blog-link"
-                  href={localizedPath(locale, "/blog/why-multiple-ai-subscriptions/")}
-                >
-                  <span className="rab-blog-link-label">{copy.steps.plans.blogLink}</span>
-                  <span className="rab-blog-link-arrow" aria-hidden="true">
-                    <Stroke d={D.arrowRight} size={13.5} width={1.9} />
-                  </span>
-                </Link>
-              </p>
+              <p className="rab-card-desc">{copy.bento.plansSubtitle}</p>
             </div>
-
-            <PlanKeycapWall ariaLabel={copy.bento.plansGridLabel} activePlan={featuredAgent} />
+            <PlanGrid ariaLabel={copy.bento.plansGridLabel} activePlan={featuredAgent} />
+            <Link
+              className="rab-blog-link"
+              href={localizedPath(locale, "/blog/why-multiple-ai-subscriptions/")}
+            >
+              <span>{copy.steps.plans.blogLink}</span>
+              <Stroke d={D.arrowRight} size={14} width={1.9} />
+            </Link>
           </article>
 
           <article className="rab-card rab-card--handoff">
