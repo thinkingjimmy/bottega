@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses React, next/link, localizedPath, DemoData, localized SiteCatalog agents/workflow copy, usePlayWhenSeen, shared icons, StageScaler/useReducedMotion, RemoteBridgePanel, RemoteSyncPanel, HandoffReel, and PlanBrandMark/PlanKeycapWall.
- * [OUTPUT]: Exports RemoteAgentsBento with an interactive heading, responsive remote control tabs, the plan grid, and the handoff reel.
+ * [OUTPUT]: Exports RemoteAgentsBento with the shared section heading and action, remote control tabs, plan grid and handoff reel.
  * [POS]: Homepage Remote Control & Agents section client showcase rendered inside AgentsSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -232,7 +232,7 @@ export function RemoteAgentsBento({
   return (
     <div ref={frame}>
       <div className="rab-head">
-        <h2 className="rab-title">
+        <h2 className="home-section-title rab-title">
           <span className="rab-title-line">
             {l1BeforePhone ? <span>{l1BeforePhone}</span> : null}
             {sameAnchorAndHighlight ? (
@@ -252,7 +252,7 @@ export function RemoteAgentsBento({
             {sameAnchorAndHighlight && l1AfterPhone.trimStart() ? (
               <>
                 {" "}
-                <span>{l1AfterPhone.trimStart()}</span>
+                <span className="rab-title-sentence">{l1AfterPhone.trimStart()}</span>
               </>
             ) : null}
           </span>
@@ -287,7 +287,7 @@ export function RemoteAgentsBento({
         </h2>
         <div className="rab-subrow">
           <p className="rab-lede">{agentsCopy.lede}</p>
-          <div className="rab-cta-slot">{cta}</div>
+          {cta}
         </div>
       </div>
 

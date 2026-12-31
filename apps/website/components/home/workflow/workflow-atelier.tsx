@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses React, localized DemoData and SiteCatalog workflow copy, usePlayWhenSeen, shared icons, WORKFLOW_STEPS/renderWorkflowStep/useReducedMotion, and WorkflowSlideSketch.
- * [OUTPUT]: Exports WorkflowAtelierShowcase implementing the homepage All-in-one section: two-line display headline with brand-ink underline and interactive W1 Split Workspace Frame widget, lede + CTA row, 6-column index rail, and left-anchored infinite-loop gliding filmstrip with per-slide ink notes.
+ * [OUTPUT]: Exports WorkflowAtelierShowcase with a responsive section heading, interactive workspace icon, tab rail and annotated filmstrip.
  * [POS]: Homepage All-in-one section client showcase rendered inside WorkflowSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -400,7 +400,7 @@ export function WorkflowAtelierShowcase({
   return (
     <div className="wfa-root" ref={frame} onFocus={handleFocus} onBlur={handleBlur}>
       <div className="wfa-head">
-        <h2 className="wfa-title">
+        <h2 className="home-section-title wfa-title">
           <span className="wfa-title-line">{copy.title[0]}</span>
           <span className="wfa-title-line">
             {line2Before ? <span>{line2Before}</span> : null}
@@ -468,7 +468,7 @@ export function WorkflowAtelierShowcase({
 
         <div className="wfa-subrow">
           <p className="wfa-lede">{copy.lede}</p>
-          <div className="wfa-cta-slot">{cta}</div>
+          {cta}
         </div>
 
         <div className="wfa-rail" ref={railRef} role="tablist" aria-label={copy.showcase.ariaLabel}>

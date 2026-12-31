@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ground, --surface, --ink, --ink-2, --ink-3, --line, --cobalt, --cobalt-ink, --font-display, --font-sans, --ease-spring) and shared panel classes from ./remote-agents-showcase.css and ./workflow-atelier.css.
- * [OUTPUT]: Styles the homepage Remote Control & Agents section, including vertical desktop tabs, compact single-row tabs, plan grid, and handoff reel in both themes.
+ * [OUTPUT]: Styles the Remote Control heading artwork, scene tabs, plan grid and handoff reel. Shared heading and action styles live in sections.css.
  * [POS]: Homepage-only presentation for components/home/agents-section.tsx and components/home/remote-agents/remote-agents-bento.tsx, imported after ./remote-agents-showcase.css in app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,31 +22,19 @@
 }
 
 .rab-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.rab-title:lang(zh),
-.rab-title:lang(ja) {
-  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  line-break: strict;
+  --title-fit: 8vw;
 }
 
 .rab-title-line {
   display: block;
 }
 
-.rab-phone-keep {
+.rab-phone-keep,
+.rab-title-sentence {
   display: inline-block;
+}
+
+.rab-phone-keep {
   white-space: nowrap;
 }
 
@@ -379,10 +367,6 @@
   letter-spacing: -0.008em;
   color: var(--ink-2);
   text-wrap: pretty;
-}
-
-.rab-cta-slot {
-  flex: none;
 }
 
 /* ── Bento Grid Root ──────────────────────────────────────────────── */

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses Atelier Tactile tokens (--ground, --ink, --ink-2, --ink-3, --line, --cobalt, --green, --action-primary, --on-action-primary, --keycap-dark-face, --shadow-keycap-dark, --font-display, --font-sans, --font-mono, --ease-spring, --edge).
- * [OUTPUT]: Styles the homepage Craft V1 Open Source & Privacy section (unified 2-line display header with 3-stop tactile privacy switch, lede + GitHub keycap CTA, and monolithic Obsidian verification console with 3 clean top deck tabs, inline copy action on the last command row, and seamless bottom footnote).
+ * [INPUT]: Uses shared color, spacing, typography and motion tokens from ../tokens.css.
+ * [OUTPUT]: Styles the open-source section layout, privacy switch and verification console. Shared heading and action styles live in sections.css.
  * [POS]: Presentation for components/home/trust-section.tsx imported by home.css and features.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,26 +21,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.trust-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-
-.trust-title:lang(zh),
-.trust-title:lang(ja) {
-  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  line-break: strict;
 }
 
 .trust-title-line {
@@ -166,49 +146,6 @@
   letter-spacing: -0.008em;
   color: var(--ink-2);
   text-wrap: pretty;
-}
-
-.trust-gh-cta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: var(--site-control-radius);
-  background-color: var(--action-primary);
-  background-image: var(--keycap-dark-face);
-  color: var(--on-action-primary);
-  font-size: 14.5px;
-  font-weight: 500;
-  letter-spacing: -0.014em;
-  box-shadow: var(--shadow-keycap-dark);
-  white-space: nowrap;
-  transition:
-    transform 140ms var(--ease-spring),
-    box-shadow 160ms ease;
-}
-
-.trust-gh-cta:hover {
-  transform: translateY(-1px);
-}
-
-.trust-gh-cta:active {
-  transform: translateY(1px) scale(0.985);
-}
-
-.trust-gh-cta:focus-visible {
-  outline: 2px solid var(--cobalt);
-  outline-offset: 2px;
-}
-
-.trust-gh-cta svg:last-child {
-  transition: transform 140ms var(--ease-spring);
-}
-
-.trust-gh-cta:hover svg:last-child {
-  transform: translate(1.5px, -1.5px);
 }
 
 /* ── Craft V1 Monolith Obsidian Console ───────────────────────────────────── */
@@ -526,8 +463,6 @@
 @media (prefers-reduced-motion: reduce) {
   .trust-switch-btn,
   .trust-switch-thumb,
-  .trust-gh-cta,
-  .trust-gh-cta svg:last-child,
   .trust-deck-btn,
   .trust-copy-btn {
     transition: none;

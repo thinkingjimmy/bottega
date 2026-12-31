@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses localized SiteCatalog trust copy, REPO URL, Reveal, and shared icons.
- * [OUTPUT]: Exports TrustSection rendering the Craft V1 homepage open-source section: unified 2-line display heading with brand-ink underline and 3-stop physical privacy switch, lede + GitHub keycap CTA, and a monolithic Obsidian verification console with 3 clean top tabs and an inline copy action on the final command line.
+ * [OUTPUT]: Exports TrustSection with the shared section heading and GitHub action, privacy switch, and verification console.
  * [POS]: Third homepage section after AgentsSection, transitioning cleanly into FaqSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -114,7 +114,7 @@ export function TrustSection({ copy }: { copy: SiteCatalog["home"]["trust"] }) {
       <Reveal>
         <div className="trust-wrap">
           <div className="trust-head">
-            <h2 className="trust-title" id="trust-title">
+            <h2 className="home-section-title trust-title" id="trust-title">
               <span className="trust-title-line">{copy.headline.line1}</span>
               <span className="trust-title-line">
                 {copy.headline.line2Before}
@@ -160,10 +160,15 @@ export function TrustSection({ copy }: { copy: SiteCatalog["home"]["trust"] }) {
 
             <div className="trust-subrow">
               <p className="trust-lede">{copy.lede}</p>
-              <a className="trust-gh-cta" href={REPO} rel="noreferrer" target="_blank">
-                <Glyph d={D.github} size={16} />
+              <a
+                className="home-section-cta home-section-cta--external"
+                href={REPO}
+                rel="noreferrer"
+                target="_blank"
+              >
+                <Glyph d={D.github} />
                 <span>{copy.github}</span>
-                <Stroke d={D.arrowUpRight} size={13} width={2} />
+                <Stroke d={D.arrowUpRight} />
               </a>
             </div>
           </div>

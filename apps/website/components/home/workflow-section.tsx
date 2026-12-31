@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized SiteCatalog and DemoData, next/link, localizedPath, shared icons, Reveal, and LazyWorkflowAtelierShowcase.
- * [OUTPUT]: Exports WorkflowSection rendering the R4-D2 Atelier Tactile All-in-one section with its single-line headline, Converging Bottega App Vessel, lede + keycap CTA row, 6-tab cobalt index rail, and infinite-loop gliding filmstrip.
+ * [OUTPUT]: Exports WorkflowSection with the All-in-one showcase and shared section action.
  * [POS]: First homepage section after the hero, flowing directly from Hero without a section divider.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -32,9 +32,12 @@ export function WorkflowSection({
           demo={demo}
           locale={locale}
           cta={
-            <Link className="wfa-cta" href={localizedPath(locale, "/features/why-all-in-one/")}>
+            <Link
+              className="home-section-cta"
+              href={localizedPath(locale, "/features/why-all-in-one/")}
+            >
               <span>{copy.featureCta}</span>
-              <Stroke d={D.arrowRight} size={14} width={2} />
+              <Stroke d={D.arrowRight} />
             </Link>
           }
         />

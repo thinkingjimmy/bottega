@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ink, --ink-2, --ink-3, --line, --line-2, --cobalt, --font-display, --ease-spring) from ../tokens.css.
- * [OUTPUT]: Styles the homepage Atelier Tactile 2-column FAQ section (open-gallery transition, 280px editorial heading rail, soft rounded open-state cards, plus/minus toggle).
+ * [OUTPUT]: Styles the FAQ heading artwork, responsive columns and disclosures. Shared heading styles live in sections.css.
  * [POS]: Homepage FAQ presentation imported by app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,24 +29,12 @@
 }
 
 .faq-title {
-  margin: 0;
   max-width: 11ch;
-  font-family: var(--font-display);
-  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
 }
 
 .faq-title:lang(zh),
 .faq-title:lang(ja) {
   max-width: none;
-  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
-  font-weight: 500;
-  line-height: 1.24;
-  letter-spacing: -0.02em;
 }
 
 .faq-tail-keep {
