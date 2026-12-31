@@ -45,7 +45,7 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
         locale={locale}
         logicalPath={logicalPath}
         catalog={catalog}
-        title={post.title}
+        title={post.metaTitle}
         description={post.metaDescription}
         image={blogOpenGraphImage(post)}
         article={{

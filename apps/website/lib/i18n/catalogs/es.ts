@@ -10,7 +10,7 @@ import type { en } from "./en.ts";
 
 export const es = {
   meta: {
-    siteTitle: "Bottega — Espacio de trabajo para agentes de IA",
+    siteTitle: "Bottega — Espacio local IA para Claude Code y Codex",
     siteDescription:
       "Usa Codex, Claude Code, Kimi Code y OpenCode en un solo espacio de escritorio. Conserva tus suscripciones, crea apps y guarda tus datos en local.",
     socialImageAlt:
@@ -1237,17 +1237,17 @@ export const es = {
     onThisPage: "En esta página",
     sidebarNavigation: "Documentación de funciones",
     "why-all-in-one": {
-      metaTitle: "All-in-one — Espacio IA de la spec al lanzamiento",
+      metaTitle: "Espacio todo en uno para Claude Code y Codex — De la spec al lanzamiento",
       metaDescription:
-        "Crea una app de senderismo con tu Agente en Bottega. Edita documentos, prueba un prototipo, revisa el código, analiza las descargas y monta un vídeo.",
+        "Usa Claude Code, Codex, OpenCode y Kimi Code en un espacio local con Docs, Lienzo de diseño, Simulador, Hojas y Base, desde la spec hasta el lanzamiento.",
       label: "All-in-one",
       menuCopy: "Del primer borrador al lanzamiento.",
       deck: "Docs, Pizarra, Lienzo de diseño, Simulador, Hojas y Motion conviven junto a tu chat.",
     },
     "remote-control": {
-      metaTitle: "Control remoto — Dirige Agentes locales desde el móvil",
+      metaTitle: "Controla Claude Code y Codex desde el móvil — Agentes locales",
       metaDescription:
-        "Inicia sesión con tu cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas sincronizado y mantén archivos en local.",
+        "Controla Claude Code, Codex, OpenCode y Kimi Code en tu equipo desde iOS, Android o plegables: aprueba comandos, revisa Canvas en vivo y mantén todo en local.",
       label: "Control remoto",
       menuCopy: "Sigue el progreso de tu Mac desde el móvil o la tableta.",
       title: "Prueba el control remoto con el informe de junio",

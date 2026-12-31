@@ -1,0 +1,106 @@
+---
+title: Cómo desactivar la telemetría de T3 Code
+metaTitle: Desactivar telemetría en T3 Code o usar un fork sin rastreo
+description: Cómo desactivar la telemetría en T3 Code oficial desde Ajustes de escritorio, Diagnostics móvil, variables de entorno y policy.json, y por qué Bottega elimina analítica, trazas y reportes de fallos directamente del código.
+metaDescription: Guía para apagar la telemetría de T3 Code (Ajustes, Diagnostics móvil, variables y policy.json) y cómo Bottega elimina todo rastreo directamente en el código.
+date: 2026-12-31
+category: Privacidad
+topic: philosophy
+author: Jimmy
+readingTime: 5 min de lectura
+---
+
+## Cómo desactivar la telemetría en T3 Code oficial
+
+Si ya usas [T3 Code](https://github.com/pingdotgg/t3code) y quieres seguir con la versión oficial sin enviar analítica, trazas de conexión ni reportes de fallos, sigue las opciones oficiales descritas en la [guía de telemetría de T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
+
+Como la telemetría del equipo y los diagnósticos móviles tienen controles independientes, conviene revisar ambos lados.
+
+### Opción 1: Ajustes de escritorio y Diagnostics en el móvil
+
+1. **Web y escritorio:** Abre **Settings → General → Privacy & telemetry** y selecciona **Off**. Así detienes eventos de uso, reportes automáticos de error, diagnósticos de conexión y envío de feedback de agentes en los equipos conectados con escritura (comprueba aparte los equipos desconectados o de solo lectura).
+2. **Móvil (iOS y Android):** Los ajustes del ordenador no controlan los diagnósticos móviles. En cada teléfono abre **Settings → About T3 Code → Diagnostics** y desactiva tanto **Send crash reports** como **Send connection traces**.
+
+### Opción 2: Variables de entorno
+
+Para bloquear la telemetría del servidor antes de arrancar (o en equipos con versiones anteriores al selector de tres niveles), define `T3CODE_TELEMETRY_ENABLED=false` (o `DO_NOT_TRACK=1`) y reinicia la app de escritorio y el servidor en segundo plano:
+
+```bash
+export T3CODE_TELEMETRY_ENABLED=false
+export DO_NOT_TRACK=1
+```
+
+Un detalle fácil de pasar por alto: las apps abiertas fuera de la terminal (Dock, Spotlight, menú Inicio o un servicio del sistema) no suelen leer `~/.zshrc` ni `~/.bashrc`. En servicios en segundo plano añádelo en `service.env` y ejecuta `t3 service restart`; en WSL defínelo en las variables de usuario de Windows; o aplica una política global como se muestra abajo.
+
+### Opción 3: Archivo de política `policy.json`
+
+Para aplicar el bloqueo a todos los usuarios locales del equipo, T3 Code documenta las [políticas administradas](https://github.com/pingdotgg/t3code/blob/main/docs/user/managed-policy.md). Rutas soportadas:
+
+- **macOS:** `/Library/Application Support/T3Code/policy.json`
+- **Windows:** `C:\Program Files\T3Code\policy.json`
+- **Linux:** `/etc/t3code/policy.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "organization": "Local",
+  "limits": {
+    "telemetry": false
+  }
+}
+```
+
+**Importante:** Usa solo **una** fuente de política por equipo. Si ya existe una política nativa (perfil de configuración en macOS o GPO / registro en Windows), añadir además un archivo `policy.json` impide que T3 Code arranque. Comprueba antes si hay políticas existentes, valida el archivo con `t3 policy check policy.json`, reinicia T3 Code (o ejecuta `t3 service restart`) y verifica con `t3 policy show`. Ten en cuenta que la política de equipo no apaga los dos interruptores de Diagnostics en el móvil.
+
+## Por qué muchos desarrolladores buscan un fork sin telemetría
+
+Si tu prioridad es recibir cada novedad de T3 Code el mismo día de su lanzamiento, desactivar los ajustes de escritorio y móvil o desplegar `policy.json` es el camino más rápido. Agradecemos de verdad al equipo de T3 haber abierto esta base bajo licencia MIT.
+
+Aun así, depender de interruptores de opt-out deja varios huecos prácticos en entornos exigentes con la privacidad:
+
+- **Desajustes entre dispositivos:** En cada portátil nuevo, teléfono, entorno WSL o reinstalación hay que volver a configurar ajustes, interruptores móviles o políticas.
+- **Múltiples rutas de envío:** La analítica del host, las trazas de conexión y los diagnósticos móviles dependen de controles separados.
+- **Sin garantía en tiempo de compilación:** Mientras el código de envío siga dentro del binario, una regresión o una configuración olvidada puede reactivarlo en silencio.
+
+Por esa razón trazamos una línea más firme en Bottega.
+
+## Cero telemetría por eliminación, no por interruptor
+
+Bottega es un fork open source de T3 Code. Nuestra regla en [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) es clara: **“desactivado por defecto” no basta.** El código que reporta actividad al fabricante se elimina del producto (servidor, escritorio, web, móvil y relay) para que ninguna variable de entorno, flag de compilación o ajuste pueda volver a activarlo.
+
+| Ruta presente en upstream                             | Qué hizo Bottega                                                | Cómo se mantiene blindado                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Analítica de producto (turnos, modelos, IDs con hash) | Eliminó `apps/server/src/telemetry/` y `telemetryId`            | `scripts/bottega-sync.ts` la rechaza automáticamente en cada sincronización |
+| Trazas de conexión y relay                            | Eliminó hooks de trazado y exportadores                         | Bloqueada por lista de rechazo y revisión en cada sync                      |
+| Reportes móviles de fallos, errores y arranque        | Eliminó `infra/relay/src/mobileTelemetry/` y envíos del cliente | Verificado en móvil y relay                                                 |
+| Reporte de caché de compilación                       | Retiró el envío de caché de upstream                            | Nunca se reintroduce en builds                                              |
+
+Además de borrar ese código, Bottega ejecuta una auditoría automatizada de red en pruebas (`apps/web/test/privacyNetwork.ts`) que intercepta peticiones HTTP y WebSocket salientes y hace fallar la compilación si el cliente intenta contactar con un destino externo no documentado.
+
+<Callout title="Límite entre el producto y la web comercial">
+  La regla de cero telemetría se aplica estrictamente al producto Bottega (servidor, escritorio,
+  web, móvil y relay) y a las rutas de retorno de la app (`/auth/desktop/`, `/purchase/done/`,
+  `/apps/install/`). Las páginas públicas de marketing en `www.getbottega.app` pueden usar analítica
+  web estándar, algo explicado con transparencia en nuestra [Política de
+  privacidad](/es/privacy-policy/).
+</Callout>
+
+## Qué tráfico sí sale de tu equipo en Bottega
+
+Hablar de “cero telemetría” nunca debe ocultar las conexiones necesarias para que la herramienta funcione. Nada reporta tu actividad a Bottega; las peticiones funcionales van solo a los destinos que exige cada función que decides usar:
+
+- **Tus proveedores de IA:** Los prompts y el código van directamente a las CLI oficiales que instalas y autenticas (Claude Code, Codex, OpenCode, Kimi Code y más), sin proxy ni recargo de tokens.
+- **Comprobación de versiones en GitHub:** La app de escritorio consulta GitHub Releases para actualizaciones, y las plantillas o apps oficiales se descargan únicamente desde repositorios autorizados cuando lo solicitas.
+- **Bottega Connect (opcional):** Solo si inicias sesión y vinculas tu móvil u otro ordenador, el tráfico pasa por el relay de Bottega mientras tus archivos siguen en tu disco local. Si trabajas solo en local sin iniciar sesión, el relay no se usa.
+- **Exportación propia de trazas (opt-in):** Solo si configuras explícitamente tu propio receptor OpenTelemetry —ya sea en Ajustes o mediante variables de entorno `T3CODE_OTLP_*_URL` / `OTEL_EXPORTER_OTLP_*` (que tienen prioridad sobre Ajustes)— tu servidor exporta trazas, métricas o logs a ese colector.
+
+Cada destino externo está listado paso a paso en [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) para que puedas auditarlo directamente contra el código abierto.
+
+## ¿Seguir con T3 Code o probar Bottega?
+
+Ambos proyectos tienen núcleo MIT y comparten el mismo motor rápido de orquestación local:
+
+- **Quédate en T3 Code oficial** (con la telemetría del equipo apagada en Ajustes o mediante `policy.json`, y desactivando aparte Diagnostics en cada móvil) si quieres las novedades de código el mismo día que salen en una interfaz centrada solo en repositorios y diffs.
+- **Prueba Bottega** si prefieres cero telemetría garantizada por eliminación de código y pruebas automáticas, además de editores visuales (Canvas, Docs, Slides, Sheets) y una base local estructurada (**Base**) compartida entre tus Agentes.
+
+Consulta la comparativa completa [Bottega vs T3 Code](/es/compare/t3-code/) o lee [Por qué cobramos por Bottega](/es/blog/why-we-charge/) para ver cómo sostenemos el proyecto sin rastreo ni márgenes sobre los modelos.

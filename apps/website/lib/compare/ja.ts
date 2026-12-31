@@ -20,7 +20,7 @@ export const compareJa = {
   },
   ui: {
     allComparisons: "すべての比較",
-    updated: "最終更新：2026-11-29",
+    updated: "最終更新：2026-12-31",
     methodology: "公開ドキュメントおよび Bottega の現行リリース機能に基づいています。",
     sectionSummary: "ひと目でわかる結論",
     sectionMatrix: "機能比較",
@@ -89,6 +89,10 @@ export const compareJa = {
           label: "テレメトリー・分析",
           bottega: "追跡コードなし（デスクトップ・Web・モバイルから削除）",
           other: "製品分析・接続トレース・モバイルクラッシュ報告あり",
+          guide: {
+            path: "/blog/disable-t3-code-telemetry/",
+            label: "T3 Code テレメトリー無効化とゼロテレメトリー版ガイドを読む",
+          },
         },
         {
           label: "上流機能の反映速度",
@@ -152,6 +156,10 @@ export const compareJa = {
           label: "Agent 間の引き継ぎ",
           bottega: "同じチャット内で別 Agent にサブタスクを委任",
           other: "単一ベンダー中心",
+          guide: {
+            path: "/blog/use-claude-code-and-codex-together/",
+            label: "Claude Code と Codex の併用ワークフローを読む",
+          },
         },
         {
           label: "チャット横のエディター",
@@ -235,6 +243,10 @@ export const compareJa = {
           label: "アプリ検証とプレビュー",
           bottega: "Canvas・iOS/Android シミュレーター・ブラウザー指摘",
           other: "専用の開発ワークスペースではない",
+          guide: {
+            path: "/blog/claude-code-visual-ui-review/",
+            label: "ビジュアル UI レビューとシミュレータ活用ガイドを読む",
+          },
         },
         {
           label: "同期とリモート操作",
@@ -303,6 +315,10 @@ export const compareJa = {
           label: "マルチ Agent CLI",
           bottega: "公式 Codex・Claude Code・Kimi・OpenCode・Cursor・ACP",
           other: "Cursor 内蔵 Agent とモデルルーター",
+          guide: {
+            path: "/blog/open-source-gui-claude-code-codex/",
+            label: "オープンソース GUI ガイドを読む",
+          },
         },
         {
           label: "文書・スライド・表計算・Base",

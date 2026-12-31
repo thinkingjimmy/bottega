@@ -20,7 +20,7 @@ export const compareEs = {
   },
   ui: {
     allComparisons: "Todas las comparativas",
-    updated: "Actualizado el 2026-11-29",
+    updated: "Actualizado el 2026-12-31",
     methodology: "Basado en documentación pública y en las funciones disponibles hoy en Bottega.",
     sectionSummary: "Resumen rápido",
     sectionMatrix: "Comparativa de funciones",
@@ -89,6 +89,10 @@ export const compareEs = {
           label: "Telemetría y analítica",
           bottega: "Cero código de seguimiento (eliminado en escritorio, web y móvil)",
           other: "Incluye analítica de producto, trazas de conexión e informes móviles",
+          guide: {
+            path: "/blog/disable-t3-code-telemetry/",
+            label: "Leer la guía sobre telemetría de T3 Code y el fork sin rastreo",
+          },
         },
         {
           label: "Velocidad de novedades upstream",
@@ -152,6 +156,10 @@ export const compareEs = {
           label: "Relevo entre Agentes",
           bottega: "Asigna subtareas a distintos Agentes en un mismo Chat",
           other: "Ecosistema de un solo proveedor",
+          guide: {
+            path: "/blog/use-claude-code-and-codex-together/",
+            label: "Leer cómo usar Claude Code y Codex juntos",
+          },
         },
         {
           label: "Editores visuales junto al Chat",
@@ -235,6 +243,10 @@ export const compareEs = {
           label: "Vista previa de apps y dispositivos",
           bottega: "Canvas, simuladores iOS/Android y navegador con notas",
           other: "No orientado a workspace de desarrollo",
+          guide: {
+            path: "/blog/claude-code-visual-ui-review/",
+            label: "Leer la guía de revisión visual de UI y simuladores",
+          },
         },
         {
           label: "Sincronización y control remoto",
@@ -303,6 +315,10 @@ export const compareEs = {
           label: "CLI multi-Agente",
           bottega: "Codex, Claude Code, Kimi, OpenCode, Cursor y ACP",
           other: "Agente y enrutador integrados en Cursor",
+          guide: {
+            path: "/blog/open-source-gui-claude-code-codex/",
+            label: "Leer la guía de la interfaz de escritorio open source",
+          },
         },
         {
           label: "Docs, Diapositivas, Hojas y Base",

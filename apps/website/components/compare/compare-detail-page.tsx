@@ -149,6 +149,16 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
                         <span>{row.label}</span>
                         <Stroke d={D.arrowUpRight} size={16} width={1.8} />
                       </a>
+                    ) : "guide" in row ? (
+                      <Link
+                        className="compare-note"
+                        href={localizedPath(locale, row.guide.path)}
+                        title={row.guide.label}
+                        aria-label={`${row.label} — ${row.guide.label}`}
+                      >
+                        <span>{row.label}</span>
+                        <Stroke d={D.arrowUpRight} size={16} width={1.8} />
+                      </Link>
                     ) : (
                       row.label
                     )}

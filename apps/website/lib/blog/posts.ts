@@ -19,6 +19,7 @@ export type BlogHeading = {
 export type BlogPostMeta = {
   slug: string;
   title: string;
+  metaTitle: string;
   description: string;
   metaDescription: string;
   date: string;
@@ -140,11 +141,13 @@ function parseBooleanFlag(value: string | undefined): boolean {
 
 export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
   const { fields, body } = parseFrontmatter(raw);
+  const title = fields.title ?? slug;
   const description = fields.description ?? "";
   const category = fields.category ?? "";
   return {
     slug,
-    title: fields.title ?? slug,
+    title,
+    metaTitle: fields.metaTitle || title,
     description,
     metaDescription: fields.metaDescription || description,
     date: fields.date ?? "",
@@ -182,6 +185,7 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
       ({
         slug,
         title,
+        metaTitle,
         description,
         metaDescription,
         date,
@@ -196,6 +200,7 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
       }) => ({
         slug,
         title,
+        metaTitle,
         description,
         metaDescription,
         date,

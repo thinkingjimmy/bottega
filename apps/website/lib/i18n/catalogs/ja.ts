@@ -10,7 +10,7 @@ import type { en } from "./en.ts";
 
 export const ja = {
   meta: {
-    siteTitle: "Bottega — AI エージェントワークスペース",
+    siteTitle: "Bottega — Claude Code・Codex ローカル AI ワークスペース",
     siteDescription:
       "Codex、Claude Code、Kimi Code、OpenCode をひとつのデスクトップに。お持ちのプランのままアプリを作り、すべてのデータをローカルに保存できます。",
     socialImageAlt:
@@ -1212,17 +1212,17 @@ export const ja = {
     onThisPage: "このページの内容",
     sidebarNavigation: "機能ドキュメント",
     "why-all-in-one": {
-      metaTitle: "All-in-one — 要件定義から設計・検証までひとつで完結する AI ワークスペース",
+      metaTitle: "Claude Code・Codex 一体型ローカルワークスペース — 設計から公開まで",
       metaDescription:
-        "Bottega でエージェントと登山アプリを設計、開発、公開。文書の編集からプロトタイプの操作、コードの確認、ダウンロードの分析、動画作成までを体験できます。",
+        "Claude Code、Codex、OpenCode、Kimi Code を 1 つのローカル環境で併用。ドキュメント、Canvas、シミュレータ、シート、Base まで要件定義から公開まで完結します。",
       label: "All-in-one",
       menuCopy: "下書きから公開までをひとつの場所で。",
       deck: "チャットの隣に、ドキュメント・ホワイトボード・デザイン・シミュレータ・シート・動画編集が揃います。",
     },
     "remote-control": {
-      metaTitle: "リモート操作 — スマホからローカル Agent を操作",
+      metaTitle: "スマホから Claude Code・Codex を遠隔操作 — ローカル Agent 連携",
       metaDescription:
-        "同じ Bottega アカウントでサインインするだけで自動接続。スマホからのタスク指示やコマンド承認、Canvas とシミュレーターの同期操作に対応し、ファイルはローカルに留まります。",
+        "iOS・Android・折りたたみスマホから PC 上の Claude Code、Codex、OpenCode、Kimi Code を遠隔操作。コマンド承認や Canvas 同期に対応し、ファイルはローカルに残ります。",
       label: "リモート操作",
       menuCopy: "Mac で作業を続けながら、スマホやタブレットで進捗を確認。",
       title: "6 月の振り返りスライドでリモート操作を試す",
