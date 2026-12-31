@@ -164,11 +164,17 @@ export function HtmlRenderFrame(props: {
           ) : null}
         </>
       ) : cached.failed ? (
-        <p className="flex size-full items-center justify-center text-muted-foreground text-xs">
-          <T>
-            Unable to load <Var>{title}</Var>
-          </T>
-        </p>
+        // bottega: A failed page offers another try instead of a dead end.
+        <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground text-xs">
+          <p>
+            <T>
+              Unable to load <Var>{title}</Var>
+            </T>
+          </p>
+          <Button size="xs" variant="outline" disabled={!cached.canRetry} onClick={cached.retry}>
+            <T>Retry</T>
+          </Button>
+        </div>
       ) : null}
       {/* bottega: Delayed skeleton prevents blank remote gaps without flashing on fast local/cached renders. */}
       <HtmlRenderLoadingSkeleton

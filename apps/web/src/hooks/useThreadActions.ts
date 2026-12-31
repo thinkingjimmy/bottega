@@ -610,7 +610,8 @@ export function useThreadActions() {
         ]) {
           releaseComposerDraftUploads(ref);
           clearComposerDraftForThread(ref);
-          removeThreadDetailsExpanded(ref);
+          // bottega: The server also deletes the side chats and their card histories.
+          if (ref !== target) clearDeletedThreadPanelState(ref);
         }
         expireThreadUndos(target, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
         refreshArchivedThreadsForEnvironment(target.environmentId);
@@ -837,7 +838,8 @@ export function useThreadActions() {
       const sideChatRef = scopeThreadRef(threadRef.environmentId, entry.id);
       releaseComposerDraftUploads(sideChatRef);
       clearComposerDraftForThread(sideChatRef);
-      removeThreadDetailsExpanded(sideChatRef);
+      // bottega: Clear the histories of side chats deleted with their parent.
+      clearDeletedThreadPanelState(sideChatRef);
     }
     clearProjectDraftThreadById(
       scopeProjectRef(threadRef.environmentId, thread.projectId),

@@ -5,6 +5,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as previewRuntime from "./browser/previewRuntime";
+// bottega: A group can open the same path in two different checkouts.
+import { checkoutFileSurfaceId } from "./bottega/panel/multiColumnStore.logic";
 import { type ClosedViewEntry, useClosedViewStore } from "./closedViewStore";
 import { __setClientSettingsForTests } from "./hooks/useSettings";
 import { readThreadPreviewState, resetPreviewStateForTests } from "./previewStateStore";
@@ -39,12 +41,20 @@ beforeEach(() => {
   useRightPanelStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
 });
 
+// bottega: Group members have independent checkouts.
+const otherCheckout = { ...threadRef, threadId: "other-checkout" as ScopedThreadRef["threadId"] };
+
 describe("reopenClosedView", () => {
-  it.each([{ relativePath: "src/app.ts", line: 18, folderTrail: undefined }])(
-    "restores the captured file or folder tab at '$relativePath'",
-    async ({ relativePath, line, folderTrail }) => {
+  // bottega: Reopen the file in the checkout where it was closed.
+  it.each([
+    { relativePath: "src/app.ts", line: 18, folderTrail: undefined, target: undefined },
+    { relativePath: "src/app.ts", line: 18, folderTrail: undefined, target: otherCheckout },
+  ])(
+    "restores the captured file or folder tab at '$relativePath' for $target",
+    async ({ relativePath, line, folderTrail, target }) => {
       const panels = useRightPanelStore.getState();
-      if (folderTrail === undefined) panels.openFile(threadRef, relativePath, line ?? undefined);
+      if (folderTrail === undefined)
+        panels.openFile(threadRef, relativePath, line ?? undefined, "kept", target);
       else {
         panels.openFile(threadRef, folderTrail);
         panels.navigateFolder(threadRef, `file:${folderTrail}`, relativePath, folderTrail);
@@ -54,7 +64,9 @@ describe("reopenClosedView", () => {
           ? { kind: "files", id: "files", folderTrail }
           : {
               kind: "file",
-              id: `file:${relativePath}`,
+              // bottega: Check both the scoped file ID and the checkout used to read it.
+              id: checkoutFileSurfaceId(relativePath, target),
+              ...(target ? { targetThreadRef: target } : {}),
               relativePath,
               revealLine: line,
               revealRequestId: expect.any(Number),
@@ -71,7 +83,14 @@ describe("reopenClosedView", () => {
       ).toEqual([]);
       const entries = useClosedViewStore.getState().entries;
       expect(entries).toEqual([
-        { id: expect.any(String), kind: "panel-tab", threadRef, surface: expected },
+        // bottega: The menu interleaves terminal sessions and panels by close time.
+        {
+          id: expect.any(String),
+          closedAt: expect.any(Number),
+          kind: "panel-tab",
+          threadRef,
+          surface: expected,
+        },
       ]);
       const openPreview = vi.fn();
       const reopened = await reopenClosedView(entries[0]!, {
@@ -79,6 +98,8 @@ describe("reopenClosedView", () => {
         workspaceAvailable: true,
       });
       expect(reopened).toBe(true);
+      // bottega: Directly opening a file also consumes its closed entry.
+      expect(useClosedViewStore.getState().entries).toEqual([]);
       const state = selectThreadRightPanelState(
         useRightPanelStore.getState().byThreadKey,
         threadRef,
@@ -137,9 +158,16 @@ describe("planNextReopen", () => {
     surfaces: [{ kind: "diff", id: "diff" }],
   };
 
+  // bottega: Two checkouts share a Diff tab ID but show different changes.
+  const otherDiff: ThreadRightPanelState = {
+    ...openDiff,
+    surfaces: [{ kind: "diff", id: "diff", targetThreadRef: otherCheckout }],
+  };
   it.each([
     ["restores the newest entry", [known, known], [], "a"],
     ["drops a tab that is already open", [{ ...known, panel: openDiff }, known], ["a"], "b"],
+    // bottega: Keep the current checkout's closed diff.
+    ["keeps a diff from another checkout", [{ ...known, panel: otherDiff }, known], [], "a"],
   ] as const)("%s", (_name, owners, dropped, restored) => {
     const plan = planNextReopen(
       entries.slice(0, owners.length),

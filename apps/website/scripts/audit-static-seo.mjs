@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, blog post/pagination/related resolvers, and the public release snapshot
- * [OUTPUT]: Checks metadata, sitemap and pagination, analytics boundaries, app handoff privacy, social cards, structured data, author and release information, footer status links and internal links.
+ * [OUTPUT]: Checks metadata, sitemap and pagination, analytics boundaries, app handoff privacy, social cards, structured data, Markdown, author and release information, footer status links and internal links.
  * [POS]: Post-build gate over exported HTML, assets, legal page navigation and 404 recovery
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -391,6 +391,14 @@ for (const [index, url] of locations.entries()) {
       assert.ok(posting.author?.name?.trim(), `${url}: blog posting author`);
       assert.deepEqual(posting.image, [expectedCoverUrl], `${url}: blog posting image parity`);
 
+      const byline = htmlToMarkdown(html, url)
+        .split("\n")
+        .find((line) => line.startsWith(`${post.author} `));
+      assert.ok(
+        byline?.includes(` ${post.readingTime}`),
+        `${url}: Markdown must separate the author, date and reading time`,
+      );
+
       if (post.updated && post.updated !== post.date) {
         const metaBlock = html.match(
           /<div\b[^>]*class="[^"]*\bblog-post-meta\b[^"]*"[^>]*>([\s\S]*?)<\/div>/,
@@ -581,6 +589,12 @@ const blogHubH1 = decode(
 );
 assert.ok(blogHubH1.length > 0, "blog hub: missing exported h1");
 const blogHubMarkdown = htmlToMarkdown(blogHubHtml, absoluteUrl("/blog/"));
+const firstPost = readBlogPosts("en")[0];
+assert.ok(
+  blogHubMarkdown.includes(`${firstPost.category} `) &&
+    blogHubMarkdown.includes(` ${firstPost.readingTime} `),
+  "blog hub Markdown must separate the category, date and reading time",
+);
 assert.ok(
   blogHubMarkdown.includes(`# ${blogHubH1}`),
   `blog hub Markdown must preserve exported H1 (# ${blogHubH1}) inside <main><header>`,

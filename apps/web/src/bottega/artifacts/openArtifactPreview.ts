@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A Design card's source thread, the panel host, and the connected desktop capabilities.
+ * [INPUT]: A Design card's source thread, a saved preview, the panel host, and the connected desktop capabilities.
  * [OUTPUT]: A browser tab owned by the panel's thread, with the normal preview transport, plus useOpenArtifact and useOpenGroupArtifact for sibling group artifacts.
  * [POS]: Shared by cards, chat links, feedback messages, Multi-column group menus, and the panel launcher.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,6 +11,8 @@ import type { TurnItemId, EnvironmentId, ThreadId } from "@t3tools/contracts/bas
 import { artifactReferenceItemId } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
+import type { ClosedView } from "~/closedViewStore";
+import { closedViewHost } from "../panel/closedViewHistory";
 import { canOpenDesignOverTunnel } from "~/browser/previewRuntime";
 import { toastManager } from "~/components/ui/toast";
 import { applyPreviewServerSnapshot } from "~/previewStateStore";
@@ -25,6 +27,18 @@ import { warmRemotePreviewTunnel } from "../space/warmRemotePreviewTunnel";
 
 export function artifactPreviewRuntime(environmentId: EnvironmentId) {
   return canOpenDesignOverTunnel(environmentId) ? "desktop" : "server";
+}
+
+export async function reopenArtifactPreview(
+  view: Extract<ClosedView, { kind: "browser" }>,
+  itemId: TurnItemId,
+) {
+  const { threadRef: owner, snapshot } = view;
+  const source = snapshot.artifactThreadId
+    ? scopeThreadRef(owner.environmentId, snapshot.artifactThreadId)
+    : owner;
+  const result = await openArtifactPreview(source, itemId, closedViewHost(view), owner);
+  return result._tag === "Success";
 }
 
 export async function openArtifactPreview(

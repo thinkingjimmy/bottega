@@ -1,4 +1,10 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+// bottega: Share resource identity between history and the multi-column menu.
+import {
+  hasValidClosedTarget,
+  rememberClosedView,
+  uniqueClosedViews,
+} from "./bottega/panel/closedViewHistory";
+import { checkoutFilesSurfaceId } from "./bottega/panel/multiColumnStore.logic";
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts/browserProfile";
 import { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
 import { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -26,36 +32,15 @@ export type ClosedView =
       snapshot: PreviewSessionSnapshot;
     };
 
-export type ClosedViewEntry = ClosedView & { id: string };
+// bottega: Merge terminal and panel history by close time, even after a shortcut defers a tab.
+export type ClosedViewEntry = ClosedView & { id: string; closedAt?: number };
 
 interface ClosedViewStoreState {
   entries: ClosedViewEntry[];
   remember: (view: ClosedView) => string;
   defer: (id: string) => void;
   remove: (id: string) => void;
-  forget: (view: ClosedView) => void;
 }
-
-const sameTarget = (entry: ClosedViewEntry, view: ClosedView): boolean => {
-  if (
-    entry.kind !== view.kind ||
-    scopedThreadKey(entry.threadRef) !== scopedThreadKey(view.threadRef)
-  ) {
-    return false;
-  }
-  switch (entry.kind) {
-    case "panel-tab":
-      return view.kind === "panel-tab" && entry.surface.id === view.surface.id;
-    case "browser":
-      return (
-        view.kind === "browser" &&
-        entry.snapshot.tabId === view.snapshot.tabId &&
-        // bottega: Distinguish inherited previews closed from different panel host threads.
-        (entry.panelHostThreadRef ? scopedThreadKey(entry.panelHostThreadRef) : null) ===
-          (view.panelHostThreadRef ? scopedThreadKey(view.panelHostThreadRef) : null)
-      );
-  }
-};
 
 const isPersistentView = (entry: ClosedViewEntry) =>
   entry.kind !== "browser" || entry.snapshot.profileId !== INCOGNITO_BROWSER_PROFILE_ID;
@@ -77,9 +62,12 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
   if (view.kind !== "panel-tab") return false;
   const surface = view.surface;
   if (!surface || typeof surface.id !== "string") return false;
+  // bottega: Keep group checkout IDs intact when upgrading existing history.
+  if (!hasValidClosedTarget(surface)) return false;
   switch (surface.kind) {
-    case "diff":
     case "files":
+      return surface.id === checkoutFilesSurfaceId(surface.targetThreadRef);
+    case "diff":
     case "pull-requests":
     case "subagents":
       return surface.id === surface.kind;
@@ -111,7 +99,8 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
         surface.id === `app:${encodeURIComponent(surface.projectId)}:${surface.appId}`
       );
     case "thread":
-      return typeof surface.threadId === "string" && surface.id === `thread:${surface.threadId}`;
+      // bottega: Thread cards can identify a member on another computer.
+      return decodeThreadSurface(surface)?.id === surface.id;
     case "linked-thread":
       return (
         (surface.title === null || typeof surface.title === "string") &&
@@ -162,10 +151,8 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
       remember: (view) => {
         const id = randomUUID();
         set((state) => ({
-          entries: [
-            { ...view, id },
-            ...state.entries.filter((entry) => !sameTarget(entry, view)),
-          ].slice(0, 20),
+          // bottega: The menu limits visible items. Every thread keeps its distinct resources.
+          entries: rememberClosedView(state.entries, { ...view, id, closedAt: Date.now() }),
         }));
         return id;
       },
@@ -178,11 +165,6 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         }),
       remove: (id) =>
         set((state) => ({ entries: state.entries.filter((entry) => entry.id !== id) })),
-      forget: (view) =>
-        set((state) => {
-          const entries = state.entries.filter((entry) => !sameTarget(entry, view));
-          return entries.length === state.entries.length ? state : { entries };
-        }),
     }),
     {
       name: "t3code:closed-views:v2",
@@ -193,13 +175,16 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
           return createMemoryStorage();
         }
       }),
-      version: 3,
+      // bottega: Deduplicate existing per-tab history by resource on upgrade.
+      version: 4,
       migrate: (persisted) => {
         const entries = (persisted as Partial<Pick<ClosedViewStoreState, "entries">> | null)
           ?.entries;
         return {
           entries: Array.isArray(entries)
-            ? entries.map(renamedSideChatTab).filter(isClosedViewEntry).filter(isPersistentView)
+            ? uniqueClosedViews(
+                entries.map(renamedSideChatTab).filter(isClosedViewEntry).filter(isPersistentView),
+              )
             : [],
         };
       },

@@ -776,7 +776,7 @@ export const zhCN = {
     readPost: "阅读全文",
     leadSectionLabel: "精选导读",
     morePostsLabel: "更多文章",
-    outlineLabel: "文章脉络",
+    outlineLabel: "本文目录",
     pinnedLabel: "置顶",
     topicNavLabel: "博客分类",
     allTopics: "全部",

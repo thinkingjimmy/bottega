@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:test/assert, blog pagination logic, and the real localized blog posts and cover assets.
- * [OUTPUT]: Verifies topic routing, pinning, pagination slicing across Page 1 (lead + grid) and Page 2+ (grid only), page-rail ellipsis tokens, query parsing, cover/heading loading, and absence of draft placeholders.
+ * [OUTPUT]: Verifies topic routing, pinning, directory pagination, page-rail ellipsis tokens, query parsing, cover/heading loading, and absence of draft placeholders.
  * [POS]: Unit test suite for the Blog data and pagination layer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -38,7 +38,7 @@ const { es: esCatalog } = await import("../i18n/catalogs/es.ts");
 
 const WEBSITE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-test("pagination keeps Page 1 as lead + grid and Page 2+ as pure grid without gaps or duplicates", () => {
+test("directory pagination preserves post order without gaps or duplicates", () => {
   assert.equal(countBlogPages(0), 1);
   assert.equal(countBlogPages(4), 1);
   assert.equal(countBlogPages(BLOG_FIRST_PAGE_SIZE), 1);
@@ -49,20 +49,17 @@ test("pagination keeps Page 1 as lead + grid and Page 2+ as pure grid without ga
   const p1 = sliceBlogPage(posts, 1);
   assert.equal(p1.page, 1);
   assert.equal(p1.totalPages, 3);
-  assert.equal(p1.lead, "post-1");
-  assert.equal(p1.grid.length, BLOG_FIRST_PAGE_SIZE - 1);
+  assert.equal(p1.items.length, BLOG_FIRST_PAGE_SIZE);
 
   const p2 = sliceBlogPage(posts, 2);
   assert.equal(p2.page, 2);
-  assert.equal(p2.lead, null);
-  assert.equal(p2.grid.length, BLOG_PAGE_SIZE);
+  assert.equal(p2.items.length, BLOG_PAGE_SIZE);
 
   const p3 = sliceBlogPage(posts, 3);
   assert.equal(p3.page, 3);
-  assert.equal(p3.lead, null);
-  assert.deepEqual(p3.grid, ["post-17"]);
+  assert.deepEqual(p3.items, ["post-17"]);
 
-  const reconstructed = [p1.lead, ...p1.grid, ...p2.grid, ...p3.grid];
+  const reconstructed = [...p1.items, ...p2.items, ...p3.items];
   assert.deepEqual(reconstructed, posts);
 
   // Out-of-bounds pages clamp cleanly.
@@ -228,11 +225,12 @@ const DRAFT_PLACEHOLDER_PATTERNS = [
   /Borrador inicial/,
 ];
 
-test("published posts keep their topics, cover assets, and featured headings across locales", () => {
+test("published posts keep their topics, social images and adaptive covers across locales", () => {
   for (const locale of ["en", "zh-CN", "ja", "fr", "es"]) {
     const posts = readBlogPosts(locale);
     const bySlug = new Map(posts.map((post) => [post.slug, post]));
     assert.equal(bySlug.get("why-switching-agents-matters")?.topic, "workflow", locale);
+    assert.ok(posts[0]?.headings.length > 0, `${locale}: first article extracts headings`);
 
     for (const slug of SUPPLIED_COVER_SLUGS) {
       const post = bySlug.get(slug);
@@ -242,13 +240,11 @@ test("published posts keep their topics, cover assets, and featured headings acr
         existsSync(join(WEBSITE_ROOT, "public", post.cover.replace(/^\//, ""))),
         `${locale}/${slug}: cover file does not exist at ${post.cover}`,
       );
+      assert.ok(
+        post.coverSprite && existsSync(join(WEBSITE_ROOT, "public", post.coverSprite)),
+        `${locale}/${slug}: missing adaptive cover artwork`,
+      );
     }
-
-    const featured = posts[0];
-    assert.ok(
-      featured && featured.headings.length > 0,
-      `${locale}: featured article extracts headings`,
-    );
   }
 });
 
@@ -270,13 +266,14 @@ test("published blog posts contain no draft placeholders across locales", () => 
   }
 });
 
-test("blog frontmatter parses metaTitle, metaDescription, and updated dates and resolves related links", () => {
+test("blog metadata keeps summaries, optional navigation labels and related links", () => {
   const withOverrides = parseBlogMarkdown(
     "fixture-override",
     `---
 title: Fixture With Overrides
 metaTitle: Concise SERP Title
 description: Full in-page deck copy for readers.
+summary: Short directory copy.
 metaDescription: Concise SERP summary.
 date: 2026-01-10
 updated: 2026-02-14
@@ -285,15 +282,23 @@ author: Jimmy
 readingTime: 3 min read
 ---
 
-## Section one
+## A long heading {/* toc: Section one */}
+Body copy.
+
+## Section two
 Body copy.`,
   );
   assert.equal(withOverrides.title, "Fixture With Overrides");
   assert.equal(withOverrides.metaTitle, "Concise SERP Title");
   assert.equal(withOverrides.description, "Full in-page deck copy for readers.");
+  assert.equal(withOverrides.summary, "Short directory copy.");
   assert.equal(withOverrides.metaDescription, "Concise SERP summary.");
   assert.equal(withOverrides.date, "2026-01-10");
   assert.equal(withOverrides.updated, "2026-02-14");
+  assert.deepEqual(withOverrides.headings, [
+    { id: "section-1", label: "Section one" },
+    { id: "section-2", label: "Section two" },
+  ]);
 
   const withFallback = parseBlogMarkdown(
     "fixture-fallback",
@@ -308,6 +313,7 @@ author: Jimmy
 Body copy.`,
   );
   assert.equal(withFallback.metaTitle, withFallback.title);
+  assert.equal(withFallback.summary, withFallback.description);
   assert.equal(withFallback.metaDescription, withFallback.description);
   assert.equal(withFallback.updated, undefined);
 

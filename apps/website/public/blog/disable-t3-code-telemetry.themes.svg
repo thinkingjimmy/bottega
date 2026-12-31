@@ -1,0 +1,105 @@
+<!--
+[INPUT]: Website provider paths and Bottega application mark.
+[OUTPUT]: disable-t3-code-telemetry, light and dark.
+[POS]: Blog cover artwork.
+[PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" width="1600" height="1800">
+  <defs>
+    <linearGradient id="black" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#47474e"/>
+      <stop offset="0.3333" stop-color="#28282e"/>
+      <stop offset="0.6667" stop-color="#202026"/>
+      <stop offset="1" stop-color="#131317"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.3333" stop-color="#fefefe"/>
+      <stop offset="0.6667" stop-color="#f8f8fa"/>
+      <stop offset="1" stop-color="#e8e9ed"/>
+    </linearGradient>
+    <filter id="lift" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="15" stdDeviation="15" flood-color="#171b26" flood-opacity="0.155"/>
+      <feDropShadow dx="0" dy="3.6" stdDeviation="4.05" flood-color="#101119" flood-opacity="0.124"/>
+    </filter>
+    <filter id="air" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#171b26" flood-opacity="0.2"/>
+      <feDropShadow dx="0" dy="2.16" stdDeviation="2.16" flood-color="#101119" flood-opacity="0.16"/>
+    </filter>
+    <filter id="near" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#171b26" flood-opacity="0.19"/>
+      <feDropShadow dx="0" dy="0.96" stdDeviation="0.81" flood-color="#101119" flood-opacity="0.152"/>
+    </filter>
+    <pattern id="dots" x="0" y="1" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="14" r="1.85" fill="#16161821"/>
+    </pattern>
+    <radialGradient id="wash" cx="50%" cy="42%" r="75%">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f4f5f7"/>
+    </radialGradient>
+    <filter id="lift-dark" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="15" stdDeviation="15" flood-color="#000" flood-opacity="0.248"/>
+      <feDropShadow dx="0" dy="3.6" stdDeviation="4.05" flood-color="#101119" flood-opacity="0.124"/>
+    </filter>
+    <filter id="air-dark" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#000" flood-opacity="0.32"/>
+      <feDropShadow dx="0" dy="2.16" stdDeviation="2.16" flood-color="#101119" flood-opacity="0.16"/>
+    </filter>
+    <filter id="near-dark" x="-50%" y="-70%" width="210%" height="270%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.304"/>
+      <feDropShadow dx="0" dy="0.96" stdDeviation="0.81" flood-color="#101119" flood-opacity="0.152"/>
+    </filter>
+    <pattern id="dots-dark" x="0" y="1" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="14" r="1.85" fill="#ffffff20"/>
+    </pattern>
+    <radialGradient id="wash-dark" cx="50%" cy="42%" r="75%">
+      <stop stop-color="#37373f"/>
+      <stop offset="1" stop-color="#1e1e23"/>
+    </radialGradient>
+    <g id="scene">
+      <g transform="translate(350 218) rotate(-7) scale(1)" style="filter:var(--lift)">
+        <rect x="-194" y="-121" width="388" height="254" rx="34" fill="#bebfc6" stroke="#bdbec5" stroke-width="1.5"/>
+        <rect x="-194" y="-127" width="388" height="254" rx="34" fill="url(#white)" stroke="#cfd0d7" stroke-width="1.8"/>
+        <rect x="-191.8" y="-124.8" width="383.6" height="249.6" rx="32" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+        <g transform="translate(-130 -58) rotate(0) scale(1)" style="filter:var(--near)">
+          <rect x="-37" y="-31" width="74" height="74" rx="19" fill="#0c0c10" stroke="#101015" stroke-width="1.5"/>
+          <rect x="-37" y="-37" width="74" height="74" rx="19" fill="url(#black)" stroke="#121317" stroke-width="1.8"/>
+          <rect x="-34.8" y="-34.8" width="69.6" height="69.6" rx="17" fill="none" stroke="#ffffff33" stroke-width="2.4"/>
+          <g transform="translate(-40 -43) rotate(0) scale(0.645)">
+            <path d="M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z" fill="#fff" stroke-linejoin="round" stroke-linecap="round"/>
+          </g>
+        </g>
+        <rect x="-69" y="-78" width="157" height="15" rx="7" fill="#393a40"/>
+        <rect x="-69" y="-49" width="110" height="10" rx="5" fill="#b9bbc4"/>
+        <rect x="-156" y="1" width="297" height="88" rx="44" fill="#ebedf0" stroke="#fff" stroke-width="2"/>
+        <rect x="-155" y="1" width="295" height="86" rx="43" fill="#a9acb5"/>
+        <rect x="-154" y="6" width="293" height="81" rx="40" fill="#c5c7cf"/>
+        <g transform="translate(-114 46) rotate(0) scale(1)" style="filter:var(--near)">
+          <circle cx="0" cy="1" r="34" fill="#d2d3d8" stroke="#b7bbc3" stroke-width="1"/>
+          <circle cx="0" cy="-2" r="34" fill="url(#white)" stroke="#fff" stroke-width="2.5"/>
+        </g>
+      </g>
+      <g transform="translate(544 235) rotate(9) scale(0.98)" style="filter:var(--air)">
+        <g transform="translate(0 6) rotate(0) scale(1)">
+          <path d="M-107-78C-73-81-28-98 0-115C28-98 73-81 107-78V-12C107 62 67 107 0 138C-67 107-107 62-107-12Z" fill="#101115" stroke="#121216" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>
+        <path d="M-107-78C-73-81-28-98 0-115C28-98 73-81 107-78V-12C107 62 67 107 0 138C-67 107-107 62-107-12Z" fill="url(#black)" stroke="#46474d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <g transform="translate(0 0) rotate(0) scale(0.905)">
+          <path d="M-107-78C-73-81-28-98 0-115C28-98 73-81 107-78V-12C107 62 67 107 0 138C-67 107-107 62-107-12Z" fill="none" stroke="#8a8b95" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(-76 -76) scale(1.1875)">
+          <path fill="#c6c6cc" d="M62.27721 38.832L66.2908 22.20198Q68.30094 19.02345 71.74379 20.34503L73.12092 20.87367L72.01482 29.92943L76.56377 22.19525L82.07231 24.30979Q86.20371 25.89568 83.66493 30.45134L76.04858 44.11832ZM60.95563 42.27483L74.727 47.56117L64.99611 66.73671L55.35616 63.03627Z"/>
+          <path fill="#fafafa" fill-rule="evenodd" d="M37.44797 38.52493L52.93665 35.57471L52.93665 59.91408C55.88688 55.48873 61.04977 53.27607 66.95023 53.27607C80.22624 53.27607 90.55203 63.60187 90.55203 79.45933C90.55203 95.83308 79.6362 106.38014 64 106.38014S37.44797 96.05434 37.44797 79.8281ZM64 66.55208C57.06697 66.55208 52.93665 71.71498 52.93665 79.8281S57.06697 93.10411 64 93.10411S75.06335 87.94122 75.06335 79.8281S70.93303 66.55208 64 66.55208Z"/>
+        </g>
+      </g>
+    </g>
+  </defs>
+  <rect x="0" y="0" width="800" height="450" rx="0" fill="url(#wash)"/>
+  <rect x="0" y="0" width="800" height="450" rx="0" fill="url(#dots)"/>
+  <use href="#scene" color="#222228" style="--lift:url(#lift);--air:url(#air);--near:url(#near)"/>
+  <g transform="translate(0 450)">
+    <rect x="0" y="0" width="800" height="450" rx="0" fill="url(#wash-dark)"/>
+    <rect x="0" y="0" width="800" height="450" rx="0" fill="url(#dots-dark)"/>
+    <use href="#scene" color="#f6f6f8" style="--lift:url(#lift-dark);--air:url(#air-dark);--near:url(#near-dark)"/>
+  </g>
+</svg>
