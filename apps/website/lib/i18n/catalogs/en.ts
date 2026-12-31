@@ -639,6 +639,7 @@ export const en = {
           {
             badge: "MIT",
             title: "MIT-licensed core",
+            shortTitle: "MIT core",
             body: "Read and edit the source code.\nBuild your own version.",
             commands: [
               {
@@ -661,6 +662,7 @@ export const en = {
           {
             badge: "~/.bottega",
             title: "Local storage",
+            shortTitle: "Local data",
             body: "Bottega saves your chats and\nproject data on your computer.",
             commands: [
               {
@@ -683,6 +685,7 @@ export const en = {
           {
             badge: "0 bytes",
             title: "Zero telemetry",
+            shortTitle: "No tracking",
             body: "No tracking or crash reports.\nYou decide when to share logs.",
             commands: [
               {

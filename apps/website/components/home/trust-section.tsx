@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses localized SiteCatalog trust copy, REPO URL, Reveal, and shared icons.
- * [OUTPUT]: Exports TrustSection with the shared section heading and GitHub action, privacy switch, and verification console.
+ * [OUTPUT]: Exports TrustSection with the privacy switch, responsive verification tabs and copyable commands.
  * [POS]: Third homepage section after AgentsSection, transitioning cleanly into FaqSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -192,17 +192,24 @@ export function TrustSection({ copy }: { copy: SiteCatalog["home"]["trust"] }) {
                     role="tab"
                     id={`${baseId}-tab-${index}`}
                     aria-selected={isActive}
+                    aria-labelledby={`${baseId}-title-${index}`}
+                    aria-describedby={`${baseId}-body-${index}`}
                     aria-controls={`${baseId}-panel`}
                     tabIndex={isActive ? 0 : -1}
                     className="trust-deck-btn"
                     data-active={isActive || undefined}
                     onClick={() => selectTab(index)}
                   >
-                    <span className="trust-deck-heading">
+                    <span className="trust-deck-heading" id={`${baseId}-title-${index}`}>
                       <i className="trust-deck-dot" aria-hidden="true" />
-                      <span>{tab.title}</span>
+                      <span className="trust-deck-title">{tab.title}</span>
+                      <span className="trust-deck-short" data-markdown-ignore="true">
+                        {tab.shortTitle}
+                      </span>
                     </span>
-                    <span className="trust-deck-body">{tab.body}</span>
+                    <span className="trust-deck-body" id={`${baseId}-body-${index}`}>
+                      {tab.body}
+                    </span>
                   </button>
                 );
               })}
@@ -215,48 +222,50 @@ export function TrustSection({ copy }: { copy: SiteCatalog["home"]["trust"] }) {
               aria-labelledby={`${baseId}-tab-${activeTab}`}
             >
               <div className="trust-code-area">
-                <div className="trust-lines">
-                  {current.commands.map((item, idx) => {
-                    const isLast = idx === current.commands.length - 1;
-                    return (
-                      <div className="trust-cmd-group" key={item.cmd}>
-                        <div className="trust-cmd-line">
-                          <span className="trust-cmd-prompt" aria-hidden="true">
-                            $
-                          </span>
-                          <code>{item.cmd}</code>
-                        </div>
-                        {isLast ? (
-                          <div className="trust-cmd-out-row">
+                {tabs.map((tab, index) => (
+                  <div className="trust-lines" key={tab.badge} aria-hidden={index !== activeTab}>
+                    {tab.commands.map((item, idx) => {
+                      const isLast = idx === tab.commands.length - 1;
+                      return (
+                        <div className="trust-cmd-group" key={item.cmd}>
+                          <div className="trust-cmd-line">
+                            <span className="trust-cmd-prompt" aria-hidden="true">
+                              $
+                            </span>
+                            <code>{item.cmd}</code>
+                          </div>
+                          {isLast ? (
+                            <div className="trust-cmd-out-row">
+                              <div className="trust-cmd-out" data-tone={item.tone}>
+                                {item.out}
+                              </div>
+                              <button
+                                type="button"
+                                className="trust-copy-btn"
+                                data-copied={copied || undefined}
+                                aria-live="polite"
+                                onClick={handleCopy}
+                              >
+                                <span aria-hidden={copied}>
+                                  <Stroke d={D.copy} size={13} width={1.8} />
+                                  {copy.showcase.copyCommands}
+                                </span>
+                                <span aria-hidden={!copied}>
+                                  <Stroke d={D.check} size={13} width={2.2} />
+                                  {copy.showcase.copied}
+                                </span>
+                              </button>
+                            </div>
+                          ) : (
                             <div className="trust-cmd-out" data-tone={item.tone}>
                               {item.out}
                             </div>
-                            <button
-                              type="button"
-                              className="trust-copy-btn"
-                              data-copied={copied || undefined}
-                              aria-live="polite"
-                              onClick={handleCopy}
-                            >
-                              <Stroke
-                                d={copied ? D.check : D.copy}
-                                size={13}
-                                width={copied ? 2.2 : 1.8}
-                              />
-                              <span>
-                                {copied ? copy.showcase.copied : copy.showcase.copyCommands}
-                              </span>
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="trust-cmd-out" data-tone={item.tone}>
-                            {item.out}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
 
                 {copyState === "manual" && (
                   <label className="trust-manual">

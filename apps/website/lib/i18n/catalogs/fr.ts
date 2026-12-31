@@ -643,6 +643,7 @@ export const fr = {
           {
             badge: "MIT",
             title: "Cœur sous licence MIT",
+            shortTitle: "Code MIT",
             body: "Modifiez le code source.\nCréez votre propre version.",
             commands: [
               {
@@ -665,6 +666,7 @@ export const fr = {
           {
             badge: "~/.bottega",
             title: "Stockage local",
+            shortTitle: "En local",
             body: "Vos discussions et vos projets\nrestent sur votre ordinateur.",
             commands: [
               {
@@ -687,6 +689,7 @@ export const fr = {
           {
             badge: "0 bytes",
             title: "Zéro télémétrie",
+            shortTitle: "Sans suivi",
             body: "Aucun suivi ni rapport de panne.\nVos journaux restent chez vous.",
             commands: [
               {

@@ -618,6 +618,7 @@ export const ja = {
           {
             badge: "MIT",
             title: "MIT ライセンスのコア",
+            shortTitle: "MIT コア",
             body: "ソースコードを自由に編集し、\n独自のビルドを作れます。",
             commands: [
               {
@@ -640,6 +641,7 @@ export const ja = {
           {
             badge: "~/.bottega",
             title: "ローカル保存",
+            shortTitle: "端末保存",
             body: "チャットやプロジェクトの\nデータはパソコンに保存します。",
             commands: [
               {
@@ -662,6 +664,7 @@ export const ja = {
           {
             badge: "0 bytes",
             title: "テレメトリーなし",
+            shortTitle: "追跡なし",
             body: "利用状況や障害は報告しません。\nログの共有は任意です。",
             commands: [
               {

@@ -643,6 +643,7 @@ export const es = {
           {
             badge: "MIT",
             title: "Núcleo con licencia MIT",
+            shortTitle: "Código MIT",
             body: "Lee y modifica el código.\nCrea tu propia versión.",
             commands: [
               {
@@ -665,6 +666,7 @@ export const es = {
           {
             badge: "~/.bottega",
             title: "Almacenamiento local",
+            shortTitle: "En local",
             body: "Bottega guarda tus chats y datos\nde proyecto en tu equipo.",
             commands: [
               {
@@ -687,6 +689,7 @@ export const es = {
           {
             badge: "0 bytes",
             title: "Sin telemetría",
+            shortTitle: "Sin rastreo",
             body: "Sin rastreo ni informes de fallos.\nTú decides si compartes registros.",
             commands: [
               {

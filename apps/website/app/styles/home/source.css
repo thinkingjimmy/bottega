@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses shared color, spacing, typography and motion tokens from ../tokens.css.
- * [OUTPUT]: Styles the open-source section layout, privacy switch and verification console. Shared heading and action styles live in sections.css.
+ * [OUTPUT]: Styles the open-source section, privacy switch, responsive tab row and verification console.
  * [POS]: Presentation for components/home/trust-section.tsx imported by home.css and features.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -170,7 +170,7 @@
     0 32px 64px -22px rgba(0, 0, 0, 0.78);
 }
 
-/* Top 3 Flush-Machined Clickable Deck Keys (No Top Green Bar) */
+/* Verification tabs */
 .trust-deck {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -222,6 +222,10 @@
   transition: color 160ms ease;
 }
 
+.trust-deck-short {
+  display: none;
+}
+
 .trust-deck-btn[data-active] .trust-deck-heading,
 .trust-deck-btn:hover .trust-deck-heading {
   color: #ffffff;
@@ -268,21 +272,29 @@
 
 .trust-code-area {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   min-height: 216px;
   padding: 26px 28px 18px;
 }
 
+/* Let the tallest command set size the panel at each width. */
 .trust-lines {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 15px;
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.66;
   font-variant-ligatures: none;
+}
+
+.trust-lines[aria-hidden="true"],
+.trust-copy-btn span[aria-hidden="true"] {
+  visibility: hidden;
 }
 
 .trust-cmd-group {
@@ -340,10 +352,9 @@
 
 /* Inline Copy Button Seated Flush at the End of the Last Command Line */
 .trust-copy-btn {
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
-  align-items: center;
-  gap: 6px;
+  place-items: center;
   margin-left: auto;
   height: 28px;
   padding: 0 11px;
@@ -360,6 +371,13 @@
     background-color 150ms ease,
     border-color 150ms ease,
     color 150ms ease;
+}
+
+.trust-copy-btn span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .trust-copy-btn:hover {
@@ -417,19 +435,16 @@
     gap: 16px;
   }
 
-  .trust-deck {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .trust-deck-btn {
-    border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    padding: 16px 18px 15px;
-    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    padding: 10px 8px;
+    text-align: center;
   }
 
-  .trust-deck-btn:last-child {
-    border-bottom: 0;
+  .trust-deck-body {
+    display: none;
   }
 }
 
@@ -457,6 +472,26 @@
 
   .trust-console-foot {
     padding: 2px 18px 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .trust-deck-btn {
+    min-height: 48px;
+    padding-inline: 4px;
+  }
+
+  .trust-deck-heading {
+    gap: 5px;
+    font-size: clamp(13px, 4vw, 14.5px);
+  }
+
+  .trust-deck-title {
+    display: none;
+  }
+
+  .trust-deck-short {
+    display: block;
   }
 }
 

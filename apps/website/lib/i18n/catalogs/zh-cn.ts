@@ -594,6 +594,7 @@ export const zhCN = {
           {
             badge: "MIT",
             title: "MIT 开源核心",
+            shortTitle: "MIT 开源",
             body: "查看和修改源码，\n构建自己的版本。",
             commands: [
               {
@@ -616,6 +617,7 @@ export const zhCN = {
           {
             badge: "~/.bottega",
             title: "本地存储",
+            shortTitle: "本地存储",
             body: "聊天记录和项目数据\n都保存在你的电脑上。",
             commands: [
               {
@@ -638,6 +640,7 @@ export const zhCN = {
           {
             badge: "0 bytes",
             title: "零遥测",
+            shortTitle: "零遥测",
             body: "不追踪使用情况，不上报崩溃。\n是否分享日志，由你决定。",
             commands: [
               {
