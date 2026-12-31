@@ -576,6 +576,7 @@
   ],
   "0959611c48dfe55f": "Zmień adres URL",
   "096cc0de15e75327": "Zainstaluj",
+  "09756246b4f00416": ["Zatrzymaj localhost:", ["port"]],
   "098016eeb5240d42": "Szablon klucza scalania",
   "0993338da3314802": [
     {
@@ -15457,6 +15458,7 @@
     ["cli"],
     "."
   ],
+  "db2ab9179ba7afa9": "Nie udało się zatrzymać serwera",
   "db2eeccf47a34fa3": "Zatrzymać agenta?",
   "db30c2a1ad04dfa0": "Wiadomości gości czekają",
   "db330a304b3c7a17": "Nie połączono",

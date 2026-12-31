@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Synthetic workspace metadata, VCS status snapshots, terminal actions, and sheet dismiss callbacks.
- * [OUTPUT]: Unit tests for ThreadDetailsSheet path compaction, diff selection, terminal filtering, and dismiss coordination.
+ * [INPUT]: Synthetic workspace metadata, VCS status snapshots, terminal/server actions, and sheet dismiss callbacks.
+ * [OUTPUT]: Unit tests for ThreadDetailsSheet path compaction, diff selection, terminal/server projection, and dismiss coordination.
  * [POS]: Covers pure projection and lifecycle helpers in threadDetailsSheet.logic.ts without mounting native views.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,9 +8,11 @@
 import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import type { AppBarMenuItem } from "../../../../components/ui/AppBar.types";
 import type { ThreadMenuAction } from "../../../threads/ThreadGitControls";
 import {
   createSheetDismissCoordinator,
+  extractSheetServerActions,
   filterSheetTerminalActions,
   formatCompactWorkspacePath,
   resolveThreadDetailsChanges,
@@ -192,6 +194,62 @@ describe("threadDetailsSheet.logic", () => {
       devScript,
       newTerminal,
     ]);
+  });
+
+  it("extracts destructive stop-server actions from useThreadServersMenu groups", () => {
+    expect(extractSheetServerActions(null)).toEqual([]);
+    expect(extractSheetServerActions(undefined)).toEqual([]);
+
+    const onStopVite = vi.fn();
+    const onStopApi = vi.fn();
+    const serversMenu: AppBarMenuItem = {
+      id: "thread-servers",
+      inline: true,
+      items: [
+        {
+          id: "stop-server-123:5173",
+          title: "Stop localhost:5173",
+          subtitle: "node",
+          icon: "stop.fill",
+          destructive: true,
+          disabled: false,
+          onPress: onStopVite,
+        },
+        {
+          id: "stop-server-456:8080",
+          title: "Stop localhost:8080",
+          icon: "stop.fill",
+          destructive: true,
+          disabled: true,
+          onPress: onStopApi,
+        },
+      ],
+    };
+
+    const rows = extractSheetServerActions(serversMenu);
+    expect(rows).toEqual([
+      {
+        id: "stop-server-123:5173",
+        title: "Stop localhost:5173",
+        subtitle: "node",
+        icon: "stop.fill",
+        destructive: true,
+        disabled: false,
+        onPress: onStopVite,
+      },
+      {
+        id: "stop-server-456:8080",
+        title: "Stop localhost:8080",
+        icon: "stop.fill",
+        destructive: true,
+        disabled: true,
+        onPress: onStopApi,
+      },
+    ]);
+
+    rows[0]?.onPress();
+    expect(onStopVite).toHaveBeenCalledTimes(1);
+    expect(onStopApi).not.toHaveBeenCalled();
   });
 
   it("hides disabled Git quick actions only in live threads while preserving draft visibility", () => {

@@ -564,6 +564,7 @@
   ],
   "0959611c48dfe55f": "Trocar URL",
   "096cc0de15e75327": "Instalar",
+  "09756246b4f00416": ["Parar localhost:", ["port"]],
   "098016eeb5240d42": "Template da chave de agrupamento",
   "0993338da3314802": [
     {
@@ -14483,6 +14484,7 @@
   "db241d2806290873": "Para máquinas na sua rede local ou tailnet. A máquina mantém as próprias credenciais dos provedores.",
   "db24f962542267dd": "As conversas em cache serão exibidas até o fim da atualização.",
   "db250ece72d9837f": ["O login escolhido saiu, então é usado o login ativo do ", ["cli"], "."],
+  "db2ab9179ba7afa9": "Não foi possível parar o servidor",
   "db2eeccf47a34fa3": "Parar o agente?",
   "db30c2a1ad04dfa0": "Há mensagens do convidado aguardando",
   "db330a304b3c7a17": "Não conectado",
