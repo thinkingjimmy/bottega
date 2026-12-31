@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Scoped threads, saved panel surfaces, and App navigation routes.
- * [OUTPUT]: Right-panel state, actions, and persisted surface selection.
+ * [OUTPUT]: Right-panel state, actions, persisted surface selection and closed-card lifecycle events.
  * [POS]: Owns the Web client's per-thread panels and their navigation targets.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
+// bottega: Keep closed cards in sync regardless of which control opens a surface.
+import { forgetDeletedThreads, forgetReopenedCards } from "./bottega/panel/closedCardLifecycle";
 import { resolveStorage } from "./lib/storage";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
 import {
@@ -2042,7 +2044,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 : { ...visibility, popoverOpen: !visibility.popoverOpen },
           ),
         })),
-      removeThread: (ref) =>
+      // bottega: A deleted thread can have closed cards even if it has no open panel.
+      removeThread: (ref) => {
+        forgetDeletedThreads([ref]);
         set((state) => {
           const threadKey = scopedThreadKey(ref);
           if (
@@ -2070,7 +2074,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             closeRevisionByThreadKey,
             terminalObservationsByThreadKey,
           };
-        }),
+        });
+      },
     }),
     {
       name: RIGHT_PANEL_STORAGE_KEY,
@@ -2118,6 +2123,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
 );
 
 useRightPanelStore.subscribe((next, previous) => {
+  // bottega: A card reopened directly should also leave the shortcut history.
+  forgetReopenedCards(next.byThreadKey, previous.byThreadKey);
   if (next.closeRevisionByThreadKey === previous.closeRevisionByThreadKey) return;
   for (const [threadKey, revision] of Object.entries(next.closeRevisionByThreadKey)) {
     if (revision === previous.closeRevisionByThreadKey[threadKey]) continue;

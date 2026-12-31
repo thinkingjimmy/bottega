@@ -2,6 +2,7 @@
 title: Por qué sirve cambiar de Agente a mitad de un hilo
 metaTitle: Cambia entre Claude Code y Codex a mitad de un hilo
 description: Un comentario de usuarios se repite sobre Bottega: a mitad de una conversación puedes cambiar de OpenCode a Claude Code y el nuevo Agente continúa justo donde se quedó el anterior. Aquí están las dos razones prácticas por las que sirve.
+summary: De OpenCode a Claude Code sin repetir el contexto de la conversación.
 metaDescription: Cambia entre Claude Code, Codex y OpenCode a mitad de una conversación sin perder contexto. Aprovecha cada modelo y sigue avanzando cuando llegas a un límite.
 date: 2026-12-22
 category: Flujo de trabajo
@@ -9,7 +10,7 @@ author: Jimmy
 readingTime: 4 min de lectura
 ---
 
-## Elegir al empezar y cambiar a mitad no son lo mismo
+## Elegir al empezar y cambiar a mitad no son lo mismo {/* toc: Cambiar a mitad del hilo */}
 
 Al revisar los comentarios de usuarios últimamente, la misma idea aparece una y otra vez: «Puedo cambiar de OpenCode a Claude Code a mitad de una conversación y sigue trabajando justo donde lo dejé.»
 
@@ -26,7 +27,7 @@ En Bottega cambias de Agente y de modelo desde el mismo cuadro de entrada del hi
 
 Sumando los comentarios de usuarios y mi propio uso diario, esta capacidad sirve por dos motivos directos: cada modelo rinde mejor en una fase distinta de la misma tarea y, cuando una suscripción llega a su límite, otra puede tomar el relevo al momento.
 
-## Razón 1: cada modelo rinde mejor en una fase distinta de la misma tarea
+## Razón 1: cada modelo rinde mejor en una fase distinta de la misma tarea {/* toc: Repartir el trabajo */}
 
 En [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/) conté por qué un único modelo rara vez cubre igual de bien todo el desarrollo. Detalle visual, refactorización multiarchivo, depuración en terminal y revisión de código aprovechan fortalezas distintas.
 
@@ -38,7 +39,7 @@ El cambio no es un camino de ida sin vuelta. Pasar de OpenCode a Claude Code no 
 
 En un hilo largo, lo más costoso es el contexto acumulado durante los diez primeros turnos: caminos descartados, archivos modificados y restricciones. Cambiar a mitad del hilo permite usar el modelo adecuado en cada etapa sin volver a explicar todo desde cero.
 
-## Razón 2: cuando una suscripción agota su límite, otra toma el relevo
+## Razón 2: cuando una suscripción agota su límite, otra toma el relevo {/* toc: Límites de uso */}
 
 La mayoría de las suscripciones principales de programación con IA aplican ventanas móviles de 5 horas o cuotas semanales. El tope rara vez llega justo al cerrar una tarea; casi siempre aparece en mitad de una refactorización, con dos pruebas fallando o cerca de una entrega.
 
@@ -48,7 +49,7 @@ En Bottega el paso es mucho más simple. Los anillos de cuota en la barra latera
 
 También reduce el desperdicio habitual entre planes: en vez de agotar una suscripción principal cada semana mientras otra de respaldo se reinicia a medio usar, ambas se reparten el trabajo con naturalidad.
 
-## Qué hace Bottega por debajo al cambiar de Agente
+## Qué hace Bottega por debajo al cambiar de Agente {/* toc: El relevo entre Agentes */}
 
 Desde fuera, cambiar consiste solo en elegir otro modelo y enviar el siguiente mensaje. Funciona sin cortar el hilo porque Bottega separa la conversación de la sesión nativa de cada Agente:
 
@@ -59,7 +60,7 @@ Desde fuera, cambiar consiste solo en elegir otro modelo y enviar el siguiente m
 
 El traspaso entre Agentes no teletransporta el razonamiento interno oculto del modelo anterior. El primer turno tras el cambio incluye un breve paso de relevo y los hilos muy largos se recortan para ajustarse al presupuesto del modelo entrante. Aun con esos límites, ahorra mucho tiempo y retrabajo frente a copiar contexto a mano en un chat vacío.
 
-## Seguir leyendo
+## Enlaces y comentarios
 
 Si quieres ver en detalle cómo se comparan los distintos modelos por tarea y cómo combinar suscripciones, lee [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/). Para ver cómo encaja el cambio de Agente junto a especificaciones, Canvas, vistas previas en vivo y control remoto en un mismo espacio, revisa [All-in-one](/es/features/why-all-in-one/) y [Por qué construimos Bottega como un espacio todo en uno](/es/blog/why-all-in-one/).
 

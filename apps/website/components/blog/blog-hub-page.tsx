@@ -1,11 +1,11 @@
 /**
  * [INPUT]: Uses Locale, optional BlogTopic and page number, SiteCatalog, readBlogPosts, topic and pagination helpers, BlogHubContent, PageStructuredData, DownloadSection, and shared site chrome.
- * [OUTPUT]: Exports BlogHubPageView rendering the localized /blog/, /blog/page/[page]/, and /blog/topic/[topic]/ editorial magazine hubs with category filtering, pinning, 7:5 lead, and adaptive grid.
+ * [OUTPUT]: Exports BlogHubPageView rendering the localized /blog/, /blog/page/[page]/, and /blog/topic/[topic]/ directories with topic counts and pagination.
  * [POS]: Locale-neutral Blog hub composition for all posts and topic-filtered views.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import "@/app/styles/blog/blog.css";
+import "@/app/styles/blog/blog-directory.css";
 import {
   blogPageLogicalPath,
   blogTopicLogicalPath,
@@ -27,7 +27,7 @@ import { featuresFor } from "../features/catalog";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
-import { BlogHubContent, type BlogHubItem, type BlogTopicTab } from "./blog-hub-content";
+import { BlogHubContent, type BlogTopicTab } from "./blog-hub-content";
 
 export function BlogHubPageView({
   locale,
@@ -67,29 +67,8 @@ export function BlogHubPageView({
     })),
   ];
 
-  const items: BlogHubItem[] = posts.map((post, index) => ({
-    slug: post.slug,
-    href: localizedPath(locale, `/blog/${post.slug}/`),
-    title: post.title,
-    description: post.description,
-    date: post.date,
-    category: post.category,
-    author: post.author,
-    pinned: post.pinned,
-    readingTime: post.readingTime,
-    cover: post.cover,
-    ...(index === 0
-      ? {
-          outline: post.headings
-            .slice(0, 4)
-            .map((heading) => heading.label)
-            .join(" · "),
-        }
-      : {}),
-  }));
-
   return (
-    <div className="content">
+    <div className="content blog-page">
       <PageStructuredData
         locale={locale}
         logicalPath={logicalPath}
@@ -106,7 +85,7 @@ export function BlogHubPageView({
       <main className="blog-hub">
         <BlogHubContent
           locale={locale}
-          items={items}
+          posts={posts}
           copy={copy}
           page={page}
           topic={topic}

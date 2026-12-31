@@ -2,6 +2,7 @@
 title: Why I Subscribe to Multiple AI Plans
 metaTitle: Using Claude Code & Codex Together Across Plans
 description: Model leaderboards flip every few weeks, and models with nearly identical headline scores excel at very different jobs. Drawing on late-2026 benchmarks and developer feedback, here is why I keep multiple AI plans—and why GPT-6.3 Astra handles my code reviews.
+summary: I use different models to investigate bugs, refine a design and review the code.
 metaDescription: Why running Claude Code, Codex, and Gemini together beats locking into one AI plan: model strengths, GPT-6.3 Astra code reviews, and quota resilience.
 date: 2026-12-19
 category: Workflow
@@ -9,7 +10,7 @@ author: Jimmy
 readingTime: 6 min read
 ---
 
-## One “best plan” is no longer enough
+## One “best plan” is no longer enough {/* toc: Is one plan enough? */}
 
 Whenever I talk about AI tools with fellow builders and engineers, the same question comes up: “All the frontier models are good now—why not pick the strongest one, buy the top tier, and stop juggling multiple AI subscriptions?”
 
@@ -20,7 +21,7 @@ A year ago, picking one provider really was simpler. Once I started working with
 
 Put those two together, and keeping two or three primary plans—splitting work by strength instead of expecting one model to do everything—turned out to be the most practical setup.
 
-## Reason 1: Model releases move week to week, and the #1 spot keeps rotating
+## Reason 1: Model releases move week to week, and the #1 spot keeps rotating {/* toc: Weekly releases */}
 
 Frontier model releases stopped being annual events a long time ago. Look at just the ~12-week stretch from late September to mid-December 2026, when the three major labs traded the top of the coding boards back and forth almost back-to-back:
 
@@ -43,7 +44,7 @@ Locking your whole workflow into one provider means betting that a single lab wi
 
 There is also a straightforward quota benefit: nearly every major subscription enforces rolling 5-hour windows or weekly usage caps. Under a tight deadline, burning through one plan’s quota happens easily. Having a second active subscription lets you switch immediately and keep shipping instead of waiting for a cooldown timer.
 
-## Reason 2: Close scores hide real specialization
+## Reason 2: Close scores hide real specialization {/* toc: Beyond the scores */}
 
 Even if every lab froze model weights today, I would still use more than one model. In real software work, each model family has stable strengths and blind spots—a higher aggregate score does not mean it should own every step of the workflow.
 
@@ -84,7 +85,7 @@ Even setting specialty aside, writing code with Model A and reviewing it with Mo
 
 The Agent that just implemented a feature carries the momentum of its own conversation—it remembers what it _meant_ to build and easily skims past subtle mistakes in its own diff. Handing that diff to a model from another family in a fresh context strips away those assumptions and surfaces broken callers and corner cases right away.
 
-## The real pain is not the billing—it is fragmentation
+## The real pain is not the billing—it is fragmentation {/* toc: Fragmented tools */}
 
 Once you decide to keep more than one AI plan, the friction shows up quickly in how you work:
 
@@ -100,7 +101,7 @@ Inside Bottega’s [All-in-one](/features/why-all-in-one/) workspace, you connec
 - **Mid-thread model handoff without losing context**: settle the UI with the model whose visual taste you trust, then hand the same thread and files to another model for implementation or when a quota runs low.
 - **Clean-context review inside the same workspace**: once the main Agent finishes coding, delegate a read-only review to GPT-6.3 Astra right from the project, apply minimal fixes, and run a follow-up check without copying diffs across windows.
 
-## Keep the choice in your own hands
+## Keep the choice in your own hands {/* toc: Keeping the choice */}
 
 Not everyone needs three AI subscriptions on day one. If you are just getting started with coding Agents, one solid plan that matches your primary work is plenty. Once you start hitting usage caps during busy weeks—or want an independent second pair of eyes before every pull request—adding a second subscription pays for itself quickly.
 
