@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, sign-out Welcome fade guard, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, sign-out Welcome fade guard, OAuth redirect URI, device sorter, and sign-in factor selection.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -398,6 +398,23 @@ export function sortOnboardingCloudEnvironments<T extends { readonly available: 
     else offline.push(item);
   }
   return [...online, ...offline];
+}
+
+export function resolveEmailSignInFactor(
+  platform: string,
+  factors: readonly { readonly strategy: string; readonly emailAddressId?: string }[] | null,
+) {
+  // A regular account can offer both methods. Keep its existing code flow.
+  const email = factors?.find(
+    (factor) => factor.strategy === "email_code" && factor.emailAddressId,
+  );
+  if (email?.emailAddressId) {
+    return { strategy: "email_code", emailAddressId: email.emailAddressId } as const;
+  }
+  if (platform === "ios" && factors?.some((factor) => factor.strategy === "password")) {
+    return { strategy: "password" } as const;
+  }
+  return null;
 }
 
 export function normalizeOtpCode(raw: string): string {
