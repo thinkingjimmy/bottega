@@ -550,6 +550,19 @@ describe("MultiColumnTopShelf group mode", () => {
     expect(shelf.querySelector("[data-multi-column-running-trigger]")).toBeNull();
     expect(document.querySelector("[data-multi-column-running-popover]")).toBeNull();
     expect(closed.getBoundingClientRect().left).toBe(closedX);
+
+    // A single update can deliver multiple completions after a reconnect.
+    await screen.rerender(view([active, next]));
+    rail.scrollLeft = rail.scrollWidth;
+    await screen.rerender(view([done(active), done(next)]));
+    for (const name of ["Build server", "Write docs"]) {
+      const rect = screen
+        .getByRole("button", { name, exact: true })
+        .element()
+        .getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(rail.getBoundingClientRect().left - 1);
+      expect(rect.right).toBeLessThanOrEqual(rail.getBoundingClientRect().right + 1);
+    }
   });
 
   it("opens running threads from the menu and keeps direct actions for other chips and closed cards", async () => {

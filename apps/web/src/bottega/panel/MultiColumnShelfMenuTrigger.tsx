@@ -1,44 +1,65 @@
 /**
- * [INPUT]: The closed card count or the column IDs of off-canvas running threads.
- * [OUTPUT]: A compact, tabular count badge and a popover trigger for the shelf.
- * [POS]: Shared by the Running and Closed menus in the multi-column header.
+ * [INPUT]: The focused thread and the counts of retained, closed and running cards.
+ * [OUTPUT]: A Restore button and counted popover triggers for the shelf.
+ * [POS]: Pinned controls in the multi-column header.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { useGT } from "gt-react";
-import { ArchiveIcon } from "lucide-react";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { T, useGT } from "gt-react";
+import { ArchiveIcon, PanelRightOpenIcon } from "lucide-react";
+import type { Ref } from "react";
 
+import { Button } from "~/components/ui/button";
 import { PopoverTrigger } from "~/components/ui/popover";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
+import { useRightPanelStore } from "~/rightPanelStore";
 
-import { setRunningShelfColumns } from "./multiColumnShelfMotion";
+export function MultiColumnRestoreCardsButton({
+  threadRef,
+  count,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly count: number;
+}) {
+  const gt = useGT();
+  return (
+    <Button
+      variant="outline"
+      size="compact"
+      data-multi-column-restore-workspace=""
+      aria-label={gt`Restore cards (${{ count }})`}
+      onClick={() => useRightPanelStore.getState().show(threadRef)}
+    >
+      <PanelRightOpenIcon className="size-3.5" />
+      <span>
+        <T>Restore</T> ({count})
+      </span>
+    </Button>
+  );
+}
 
 export function MultiColumnShelfMenuTrigger(
-  props: { readonly runningColumnIds: readonly string[] } | { readonly closedCount: number },
+  props:
+    | { readonly runningCount: number; readonly triggerRef: Ref<HTMLButtonElement> }
+    | { readonly closedCount: number },
 ) {
   const gt = useGT();
-  const running = "runningColumnIds" in props;
-  const count = running ? props.runningColumnIds.length : props.closedCount;
+  const running = "runningCount" in props;
+  const count = running ? props.runningCount : props.closedCount;
   const label = running ? gt({ context: "status of background work" })`Running` : gt`Closed`;
   return (
     <SharedTooltipTrigger
       label={label}
       side="bottom"
-      disabled={count === 0}
       render={
         <PopoverTrigger
           disabled={count === 0}
           render={
             <button
               type="button"
-              ref={
-                running
-                  ? (node) => {
-                      if (node) setRunningShelfColumns(node, props.runningColumnIds);
-                    }
-                  : undefined
-              }
+              ref={running ? props.triggerRef : undefined}
               aria-label={running ? undefined : gt`Closed cards (${{ count }})`}
               data-multi-column-running-trigger={running ? "" : undefined}
               data-multi-column-closed-trigger={running ? undefined : ""}
