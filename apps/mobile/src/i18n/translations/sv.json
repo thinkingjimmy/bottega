@@ -546,7 +546,6 @@
   "093adf7e0e3e508e": ["Öppna ursprunglig tråd ”", ["title"], "” igen"],
   "093d5b4900e8179d": "Äldst uppdaterade",
   "0941e2e6db428d44": "Be en miljöadministratör att lägga till en API-nyckel",
-  "09455633d6d8eb3a": "Accentfärg",
   "094a9abda77d1989": "Kunde inte ångra trådåtgärden",
   "0951cf56cf62050c": "Byt gren, skapa gren eller flytta till en worktree",
   "0955c11a3c1335c6": [
@@ -755,7 +754,6 @@
   "0bfeccb3889fefd7": "Kommentar",
   "0c09a0edd1762e4d": "Inte rapporterat",
   "0c109a1384b0701b": "Fortsätt med Google",
-  "0c2070457f10893f": "Rensa färg",
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0c2ec130fcde3ee4": [["host"], " skickade en inkompatibel serverkonfiguration."],
   "0c3e875fc98cddf8": ["Lägg till på ", ["line"]],
@@ -1759,6 +1757,7 @@
   "1d14864a4e15c953": "Kunde inte slutföra röstinspelningen.",
   "1d17959ce5a2fd2a": "Sparat i tabellen",
   "1d1e6fb25d47cdb5": "Läser in grenstatus…",
+  "1d2712edba0b66f1": "Standard",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Byt namn på tabell",
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
@@ -3298,7 +3297,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Anpassad hexadecimal accentfärg",
   "3411f7cf694a00c3": "Kommentarer",
   "342f4795811eaf33": "Kopiera kontext",
   "3431477a42a1792e": "Diffen är tom.",
@@ -9444,6 +9442,7 @@
   "92c2bd8b839ab9ac": "Avböj",
   "92d06a062c5b5236": "Lägg till miljö",
   "92d17671e6a4dff8": "Spela upp förhandsvisning",
+  "92dc35c84197a455": "Accentfärg",
   "92e0c20d16914811": "Etiketter",
   "92e9afbfdc86045e": "Värden för den här servern blockerar sandlådan som dess webbläsare körs i. Kör det här en gång på värden och försök sedan igen:",
   "92f2abd803e5398b": "Bifoga utdata",

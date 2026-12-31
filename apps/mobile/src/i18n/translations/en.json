@@ -543,7 +543,6 @@
   "093adf7e0e3e508e": ["Reopen original thread \"", ["title"], "\""],
   "093d5b4900e8179d": "Oldest updated",
   "0941e2e6db428d44": "Ask an environment administrator to add an API key",
-  "09455633d6d8eb3a": "Accent color",
   "094a9abda77d1989": "Could not undo thread action",
   "0951cf56cf62050c": "Switch branch, create branch, or move to a worktree",
   "0955c11a3c1335c6": [
@@ -751,7 +750,6 @@
   "0bfeccb3889fefd7": "Comment",
   "0c09a0edd1762e4d": "Not reported",
   "0c109a1384b0701b": "Continue with Google",
-  "0c2070457f10893f": "Clear color",
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
   "0c3e875fc98cddf8": ["Add to ", ["line"]],
@@ -1742,6 +1740,7 @@
   "1d14864a4e15c953": "Could not finish voice recording.",
   "1d17959ce5a2fd2a": "Saved to table",
   "1d1e6fb25d47cdb5": "Loading branch status…",
+  "1d2712edba0b66f1": "Default",
   "1d27750e85c2b8dc": "Account",
   "1d3665e2e7b7fb97": "Rename table",
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
@@ -3277,7 +3276,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Custom hex accent color",
   "3411f7cf694a00c3": "Comments",
   "342f4795811eaf33": "Copy context",
   "3431477a42a1792e": "This diff is empty.",
@@ -9398,6 +9396,7 @@
   "92c2bd8b839ab9ac": "Decline",
   "92d06a062c5b5236": "Add Environment",
   "92d17671e6a4dff8": "Play preview",
+  "92dc35c84197a455": "Accent color",
   "92e0c20d16914811": "Labels",
   "92e9afbfdc86045e": "This server's host blocks the sandbox its browser runs in. Run this once on the host, then try again:",
   "92f2abd803e5398b": "Attach output",

@@ -544,7 +544,6 @@
   "093adf7e0e3e508e": ["Reabrir el hilo original «", ["title"], "»"],
   "093d5b4900e8179d": "Actualizadas hace más tiempo",
   "0941e2e6db428d44": "Pide a un administrador del entorno que añada una clave de API",
-  "09455633d6d8eb3a": "Color de acento",
   "094a9abda77d1989": "No se pudo deshacer la acción del hilo",
   "0951cf56cf62050c": "Cambia de rama, crea una rama o pasa a un worktree",
   "0955c11a3c1335c6": [
@@ -753,7 +752,6 @@
   "0bfeccb3889fefd7": "Comentar",
   "0c09a0edd1762e4d": "No informado",
   "0c109a1384b0701b": "Continuar con Google",
-  "0c2070457f10893f": "Borrar color",
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0c2ec130fcde3ee4": [["host"], " envió una configuración del servidor incompatible."],
   "0c3e875fc98cddf8": ["Añadir a ", ["line"]],
@@ -1758,6 +1756,7 @@
   "1d14864a4e15c953": "No se pudo terminar la grabación de voz.",
   "1d17959ce5a2fd2a": "Guardado en la tabla",
   "1d1e6fb25d47cdb5": "Cargando el estado de la rama…",
+  "1d2712edba0b66f1": "Predeterminado",
   "1d27750e85c2b8dc": "Cuenta",
   "1d3665e2e7b7fb97": "Cambiar nombre de la tabla",
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
@@ -3314,7 +3313,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Color de acento hexadecimal personalizado",
   "3411f7cf694a00c3": "Comentarios",
   "342f4795811eaf33": "Copiar contexto",
   "3431477a42a1792e": "Este diff está vacío.",
@@ -9520,6 +9518,7 @@
   "92c2bd8b839ab9ac": "Rechazar",
   "92d06a062c5b5236": "Añadir entorno",
   "92d17671e6a4dff8": "Reproducir vista previa",
+  "92dc35c84197a455": "Color de acento",
   "92e0c20d16914811": "Etiquetas",
   "92e9afbfdc86045e": "El host de este servidor bloquea el sandbox en el que se ejecuta su navegador. Ejecuta esto una vez en el host y vuelve a intentarlo:",
   "92f2abd803e5398b": "Adjuntar salida",
