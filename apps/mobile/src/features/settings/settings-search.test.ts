@@ -31,9 +31,14 @@ const SECTIONS = [
   {
     title: "Developer tools",
     rows: [
+      { id: "SettingsWorktrees", label: "Worktrees" },
       { id: "SettingsEnvironmentSourceControl", label: "Source control & issues" },
       { id: "SettingsDiffs", label: "Diffs" },
     ],
+  },
+  {
+    title: "Others",
+    rows: [{ id: "SettingsLabs", label: "Labs" }],
   },
 ];
 
@@ -105,6 +110,9 @@ describe("filterSettingsSections", () => {
         ["Developer tools", ["Diffs"]],
       ],
     },
+    // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
+    { query: "fast worktree checkout", expected: [["Developer tools", ["Worktrees"]]] },
+    { query: "clone cache", expected: [["Developer tools", ["Worktrees"]]] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
   });

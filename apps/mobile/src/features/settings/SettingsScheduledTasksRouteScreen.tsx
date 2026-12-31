@@ -4,6 +4,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { weekdayShortLabel } from "@t3tools/client-runtime/weekday-label";
 // bottega: Check AI sharing before explicitly dispatching a task.
+import { mobileGenerationFailure } from "@t3tools/contracts/bottega";
 import { aiSharing } from "../apps/privacy/aiSharing";
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
@@ -962,20 +963,20 @@ function TaskForm({
       return;
     }
     // bottega: A recurring task needs a separate choice from a single chat.
-    if (
-      draft.enabled &&
-      !(await aiSharing.request({
-        environmentId,
-        projectId: draft.projectId,
-        // bottega: Only newly launched threads and explicit model changes use the saved selection.
-        ...(draft.threadId && !syncBoundThreadModel
-          ? { threadId: draft.threadId }
-          : { modelSelection: normalizedModelSelection }),
-        purpose: "schedule",
-      }))
-    )
-      return;
+    const permission = draft.enabled
+      ? await aiSharing.authorize({
+          environmentId,
+          projectId: draft.projectId,
+          // bottega: Only newly launched threads and explicit model changes use the saved selection.
+          ...(draft.threadId && !syncBoundThreadModel
+            ? { threadId: draft.threadId }
+            : { modelSelection: normalizedModelSelection }),
+          purpose: "schedule",
+        })
+      : {};
+    if (!permission) return;
     const input: ScheduledTaskUpsertInput = {
+      ...permission,
       ...(draft.task ? { id: draft.task.id, requireExisting: true } : {}),
       title: draft.title.trim(),
       prompt: draft.prompt.trim(),
@@ -1788,22 +1789,27 @@ function EnvironmentTasks({
   const act = async (task: ScheduledTask, action: "run" | "toggle" | "delete") => {
     if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
     // bottega: Stopping or deleting a task never requires a sharing grant.
-    if (
-      (action === "run" || (action === "toggle" && !task.enabled)) &&
-      !(await aiSharing.request({
-        environmentId,
-        projectId: task.projectId,
-        // bottega: Bound schedules follow the thread, even after its model changes.
-        ...(task.threadId ? { threadId: task.threadId } : { modelSelection: task.modelSelection }),
-        purpose: "schedule",
-      }))
-    )
-      return;
+    const permission =
+      action === "run" || (action === "toggle" && !task.enabled)
+        ? await aiSharing.authorize({
+            environmentId,
+            projectId: task.projectId,
+            // bottega: Bound schedules follow the thread, even after its model changes.
+            ...(task.threadId
+              ? { threadId: task.threadId }
+              : { modelSelection: task.modelSelection }),
+            purpose: "schedule",
+          })
+        : {};
+    if (!permission) return;
     const result =
       action === "run"
-        ? await runNow({ environmentId, input: { id: task.id } })
+        ? await runNow({ environmentId, input: { ...permission, id: task.id } })
         : action === "toggle"
-          ? await setEnabled({ environmentId, input: { id: task.id, enabled: !task.enabled } })
+          ? await setEnabled({
+              environmentId,
+              input: { ...permission, id: task.id, enabled: !task.enabled },
+            })
           : await remove({ environmentId, input: { id: task.id } });
     failure(
       action === "run"
@@ -1815,6 +1821,11 @@ function EnvironmentTasks({
     );
   };
 
+  // bottega: Translate a host refusal in the phone's language.
+  const runError = (error: string) =>
+    error === mobileGenerationFailure.schedule
+      ? gt`Review the AI service before enabling this task again.`
+      : error;
   return (
     <SettingsSection
       title={environment.label}
@@ -1877,7 +1888,7 @@ function EnvironmentTasks({
                 {task.lastRunError ? (
                   <Text className="text-sm text-danger-foreground" numberOfLines={2}>
                     <T>
-                      Last run failed: <Var>{task.lastRunError}</Var>
+                      Last run failed: <Var>{runError(task.lastRunError)}</Var>
                     </T>
                   </Text>
                 ) : null}

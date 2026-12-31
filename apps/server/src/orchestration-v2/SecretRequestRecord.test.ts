@@ -14,6 +14,10 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: Reuse the running turn fixture to check recipients during queue transitions.
+import * as EventSink from "./EventSink.ts";
+import * as Quiescence from "@t3tools/shared/Quiescence";
+import { aiRecipient } from "@t3tools/contracts/bottega";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -59,16 +63,20 @@ const adapter = {
     } as unknown as ProviderAdapter.ProviderAdapterSessionRuntime),
 } as ProviderAdapter.ProviderAdapter["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
-const layerTest = Layer.mergeAll(
-  layerDatabase,
-  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provide(layerDatabase)),
-  EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
-  ProviderReplayHarness.layerWithRegistry(
-    { name: "secret-request-record" },
-    ProviderAdapterRegistry.layerFromAdapters([adapter]),
-    { databaseLayer: layerDatabase, runEffectWorker: false },
-  ),
-);
+// bottega: A host can replace the adapter without closing an active session.
+const testLayer = (adapters: Array<typeof adapter>) =>
+  Layer.mergeAll(
+    layerDatabase,
+    ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provide(layerDatabase)),
+    EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
+    ProviderReplayHarness.layerWithRegistry(
+      { name: "secret-request-record" },
+      ProviderAdapterRegistry.layerFromAdapters(adapters),
+      { databaseLayer: layerDatabase, runEffectWorker: false },
+    ),
+  );
+
+const layerTest = testLayer([adapter]);
 
 const projectId = ProjectId.make("project:secret-request-record");
 const threadId = ThreadId.make("thread:secret-request-record");
@@ -279,6 +287,140 @@ const seedRunningTurn = Effect.fn("seedRunningTurn")(function* (
     record,
     readCard,
   };
+});
+
+// bottega: A failed steer or an interrupted continuation must leave the original message safe.
+it.effect.each(["steer", "resume"] as const)("keeps unverified messages queued on %s", (action) => {
+  const quiescence = Quiescence.makeController();
+  const current = { instanceId, driver: adapter.driver, models: [] };
+  const previous = {
+    ...adapter,
+    recipientSnapshot: Effect.succeed({
+      ...current,
+      auth: { endpoint: "https://old.example.org" },
+    }),
+  };
+  const adapters: Array<typeof adapter> = [previous];
+  return Effect.gen(function* () {
+    const host = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const seeded = yield* seedRunningTurn("verify-queue", true);
+    const replacement = { ...adapter, recipientSnapshot: Effect.succeed(current) };
+    adapters[0] = replacement;
+    const approvedAi = { service: aiRecipient([current], modelSelection)!.id, helpers: [] };
+    const send = {
+      type: "message.dispatch",
+      threadId: seeded.threadId,
+      attachments: [],
+      createdBy: "user",
+      creationSource: "mobile",
+    } as const;
+    yield* host.dispatch({
+      ...send,
+      ...(action === "resume" && {
+        scheduledTaskId: ScheduledTaskId.make("task:paused"),
+        creationSource: "server" as const,
+      }),
+      commandId: CommandId.make("queue:verify"),
+      messageId: MessageId.make("message:verify"),
+      text: "Follow up",
+      dispatchMode: { type: "queue_after_active" },
+    });
+    const read = () => host.getThreadProjection(seeded.threadId);
+    const initial = yield* read();
+    const queued = initial.runs.find((r) => r.status === "queued")!;
+    const message = initial.messages.find((item) => item.id === queued.userMessageId)!;
+    const approvedQueue = {
+      messages: [
+        {
+          id: message.id,
+          updatedAt: DateTime.toEpochMillis(message.updatedAt),
+          service: approvedAi.service,
+        },
+      ],
+      helpers: [],
+    };
+    if (action === "steer") {
+      const promoted = yield* host
+        .dispatch({
+          type: "queued-message.promote-to-steer",
+          commandId: CommandId.make("promote:verify"),
+          threadId: seeded.threadId,
+          queuedRunId: queued.id,
+          targetRunId: seeded.runId,
+          approvedQueue,
+        })
+        .pipe(Effect.result);
+      assert.equal(promoted._tag, "Failure");
+      assert.equal((yield* read()).runs.find((r) => r.id === queued.id)?.status, "queued");
+      return;
+    }
+    const source = initial.runs.find((r) => r.id === seeded.runId)!;
+    for (const run of [
+      { ...source, status: "interrupted" as const, completedAt: now },
+      { ...queued, queueHeld: true },
+    ]) {
+      yield* projections.apply({
+        id: EventId.make(`hold:${run.id}`),
+        type: "run.updated",
+        threadId: seeded.threadId,
+        occurredAt: now,
+        payload: run,
+      });
+    }
+    yield* host.dispatch({
+      ...send,
+      commandId: CommandId.make("continue:verify"),
+      messageId: MessageId.make("message:continue"),
+      text: "",
+      dispatchMode: { type: "start_immediately" },
+      manualContinuationOfRunId: source.id,
+      approvedAi,
+    });
+    const held = () =>
+      read().pipe(Effect.map((state) => state.runs.find((r) => r.id === queued.id)?.queueHeld));
+    assert.isTrue(yield* held());
+    const resume = { type: "queue.resume", threadId: seeded.threadId } as const;
+    const stale = yield* host
+      .dispatch({
+        ...resume,
+        commandId: CommandId.make("stale:verify"),
+        approvedQueue: { messages: [], helpers: [] },
+      })
+      .pipe(Effect.result);
+    assert.equal(stale._tag, "Failure");
+    assert.isTrue(yield* held());
+    // bottega: A failed resume must not release unattended work when the continuation finishes.
+    const continuation = (yield* read()).runs.find(
+      (r) => r.manualContinuationOfRunId === source.id,
+    )!;
+    yield* (yield* EventSink.EventSinkV2).write({
+      events: [
+        {
+          id: EventId.make("complete:verify"),
+          type: "run.updated",
+          threadId: seeded.threadId,
+          runId: continuation.id,
+          occurredAt: now,
+          payload: { ...continuation, status: "completed", startedAt: now, completedAt: now },
+        },
+      ],
+    });
+    yield* quiescence.awaitIdle;
+    assert.isTrue(yield* held());
+    yield* host.dispatch({ ...resume, commandId: CommandId.make("resume:verify"), approvedQueue });
+    assert.isNotTrue(yield* held());
+    assert.deepEqual(
+      (yield* read()).messages.find((item) => item.id === message.id)?.approvedAi,
+      approvedAi,
+    );
+  }).pipe(
+    Effect.provide(
+      testLayer(adapters).pipe(
+        Layer.provide(Layer.succeed(Quiescence.Quiescence, quiescence.tracker)),
+      ),
+    ),
+  );
 });
 
 /**

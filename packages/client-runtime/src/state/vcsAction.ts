@@ -82,6 +82,8 @@ export interface BeginVcsActionInput {
 }
 
 export interface RunVcsStackedActionInput {
+  // bottega: Set only when generating text.
+  readonly approvedAi?: GitRunStackedActionInput["approvedAi"];
   readonly actionId: string;
   readonly action: GitStackedAction;
   readonly commitMessage?: string;
@@ -526,6 +528,8 @@ export function createVcsActionManager<R, E>(
         });
 
         const rpcInput: GitRunStackedActionInput = {
+          // bottega: Preserve the selection at the RPC boundary.
+          ...(input.approvedAi && { approvedAi: input.approvedAi }),
           actionId: transportActionId,
           cwd: target.cwd,
           action: input.action,

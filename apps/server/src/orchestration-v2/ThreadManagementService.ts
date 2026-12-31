@@ -244,6 +244,8 @@ export interface ThreadManagementSendInput {
   readonly threadId: ThreadId;
   readonly messageId: MessageId;
   readonly scheduledTaskId?: ScheduledTaskId;
+  // bottega: A scheduled or embedded send keeps its own destination.
+  readonly approvedAi?: import("@t3tools/contracts/bottega").ApprovedAi | undefined;
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: OrchestrationV2LinkedSender;
   readonly text: string;
@@ -1229,6 +1231,8 @@ const make = Effect.gen(function* () {
         threadId: input.threadId,
         messageId: input.messageId,
         ...(input.scheduledTaskId === undefined ? {} : { scheduledTaskId: input.scheduledTaskId }),
+        // bottega: Check again when the provider actually receives it.
+        ...(input.approvedAi && { approvedAi: input.approvedAi }),
         ...(input.senderThreadId === undefined ? {} : { senderThreadId: input.senderThreadId }),
         ...(input.linkedSender === undefined ? {} : { linkedSender: input.linkedSender }),
         text: input.text,

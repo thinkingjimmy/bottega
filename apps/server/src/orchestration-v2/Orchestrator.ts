@@ -4,6 +4,8 @@
  * [POS]: The orchestration command boundary for the thread runtime.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Check the selected queue before allowing a start or a steer.
+import { makeQueueAuthorization } from "../bottega/mobileAiDelivery.ts";
 import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
 import type { GuestShareId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -1102,12 +1104,14 @@ function pendingThreadTitleGenerationEffect(
   kind:
     | { readonly type: "initial"; readonly messageId: MessageId }
     | { readonly type: "regenerate" },
+  // bottega: The requesting client can differ from the thread creator.
+  approvedAi?: OrchestrationV2ConversationMessage["approvedAi"],
 ): PendingOrchestrationEffectV2 {
   return {
     id: `effect:${commandId}:thread-title.generate`,
     commandId,
     threadId,
-    request: { type: "thread-title.generate", kind },
+    request: { type: "thread-title.generate", kind, ...(approvedAi && { approvedAi }) },
   };
 }
 
@@ -4494,7 +4498,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId,
       ["runs", "messages", "turnItems"],
       {
-        messageIds: held.map((run) => run.userMessageId),
+        // bottega: Include the completed message in the existing bounded read.
+        messageIds: [completed.userMessageId, ...held.map((run) => run.userMessageId)],
         turnItemTypes: ["run_interrupt_request"],
         turnItemStatuses: ["completed"],
         turnItemRunIds: [completed.id],
@@ -4505,6 +4510,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (latestExecutedRun(projection.runs)?.id !== completed.id || projection.turnItems.length > 0)
       return;
     const { messages } = projection;
+    // bottega: Finishing a restricted turn cannot substitute for a verified queue resume.
+    if (messages.find((message) => message.id === completed.userMessageId)?.approvedAi) return;
     const unattended = new Set(
       messages
         .filter((message) => message.createdBy !== "user" || message.scheduledTaskId !== undefined)
@@ -4539,8 +4546,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   ) {
     if (run.status !== "completed" || run.ordinal !== 1) return;
     const commandId = CommandId.make(`command:voice-thread-title:${run.id}`);
-    const effect = pendingThreadTitleGenerationEffect(commandId, threadId, { type: "regenerate" });
-    if (Option.isSome(yield* effectOutbox.get(effect.id))) return;
     const { thread, messages } = yield* projectionStore.getThreadRecords(threadId, ["messages"], {
       messageIds: [run.userMessageId],
     });
@@ -4551,6 +4556,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       !message.attachments.every((attachment) => voiceMessageDuration(attachment) !== null)
     )
       return;
+    // bottega: Retitling a voice message is still the original request.
+    const effect = pendingThreadTitleGenerationEffect(
+      commandId,
+      threadId,
+      { type: "regenerate" },
+      message.approvedAi,
+    );
+    if (Option.isSome(yield* effectOutbox.get(effect.id))) return;
     // The composer puts an inline chip for each recording in the text; only those count as empty.
     const voiceIds = new Set(message.attachments.map((attachment) => attachment.id));
     const voiceChips = new Set(
@@ -4858,6 +4871,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         dispatchMode: { type: "queue_after_active" },
         createdBy: message.createdBy,
         creationSource: message.creationSource,
+        // bottega: Requeuing a steer must keep its original limits.
+        ...(message.approvedAi && { approvedAi: message.approvedAi }),
         ...(message.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: message.scheduledTaskId }),
@@ -7517,9 +7532,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (command.type === "thread.metadata.update" && command.regenerateTitle === true) {
       yield* Ref.update(effects, (existing) => [
         ...existing,
-        pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
-          type: "regenerate",
-        }),
+        pendingThreadTitleGenerationEffect(
+          command.commandId,
+          command.threadId,
+          {
+            type: "regenerate",
+          },
+          command.approvedAi,
+        ),
       ]);
     }
 
@@ -8461,6 +8481,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       | undefined;
     readonly createdBy: OrchestrationV2ConversationMessage["createdBy"];
     readonly creationSource: OrchestrationV2ConversationMessage["creationSource"];
+    // bottega: Interrupted turns can be queued again.
+    readonly approvedAi?: OrchestrationV2ConversationMessage["approvedAi"];
     readonly scheduledTaskId?: OrchestrationV2ConversationMessage["scheduledTaskId"];
     readonly senderThreadId?: OrchestrationV2ConversationMessage["senderThreadId"];
     readonly linkedSender?: OrchestrationV2ConversationMessage["linkedSender"];
@@ -8615,6 +8637,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const message: OrchestrationV2ConversationMessage = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
+          // bottega: Retain the limit after steering.
+          ...(input.approvedAi && { approvedAi: input.approvedAi }),
           ...(input.delegatedCompletion === undefined
             ? {}
             : { delegatedCompletion: input.delegatedCompletion }),
@@ -9937,10 +9961,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
       yield* Ref.update(effects, (existing) => [
         ...existing,
-        pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
-          type: "initial",
-          messageId: command.messageId,
-        }),
+        pendingThreadTitleGenerationEffect(
+          command.commandId,
+          command.threadId,
+          {
+            type: "initial",
+            messageId: command.messageId,
+          },
+          command.approvedAi,
+        ),
       ]);
       projection = applyToProjection(projection, event);
     }
@@ -10464,6 +10493,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         attachments: command.attachments,
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: A queued or recovered run still belongs to this permission.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),
@@ -10560,6 +10591,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const worktreeSetupUnresolved = worktreeSetupBlocksQueue(projection);
     const heldRunsToRelease =
       sentByUserFromClient &&
+      // bottega: A restricted send cannot approve other work. Only a checked resume releases it.
+      !command.approvedAi &&
       !options?.preserveQueueHold &&
       startsOrQueuesRun &&
       !worktreeSetupUnresolved
@@ -10819,6 +10852,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const message: OrchestrationV2ConversationMessage = {
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: A queued or recovered run still belongs to this permission.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),
@@ -11267,6 +11302,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const message: OrchestrationV2ConversationMessage = {
         createdBy: command.createdBy,
         creationSource: command.creationSource,
+        // bottega: Carry the permission into provider delivery.
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         ...(command.scheduledTaskId === undefined
           ? {}
           : { scheduledTaskId: command.scheduledTaskId }),
@@ -12150,7 +12187,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       startedAt: null,
       completedAt: null,
     };
+    // bottega: A provider switch, fork or merge must preserve the same delivery limit.
     const message: OrchestrationV2ConversationMessage = {
+      ...(command.approvedAi && { approvedAi: command.approvedAi }),
       createdBy: command.createdBy,
       creationSource: command.creationSource,
       ...(command.scheduledTaskId === undefined
@@ -15280,6 +15319,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  // bottega: Persist limits before any asynchronous attempt can resume these messages.
+  const authorizeQueue = makeQueueAuthorization(
+    providerAdapters,
+    providerSessions,
+    queuedRunModelSelection,
+    OrchestratorDispatchError,
+  );
+
   const ensureQueueProviderAvailable = Effect.fnUntraced(function* (
     command: Extract<
       OrchestrationV2Command,
@@ -15420,6 +15467,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ? null
         : parsedGoalCommand;
     const target = projection.runs.find((run) => run.id === command.targetRunId);
+    // bottega: Reject an incompatible promotion before cancelling the original run.
+    const checked = yield* authorizeQueue(command, projection, emitEvent, now, {
+      queued: queuedRun,
+      target,
+      providerThreads: projection.providerThreads,
+    });
+    const approvedAi =
+      queuedMessage.approvedAi ?? checked.find((item) => item.id === queuedMessage.id)?.approvedAi;
     const targetMessage = projection.messages.find(
       (message) => message.id === target?.userMessageId,
     );
@@ -15666,6 +15721,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       projection,
       modelSelection,
       targetRunId: command.targetRunId,
+      // bottega: The replacement steer carries the same approval.
+      ...(approvedAi && { approvedAi }),
       messageId: queuedMessage.id,
       text: queuedMessage.text,
       attachments: queuedMessage.attachments,
@@ -16026,7 +16083,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       providerInstanceId: queuedRun.providerInstanceId,
       occurredAt: now,
       payload: withoutGuestAttribution({
+        // bottega: Only a new explicit approval may replace a stored restriction.
         ...(command.modelSelection === undefined ? queuedMessage : pinnedMessage),
+        ...(command.approvedAi && { approvedAi: command.approvedAi }),
         text,
         ...editedAttachments,
         ...(command.context ? { context: command.context } : {}),
@@ -20976,6 +21035,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           });
         }
         const now = yield* DateTime.now;
+        // bottega: Start and resume both release the remaining queue.
+        if (command.approvedQueue)
+          yield* authorizeQueue(command, projection, emit(events, command), now);
         // A turn-end capture can defer the start; the selected message stays next in line.
         const moved = selectedRun === undefined ? [] : moveQueuedRun(runs, selectedRun, "first");
         for (const run of queued) {

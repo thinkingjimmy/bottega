@@ -12,6 +12,7 @@ import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicato
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Sheet } from "../../../components/ui/Sheet";
+import { SheetScrollView } from "../../../components/ui/SheetScrollView";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { BrowserBarGlass } from "../workspace/BrowserBarButton";
 
@@ -91,7 +92,7 @@ export function ArtifactAskAgentSheet(props: {
       dismissDisabled={busy}
       onClose={props.onClose}
     >
-      <View className="gap-3 px-4 pt-2 pb-8">
+      <SheetScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pt-2">
         <AppText className="px-1 text-[13px] leading-5 text-foreground-muted">
           {description}
         </AppText>
@@ -162,7 +163,7 @@ export function ArtifactAskAgentSheet(props: {
             />
           </Pressable>
         </View>
-      </View>
+      </SheetScrollView>
     </Sheet>
   );
 }

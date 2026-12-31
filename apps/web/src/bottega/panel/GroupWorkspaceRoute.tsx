@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A group URL, saved member references, live group membership and each member's own right panel.
- * [OUTPUT]: A resizable canvas with the same preview order for all conversations and their tools.
+ * [OUTPUT]: A resizable canvas with ordered conversations and tools, and a shared shelf for the focused thread.
  * [POS]: Owns group navigation, placement and focus independently of any conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -536,8 +536,10 @@ export function GroupWorkspace({
       };
     },
   };
+  const focusedDeck = decksByMemberKey.get(focusedKey);
   const groupContext = {
     ...actions.groupContext,
+    collapsedCardCount: focusedDeck?.collapsedWithRetained ? focusedDeck.retainedCount : 0,
     groupArtifacts: groupArtifactsLookup,
   };
   const minimizeGroupCard = (threadRef: ScopedThreadRef, card: MultiColumnCard) => {

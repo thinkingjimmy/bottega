@@ -110,6 +110,8 @@ vi.mock("@react-navigation/native", () => ({
 vi.mock("../../components/ui/AppActivityIndicator", () => ({ AppActivityIndicator: () => null }));
 vi.mock("../../components/ui/AppSymbol", () => ({ SymbolView: () => null }));
 vi.mock("../../components/ui/AppText", () => ({ AppText: Children }));
+// bottega: The browser fixture has no native scroll-edge view.
+vi.mock("../../components/ui/SheetScrollView", () => ({ SheetScrollView: Children }));
 vi.mock("../../components/ui/Sheet", () => ({
   Sheet: ({ children }: { readonly children?: ReactNode }) => <div>{children}</div>,
 }));
