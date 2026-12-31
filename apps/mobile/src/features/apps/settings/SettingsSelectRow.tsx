@@ -10,21 +10,27 @@ import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
-import { SymbolView } from "../../../components/ui/AppSymbol";
+import { type AppSymbolName, SymbolView } from "../../../components/ui/AppSymbol";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { Menu } from "../../../components/ui/Menu";
 import { RowPressable } from "../../../components/ui/RowPressable";
+import { useIosSettingsStyle } from "./iosSettingsStyle";
 
 /** A label and its value, opening a menu to pick another; plain text while `actions` is empty. */
 export function SettingsSelectRow(props: {
+  readonly icon?: AppSymbolName;
   readonly label: string;
   readonly value: string;
   readonly valueIcon?: ReactNode;
   readonly actions: MenuAction[];
   readonly onSelect: (id: string) => void;
   readonly borderTop?: boolean;
+  /** Dims the row and keeps its menu closed, such as while a save is in flight. */
+  readonly disabled?: boolean;
 }) {
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
+  const iosSettingsStyle = useIosSettingsStyle();
+  const leadingIcon = iosSettingsStyle ? undefined : props.icon;
   const accessibilityLabel = [props.label, props.value].filter(Boolean).join(", ");
   const chevron = (
     <SymbolView
@@ -44,13 +50,15 @@ export function SettingsSelectRow(props: {
     chevron
   );
 
-  if (props.actions.length === 0) {
+  if (props.actions.length === 0 || props.disabled) {
     return (
       <ListRowLayout
+        icon={leadingIcon}
         label={props.label}
         detail={props.value}
         separated={props.borderTop}
-        accessory={props.valueIcon}
+        disabled={props.disabled}
+        accessory={props.actions.length === 0 ? props.valueIcon : trailing}
       />
     );
   }
@@ -71,6 +79,7 @@ export function SettingsSelectRow(props: {
         className="bg-grouped-card"
       >
         <ListRowLayout
+          icon={leadingIcon}
           label={props.label}
           detail={props.value}
           separated={props.borderTop}
