@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the shared sky, page geometry, preview palette, wallpaper, and wordmark styles.
- * [OUTPUT]: Defines the hero introduction, responsive actions, device tracks, compact mobile preview and sidebar rows.
+ * [OUTPUT]: Defines the hero introduction, brush lettering, responsive actions, device tracks, compact mobile preview and sidebar rows.
  * [POS]: Structural styles shared by the homepage, All-in-one hero and Agents feature preview.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -65,6 +65,46 @@
   margin-top: 8px;
 }
 
+.hero-intro .hero-title--home:lang(en) {
+  font-size: clamp(1.5rem, 8.05dvw, 4.125rem);
+}
+
+.hero-title--home .hero-code-card {
+  margin-left: 0.16em;
+}
+
+.hero-build {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  cursor: pointer;
+}
+
+.hero-build:lang(en) {
+  margin: 0 0.06em 0 0.045em;
+  vertical-align: -0.012em;
+}
+
+.hero-build-mark {
+  display: block;
+  width: 2.19em;
+  height: 0.956em;
+  overflow: visible;
+}
+
+.hero-build:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--cobalt-ink);
+}
+
+@media (max-width: 650px) {
+  .hero-intro .hero-title--home:lang(en) {
+    letter-spacing: -0.036em;
+  }
+}
+
 .hero-code-word {
   position: relative;
   display: inline-block;
@@ -87,10 +127,6 @@
 .hero-intro h1:lang(zh) .hero-code-stroke,
 .hero-intro h1:lang(ja) .hero-code-stroke {
   bottom: -0.11em;
-}
-
-.hero-code-word[data-alt="true"] .hero-code-stroke {
-  color: var(--ink);
 }
 
 .hero-code-card {
@@ -1121,29 +1157,13 @@ button.row:not([aria-pressed="true"]):hover,
 }
 
 .win-panel {
-  --panel-w: 100cqw;
-
   position: relative;
   z-index: 1;
   flex: none;
-  width: var(--panel-w);
+  width: 100%;
   min-width: 0;
   max-width: 0;
   overflow: clip;
-}
-
-@media (width < 1121px) {
-  @container (min-width: 650px) {
-    .win-panel {
-      --panel-w: min(530px, 55cqw, calc(100cqw - 300px));
-    }
-  }
-
-  @container (width < 650px) {
-    .win-workspace:has(.win-panel[data-state="open"]) .win-main {
-      visibility: hidden;
-    }
-  }
 }
 
 .win-panel[data-state="open"] {
@@ -1214,13 +1234,22 @@ button.row:not([aria-pressed="true"]):hover,
   }
 }
 
-@media (max-width: 560px) {
+@media (width < 561px) {
   .site-hero {
     --preview-gap: 32px;
   }
 
   .hero-intro {
     padding: 28px 18px 0;
+  }
+
+  .hero-intro .hero-title--home:is(:lang(fr), :lang(es)) {
+    font-size: clamp(1.15rem, 6dvw, 1.9rem);
+    letter-spacing: -0.036em;
+  }
+
+  .hero-title--home .hero-title-line--second {
+    margin-top: 5px;
   }
 
   .hero-intro > p {
@@ -1254,6 +1283,11 @@ button.row:not([aria-pressed="true"]):hover,
 
   .scene-body .win-workspace {
     margin: 0;
+  }
+
+  /* Only the phone layout replaces the chat. The scaled desktop keeps both columns. */
+  .scene-body[data-artifact-phase="open"] .win-main {
+    visibility: hidden;
   }
 
   .hero-secondary-cta {

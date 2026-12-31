@@ -1,9 +1,135 @@
 /**
- * [INPUT]: Uses shared typography, geometry, color, motion and keycap tokens from ../tokens.css.
- * [OUTPUT]: Defines home section spacing, responsive headings and actions, dividers, cell grids, coming-soon labels, and case lists.
+ * [INPUT]: Site colors, spacing and type from ../tokens.css, plus local Noto Serif heading subsets.
+ * [OUTPUT]: Home section spacing, dividers, accented headings, CTA buttons, responsive grids, coming-soon labels and case lists.
  * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
  * [PROTOCOL]: Update this header when making changes.
  */
+
+@font-face {
+  font-family: "Noto Serif Display";
+  src: url("/fonts/noto-serif-display-medium-italic-2.009.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* The CJK subsets contain only the emphasized phrases. Keep native serif fallbacks for new copy. */
+@font-face {
+  font-family: "Noto Serif SC Headings";
+  src: url("/fonts/noto-serif-sc-headings-v1.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif JP Headings";
+  src: url("/fonts/noto-serif-jp-headings-v1.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+.home-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.25rem);
+  font-weight: 450;
+  line-height: 1.13;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.home-section-title:is(:lang(zh), :lang(ja)) {
+  font-size: clamp(1.42rem, 1rem + 1.45vw, 2.05rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  line-break: strict;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-section-title:lang(ja) {
+  word-break: auto-phrase;
+}
+
+.home-section-accent {
+  position: relative;
+  display: inline-block;
+  font-family: "Noto Serif Display", Georgia, serif;
+  font-synthesis: none;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.home-section-accent > svg {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -0.32em;
+  width: min(96%, 3.5em);
+  height: 0.18em;
+  color: var(--cobalt);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-section-accent:lang(zh) {
+  font-family:
+    "Noto Serif Display", "Noto Serif SC Headings", "Songti SC", "Noto Serif CJK SC", serif;
+}
+
+.home-section-accent:lang(ja) {
+  font-family:
+    "Noto Serif Display", "Noto Serif JP Headings", "Hiragino Mincho ProN", "Noto Serif CJK JP",
+    serif;
+}
+
+.home-section-accent:is(:lang(zh), :lang(ja)) {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.05em;
+  letter-spacing: -0.025em;
+}
+
+.home-section-accent:is(:lang(zh), :lang(ja)) > svg {
+  bottom: -0.16em;
+}
+
+/* Keep the closing phrase on its own line in every locale. */
+.download-band-title:has(.home-section-accent) {
+  max-width: none;
+}
+
+.download-band-title .home-section-accent {
+  display: block;
+  width: fit-content;
+  margin: 0.1em auto 0;
+}
+
+.download-band-title:has(.home-section-accent) + .download-band-description {
+  margin-top: 24px;
+}
+
+@media (max-width: 424px) {
+  .home-section-title {
+    font-size: clamp(1.375rem, 6.6vw, 1.65rem);
+  }
+
+  .home-section-title:lang(es) {
+    font-size: clamp(1.25rem, 6.25vw, 1.65rem);
+  }
+
+  .home-section-title:is(:lang(zh), :lang(ja)) {
+    font-size: clamp(1.15rem, 5.8vw, 1.42rem);
+  }
+
+  .download-band-title:has(.home-section-accent):lang(es) {
+    font-size: min(8vw, 32px);
+  }
+}
 
 .home-section {
   padding: 96px var(--edge);
@@ -16,28 +142,6 @@
 
 .home-section + .home-section {
   border-block-start: 1px solid var(--line);
-}
-
-.home-section-title {
-  font-size: clamp(1.65rem, var(--title-fit, 9vw), 2.25rem);
-  line-height: 1.13;
-  letter-spacing: -0.032em;
-}
-
-/* Keep longer phrases and their inline controls together on phones. */
-.home-section-title:lang(fr),
-.home-section-title:lang(es) {
-  --title-fit: 8vw;
-}
-
-.home-section-title:lang(zh),
-.home-section-title:lang(ja) {
-  font-size: clamp(1.5rem, 7vw, 2.05rem);
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  line-break: strict;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 .home-title {
@@ -70,20 +174,21 @@
 }
 
 .home-section-cta {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   max-width: 100%;
-  min-height: 44px;
-  padding: 0.625rem 1.25rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
   border-radius: var(--site-control-radius);
   background-color: var(--action-primary);
   background-image: var(--keycap-dark-face);
   box-shadow: var(--shadow-keycap-dark);
   color: var(--on-action-primary);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.014em;
@@ -125,15 +230,19 @@
 
 @media (max-width: 900px) {
   .home-section-cta {
-    min-height: 3rem;
-    font-size: 1rem;
+    min-height: 36px;
+    gap: 6px;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9px;
+    font-size: 13.5px;
   }
 }
 
-@media (max-width: 360px) {
-  .home-section-cta {
-    gap: 6px;
-    padding-inline: 0.75rem;
+@media (pointer: coarse) {
+  .home-section-cta::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
   }
 }
 

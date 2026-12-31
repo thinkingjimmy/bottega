@@ -215,6 +215,7 @@ export const es = {
   },
   downloadSection: {
     title: "Empieza con los Agentes que ya usas.",
+    highlightPhrase: "que ya usas.",
     description:
       "Descarga gratuita para Mac con chip de Apple. Conserva tus suscripciones y archivos locales, sin telemetría.",
     note: "Núcleo MIT · Mac Apple Silicon · Cero telemetría",
@@ -249,12 +250,12 @@ export const es = {
     hero: {
       title: ["No necesitas saber programar", "para crear grandes productos."],
       codeWord: "programar",
-      line2Split: ["para crear", "grandes productos."],
+      buildWord: "crear",
       description:
         "Usa los Agentes de IA a los que ya estás suscrito. Tú te enfocas en las pantallas reales y la experiencia; la IA escribe el código.",
       designDetailsCta: "Explorar detalles",
       codeWidgetLabel: "Cambiar la tarjeta de código entre sintaxis y terminal",
-      duoWidgetLabel: "Cambiar la vista previa entre Todo en uno y En cualquier lugar",
+      previewToggleLabel: "Cambiar la vista previa entre Todo en uno y En cualquier lugar",
       phoneTime: "9:36",
       chatChip: "En cualquier lugar",
       artifactChip: "Todo en uno",
@@ -1215,8 +1216,36 @@ export const es = {
       "Los proyectos de código abierto detrás de Bottega: agradecimiento especial a T3 Code y Open Artifact.",
     eyebrow: "Agradecimientos",
     title: "Construido con gratitud.",
+    home: {
+      title: ["Gracias al", "código abierto."],
+      description:
+        "Gracias a quienes crean y mantienen las herramientas que hacen posible Bottega.",
+      link: "Conoce los proyectos",
+      projectLink: "Ver créditos del proyecto",
+      reset: "Bottega · Volver a los agradecimientos",
+    },
     introduction:
-      "Bottega se apoya en creadores de código abierto que deciden compartir su trabajo. Estos dos proyectos hacen posible Bottega.",
+      "Gracias a quienes comparten su código, escriben documentación o corrigen errores. Dos proyectos en especial han dado forma a Bottega.",
+    librariesTitle: "El código abierto en Bottega",
+    libraries: {
+      t3code: "El espacio de trabajo de código abierto del que nació Bottega.",
+      "open-artifact": "Permite editar lienzos, documentos, presentaciones y hojas de cálculo.",
+      react: "Muestra el chat y el espacio de trabajo.",
+      tanstack: "Organiza las filas y columnas de Base.",
+      nodejs: "Ejecuta el servidor local de Bottega.",
+      tiptap: "Permite redactar mensajes en el chat.",
+      echarts: "Convierte los datos de Base en gráficos.",
+      playwright: "Permite a los Agentes interactuar con la vista previa web.",
+      electron: "Hace posible la aplicación de escritorio.",
+      lucide: "Aporta los iconos de Base.",
+      effect: "Coordina las tareas del servidor.",
+      sqlite: "Guarda los datos del proyecto en tu ordenador.",
+      zustand: "Conserva tus borradores al cambiar de hilo.",
+      expo: "Da soporte a la aplicación móvil de Bottega.",
+      pdfjs: "Muestra PDF en el espacio de trabajo.",
+      maplibre: "Sitúa los lugares en los mapas de Base.",
+      tailwind: "Da estilo a la aplicación web y a Base.",
+    },
     visitRepo: "Ver en GitHub",
     projects: {
       t3code: {

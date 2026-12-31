@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses SiteCatalog, localizedPath, page structured data, HeroShowcase, dual hero CTAs, home sections, and LazyAppsSection behind BOTTEGA_HIDDEN_FEATURES.
- * [OUTPUT]: Exports the localized homepage with its Atelier Tactile hero and static JSON-LD.
+ * [OUTPUT]: Exports the localized homepage with its hero, accented headings, open-source credits and static JSON-LD.
  * [POS]: Locale-neutral home composition and section visibility.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,8 +13,10 @@ import { DownloadButton } from "../download";
 import { DownloadSection } from "../download-section";
 import { HeroShowcase } from "../hero";
 import { AgentsSection } from "../home/agents-section";
+import { CommunitySection } from "../home/community-section";
 import { LazyAppsSection } from "../home/apps-section-lazy";
 import { FaqSection } from "../home/faq-section";
+import { SectionAccent } from "../home/section-accent";
 import { TrustSection } from "../home/trust-section";
 import { WorkflowSection } from "../home/workflow-section";
 import { D, Stroke } from "../icons";
@@ -59,7 +61,19 @@ export function HomePageView({ locale }: { locale: Locale }) {
             <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
           )}
           <FaqSection locale={locale} copy={catalog.home.faq} />
-          <DownloadSection catalog={catalog} />
+          <DownloadSection
+            catalog={catalog}
+            title={
+              <SectionAccent phrase={catalog.downloadSection.highlightPhrase}>
+                {catalog.downloadSection.title}
+              </SectionAccent>
+            }
+          />
+          <CommunitySection
+            locale={locale}
+            copy={catalog.thanks.home}
+            notes={catalog.thanks.libraries}
+          />
         </div>
       </main>
       <div className="content">

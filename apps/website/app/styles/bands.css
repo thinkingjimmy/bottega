@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile site tokens and markup for the shared D1 vellum closing download band, footer, language/theme preferences and contact links.
- * [OUTPUT]: Styles the full-bleed D1 vellum download band, open gallery footer, upward language menu, theme toggle and email links.
+ * [OUTPUT]: Styles the full-bleed D1 vellum download band, responsive footer, upward language menu, theme toggle and email links.
  * [POS]: Presentation for site preferences, editorial pages, and the page tail.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -228,9 +228,7 @@
   color: var(--ink-3);
 }
 
-/* ── 架构化多栏页脚 ──────────────────────────────────────────────
- * 顶部品牌与三列导航按开放画廊网格对齐，底部发丝线与精简语言/主题控件收尾。
- * ────────────────────────────────────────────────────────── */
+/* ── Shared footer ────────────────────────────────────────────── */
 .site-footer {
   border-block-start: 1px solid var(--line);
   background: var(--ground);
@@ -244,27 +242,27 @@
 
 .footer-grid {
   display: grid;
+  grid-template-areas:
+    "brand links"
+    "contact links"
+    "bottom links";
   grid-template-columns: minmax(280px, 1.15fr) minmax(0, 2.4fr);
-  gap: 44px 48px;
+  grid-template-rows: auto auto 1fr;
+  gap: 24px 48px;
   padding: 60px var(--edge) 54px;
 }
 
 .footer-brand {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 32px;
-}
-
-.footer-brand-top {
+  grid-area: brand;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
 }
 
-.footer-brand-bottom {
+.footer-bottom {
+  grid-area: bottom;
+  align-self: end;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -288,11 +286,11 @@
 }
 
 .footer-contact {
+  grid-area: contact;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 6px;
 }
 
 .footer-contact-heading {
@@ -336,6 +334,7 @@
 }
 
 .footer-columns {
+  grid-area: links;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px 36px;
@@ -453,7 +452,7 @@
 .footer-preferences {
   position: relative;
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--ink-2);
@@ -601,16 +600,66 @@
     font-size: 15.5px;
   }
   .footer-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 40px var(--edge) 36px;
+    grid-template-areas:
+      "brand brand contact"
+      "links links links"
+      "bottom bottom bottom";
+    /* Reserve enough room for the full support address above Resources. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(192px, 1fr);
+    gap: 32px 20px;
+    padding-block: 38px 32px;
+  }
+  .footer-brand {
+    gap: 12px;
+  }
+  .footer-columns {
+    grid-template-columns: inherit;
+    column-gap: inherit;
+  }
+  .footer-col-heading {
+    margin-bottom: 12px;
+  }
+  .footer-col-list {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .footer-bottom {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
   }
 }
 
-@media (max-width: 760px) {
-  .footer-columns {
+@media (max-width: 560px) {
+  .footer-grid {
+    grid-template-areas:
+      "brand"
+      "contact"
+      "links"
+      "bottom";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 26px;
+    padding-block: 32px 28px;
+  }
+  .footer-contact-links {
+    flex-flow: row wrap;
+    column-gap: 18px;
+  }
+  .footer-columns,
+  .footer-col:last-child .footer-col-list {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 20px;
+    column-gap: 18px;
+  }
+  .footer-col:last-child {
+    grid-column: 1 / -1;
+  }
+  .download-band-github {
+    min-block-size: 44px;
+    padding: 0 16px;
+    font-size: 14px;
   }
 }
 

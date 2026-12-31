@@ -2,8 +2,8 @@
 
 /**
  * [INPUT]: Uses React, useId, next/image (/antigravity-icon.png), CursorMark, and official brand SVG paths for the supported AI plans.
- * [OUTPUT]: Exports SUPPORTED_AI_PLANS, PlanBrandMark, and PlanKeycapWall rendering official brand marks and the sculpted 4x4 Obsidian keycap grid for the homepage Agents Bento section.
- * [POS]: Visual plan matrix inside RemoteAgentsBento (Row 2 left Obsidian anchor card).
+ * [OUTPUT]: SUPPORTED_AI_PLANS, PlanBrandMark and a labeled PlanGrid of supported Agents.
+ * [POS]: Brand marks shared by the homepage Agents heading and subscription card.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -138,15 +138,7 @@ export function PlanBrandMark({
         </svg>
       );
     case "antigravity":
-      return (
-        <Image
-          src="/antigravity-icon.png"
-          alt=""
-          width={size}
-          height={size}
-          className="rab-plan-img"
-        />
-      );
+      return <Image src="/antigravity-icon.png" alt="" width={size} height={size} />;
     case "kimi":
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -246,7 +238,7 @@ export function PlanBrandMark({
   }
 }
 
-export function PlanKeycapWall({
+export function PlanGrid({
   ariaLabel,
   activePlan,
 }: {
@@ -259,12 +251,12 @@ export function PlanKeycapWall({
     <ul className="rab-plan-matrix" aria-label={ariaLabel}>
       {SUPPORTED_AI_PLANS.map((plan) => (
         <li
-          className="rab-plan-cap"
+          className="rab-plan-item"
           key={plan.id}
           data-featured={activePlan === plan.id ? "true" : undefined}
         >
           <span className="rab-plan-mark">
-            <PlanBrandMark id={plan.id} size={18} geminiGradId={geminiGradId} />
+            <PlanBrandMark id={plan.id} size={24} geminiGradId={geminiGradId} />
           </span>
           <span className="rab-plan-name">{plan.name}</span>
         </li>

@@ -13,6 +13,7 @@ import { localizedPath, type Locale, type SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
+import { SectionAccent } from "./section-accent";
 
 export function FaqSection({ locale, copy }: { locale: Locale; copy: SiteCatalog["home"]["faq"] }) {
   const [flipCount, setFlipCount] = useState(0);
@@ -34,23 +35,7 @@ export function FaqSection({ locale, copy }: { locale: Locale; copy: SiteCatalog
             <div className="faq-intro">
               <h2 className="home-section-title faq-title" id="faq-title">
                 <span className="faq-tail-keep">
-                  <span className="faq-uwrap">
-                    {copy.title}
-                    <svg
-                      className="faq-ustroke"
-                      viewBox="0 0 198 18"
-                      fill="none"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M2 13.8 C 58 5.2, 138 4.8, 196 10.6"
-                        stroke="currentColor"
-                        strokeWidth="4.4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </span>
+                  <SectionAccent>{copy.title}</SectionAccent>
                   <button
                     type="button"
                     className="faq-qa-btn"

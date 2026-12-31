@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Localized credits, project homepages and screenshots, shared website chrome and icons.
- * [OUTPUT]: Renders the Special Thanks letter, project links and community acknowledgment.
+ * [INPUT]: Localized credits, shared project marks and repositories, project screenshots and site chrome.
+ * [OUTPUT]: Renders the Special Thanks letter, featured projects, library credits and community acknowledgment.
  * [POS]: Server component shared by the five static /thanks/ routes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,26 +12,18 @@ import { getCatalog, type Locale, type SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { featuresFor } from "../features/catalog";
 import { D, Glyph, Stroke } from "../icons";
+import { FEATURED_PROJECTS, LIBRARIES, ProjectMark } from "../project-credits";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { PageStructuredData } from "./structured-data";
 
 const LOGICAL_PATH = "/thanks/";
-const PROJECTS = [
-  { id: "t3code", name: "T3 Code", domain: "t3.codes", repo: "pingdotgg/t3code" },
-  {
-    id: "open-artifact",
-    name: "Open Artifact",
-    domain: "open-artifacts.ai",
-    repo: "JimLiu/open-artifact",
-  },
-] as const;
 
 function ProjectCredit({
   project,
   copy,
 }: {
-  project: (typeof PROJECTS)[number];
+  project: (typeof FEATURED_PROJECTS)[number];
   copy: SiteCatalog["thanks"];
 }) {
   const { id, name, domain, repo } = project;
@@ -42,6 +34,7 @@ function ProjectCredit({
   return (
     <article className="thanks-project" aria-labelledby={id}>
       <a
+        id={id}
         className="thanks-site"
         href={`https://${domain}/`}
         target="_blank"
@@ -52,7 +45,7 @@ function ProjectCredit({
         <span className="thanks-preview">
           <Image src={`/thanks/${id}.webp`} alt="" fill />
         </span>
-        <h2 id={id}>
+        <h2>
           {name}
           <Stroke d={D.arrowUpRight} size={24} width={1.5} />
         </h2>
@@ -120,9 +113,34 @@ export function ThanksPageView({ locale }: { locale: Locale }) {
           <p>{copy.introduction}</p>
         </header>
         <section id="credits" className="wrap thanks-grid" aria-label={copy.eyebrow}>
-          {PROJECTS.map((project) => (
+          {FEATURED_PROJECTS.map((project) => (
             <ProjectCredit key={project.id} project={project} copy={copy} />
           ))}
+        </section>
+        <section className="wrap thanks-libraries" aria-labelledby="libraries-title">
+          <h2 id="libraries-title">{copy.librariesTitle}</h2>
+          <ul>
+            {LIBRARIES.map((project) => (
+              <li key={project.id}>
+                <a
+                  className="thanks-library"
+                  id={project.id}
+                  href={`https://github.com/${project.repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ProjectMark project={project} />
+                  <span>
+                    <strong>
+                      {project.name}
+                      <Stroke d={D.arrowUpRight} size={15} width={1.8} />
+                    </strong>
+                    <span>{copy.libraries[project.id]}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
         <section className="wrap thanks-closing">
           <h2>{copy.closingTitle}</h2>
