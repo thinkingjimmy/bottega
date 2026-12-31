@@ -2484,16 +2484,6 @@
   ],
   "16cb762620e33d30": "O manifesto de licenças de código aberto tem um formato não suportado.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " de ", ["total"], " lido"],
-        "other": [["reviewed"], " de ", ["total"], " lidos"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " não pode vincular de volta: Ambientes vinculados está desativado lá."
@@ -5210,6 +5200,7 @@
   "3077560fdab78024": "Gerenciar tarefas agendadas",
   "3086508951da85a5": "Fazer checkout dos arquivos",
   "3086b6040d9dca6a": "O que o app pode fazer?",
+  "308d63ff319ecd7c": [["shortcut"], " para adicionar ao rascunho"],
   "308e55392bd026ba": [
     "Abrir o anexo no",
     " ",
@@ -5930,6 +5921,16 @@
   "36fc40a8ba388600": "Seu login expirou",
   "3701c1824a7a9640": "O stream do dispositivo travou. Reconectando…",
   "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "one": [["failed"], " de ", ["total"], " falhou"],
+        "other": [["failed"], " de ", ["total"], " falharam"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Este computador está executando uma versão antiga do Bottega",
   "370ab0d10ab2b0a8": ["Baixando ", ["downloaded"], " de ", ["total"], " MB."],
   "3711f35d0ee40449": "Ainda trazendo o contexto anexado para esta mensagem.",
@@ -6785,7 +6786,6 @@
   "3d9761e81798fcd8": "Retomar",
   "3d9a2f6b9c114039": "Provedores",
   "3d9febf0b185622d": "Escopos do cliente",
-  "3da1c6c4ef6f1238": [["failed"], " de ", ["total"], " falharam"],
   "3da624da55ad2e4d": "Sem permissão de merge",
   "3da73251e71a30f9": "Arquivar",
   "3da7bd7eaf07f4f9": "Não foi possível carregar o manifesto de licenças.",
@@ -9210,6 +9210,14 @@
     ["host"],
     " verifica as regras antes de mesclá-las ou enfileirá-las e faz rebase do restante da pilha depois do merge."
   ],
+  "522bf49a1beaa703": [
+    "Mais ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Continue digitando para filtrar a lista."
+  ],
   "522d9cf03359e241": "Aguardando",
   "5244241e89e12045": ["Oferecer ", ["label"], " ao adicionar ou publicar um projeto"],
   "5247616dc4bf5c38": "Desativado",
@@ -10318,6 +10326,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continuar em outra máquina",
+  "5c23379d2645fdf4": [["shortcut"], " para adicionar à revisão"],
   "5c23d2d657239075": "Não é possível usar a raiz do sistema de arquivos como diretório de AVD.",
   "5c2603b05a2d3421": ["Baixar ", ["label"]],
   "5c2718d4f7ef8bb4": "Falha na autenticação.",
@@ -21313,7 +21322,6 @@
     },
     ". O agente pode usar esse vínculo como está; altere as permissões em Configurações → Conectar."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " para enviar"],
   "be81ceabbb653b72": ["Editando ", ["label"]],
   "be82bbfef472ab44": "Nenhuma configuração encontrada",
   "be82c3e203203181": "Qualquer pessoa",
@@ -23502,6 +23510,16 @@
   "d20f79d41609a48e": "Bloco de código do chat",
   "d2163c2201ff8bd5": "Bateria",
   "d2186474e9a34805": "Servidor",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " de ", ["total"], " lido"],
+        "other": [["reviewed"], " de ", ["total"], " lidos"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Resolva todas as discussões antes de mesclar",
   "d233ff3336e524e0": [["days"], " às ", ["time"]],
   "d239ed7c6e542da6": "Só WSL",

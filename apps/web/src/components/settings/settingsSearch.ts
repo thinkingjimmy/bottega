@@ -885,7 +885,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "speech-correction-word",
     title: msg("Correction cue"),
     to: "/settings/voice",
-    searchTerms: [msg("speech voice cleanup sorry scratch that fix mistake")],
+    searchTerms: [msg("Cleanup"), msg("speech voice cleanup sorry scratch that fix mistake")],
   },
   {
     id: "speech-silence-filtering",
@@ -1200,6 +1200,10 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg(
         "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
       ),
+      msg("Balanced"),
+      msg("Performance"),
+      msg("Battery saver"),
+      msg({ context: "background activity power profile" })`Advanced`,
     ],
   },
   {

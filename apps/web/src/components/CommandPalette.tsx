@@ -544,7 +544,8 @@ function OpenCommandPaletteDialog(props: {
   const viewGeneration = useRef(0);
   const setQuery = (query: string) => dispatchSearch({ type: "query", query });
   const lazyQuery = useDeferredValue(query);
-  // Enter applies the typed text at once, so it never runs a row that older text left on screen.
+  // Enter and numbered shortcuts apply the typed text at once, so they never run a row that older
+  // text left on screen.
   const [enteredSearch, setEnteredSearch] = useState<typeof searchState | null>(null);
   const deferredQuery = enteredSearch === searchState ? query : lazyQuery;
   const isActionsOnly = deferredQuery.startsWith(">");
@@ -3077,12 +3078,19 @@ function OpenCommandPaletteDialog(props: {
   const resultRows = buildCommandPaletteRows(displayedGroups);
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
-  // Stable, so Enter reads the new rows after its flushSync.
+  // Stable, so Enter and numbered shortcuts read the new rows after their flushSync.
   const findActiveItem = useStableCallback((highlightedItemValue: string | null) =>
     findHighlightedCommandPaletteItem(
       displayedGroups,
       highlightedItemValue ?? (autoHighlightsFirstRow ? (resultRows.itemValues[0] ?? null) : null),
     ),
+  );
+
+  const findShortcutItem = useStableCallback((command: string | null | undefined) =>
+    displayedGroups
+      // A setting row only shows its keybinding; pressing those keys never opens the setting.
+      .flatMap((group) => (group.value === "settings-search" ? [] : group.items))
+      .find((item) => item.shortcutCommand === command),
   );
 
   const inputPlaceholder =
@@ -3207,8 +3215,11 @@ function OpenCommandPaletteDialog(props: {
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     const highlightedItemValue = highlight.getState().value;
-    if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) {
-      // Confirming an IME candidate must not submit a path or select a row.
+    const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+    if (event.key === "Enter" && (event.repeat || composing)) {
+      // Confirming an IME candidate must not submit a path or select a row, and a held Enter must
+      // not accept the next step, such as the proposed clone destination.
+      if (!composing) event.preventDefault();
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       return;
     }
@@ -3234,13 +3245,8 @@ function OpenCommandPaletteDialog(props: {
       (command === "chat.new" ||
         command === "chat.newLocal" ||
         command === "chat.newWithoutProject");
-    const matchingItem =
-      isJump || isNewThread
-        ? displayedGroups
-            // A setting row only shows its keybinding; pressing those keys never opens the setting.
-            .flatMap((group) => (group.value === "settings-search" ? [] : group.items))
-            .find((item) => item.shortcutCommand === command)
-        : undefined;
+    if (isJump && deferredQuery !== query) flushSync(() => setEnteredSearch(searchState));
+    const matchingItem = isJump || isNewThread ? findShortcutItem(command) : undefined;
     if (isJump || matchingItem) {
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       event.preventDefault();

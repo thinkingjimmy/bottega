@@ -2503,16 +2503,6 @@
   ],
   "16cb762620e33d30": "Le manifeste des licences open source a un format non pris en charge.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " lu sur ", ["total"]],
-        "other": [["reviewed"], " lus sur ", ["total"]]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " ne peut pas s’associer en retour : Environnements associés y est désactivé."
@@ -5235,6 +5225,7 @@
   "3077560fdab78024": "Gérer les tâches planifiées",
   "3086508951da85a5": "Extraire les fichiers",
   "3086b6040d9dca6a": "Que peut faire l’app ?",
+  "308d63ff319ecd7c": [["shortcut"], " pour ajouter au brouillon"],
   "308e55392bd026ba": [
     "Ouvrir la pièce jointe sur",
     " ",
@@ -5965,6 +5956,15 @@
   "36fc40a8ba388600": "Votre session a expiré",
   "3701c1824a7a9640": "Le flux de l’appareil est bloqué. Reconnexion…",
   "3706b4712aa54731": "Connectez-vous à cet environnement avant de l’associer directement.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " sur ", ["total"], " en échec"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Cet ordinateur exécute une ancienne version de Bottega",
   "370ab0d10ab2b0a8": ["Téléchargement : ", ["downloaded"], " Mo sur ", ["total"], "."],
   "3711f35d0ee40449": "Ajout du contexte joint à ce message en cours.",
@@ -6827,7 +6827,6 @@
   "3d9761e81798fcd8": "Reprendre",
   "3d9a2f6b9c114039": "Fournisseurs",
   "3d9febf0b185622d": "Portées du client",
-  "3da1c6c4ef6f1238": [["failed"], " sur ", ["total"], " en échec"],
   "3da624da55ad2e4d": "Fusion non autorisée",
   "3da73251e71a30f9": "Archives",
   "3da7bd7eaf07f4f9": "Impossible de charger le manifeste des licences.",
@@ -9283,6 +9282,13 @@
     ["host"],
     " vérifie leurs règles avant de les fusionner ou de les mettre en file d’attente, puis fait le rebase du reste de la pile après la fusion."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de plus. Continuez à taper pour affiner la liste."
+  ],
   "522d9cf03359e241": "En attente",
   "5244241e89e12045": ["Proposer ", ["label"], " lors de l’ajout ou de la publication d’un projet"],
   "5247616dc4bf5c38": "Désactivé",
@@ -10396,6 +10402,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continuer sur une autre machine",
+  "5c23379d2645fdf4": [["shortcut"], " pour ajouter à la revue"],
   "5c23d2d657239075": "Impossible d’utiliser la racine du système de fichiers comme répertoire AVD.",
   "5c2603b05a2d3421": ["Télécharger ", ["label"]],
   "5c2718d4f7ef8bb4": "Échec de l’authentification.",
@@ -21414,7 +21421,6 @@
     },
     ". L’agent peut utiliser ce lien tel quel ; modifiez ses autorisations dans Réglages → Connexion."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " pour envoyer"],
   "be81ceabbb653b72": ["Modification de ", ["label"]],
   "be82bbfef472ab44": "Aucun paramètre trouvé",
   "be82c3e203203181": "Tout le monde",
@@ -23613,6 +23619,16 @@
   "d20f79d41609a48e": "Bloc de code de la discussion",
   "d2163c2201ff8bd5": "Batterie",
   "d2186474e9a34805": "Serveur",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " lu sur ", ["total"]],
+        "other": [["reviewed"], " lus sur ", ["total"]]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Résolvez toutes les discussions avant de fusionner",
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d239ed7c6e542da6": "WSL uniquement",

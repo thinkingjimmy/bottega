@@ -2475,16 +2475,6 @@
   ],
   "16cb762620e33d30": "Manifestet för öppen källkodslicenser har ett format som inte stöds.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " av ", ["total"], " läst"],
-        "other": [["reviewed"], " av ", ["total"], " lästa"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [["target"], " kan inte länka tillbaka: Länkade miljöer är avstängt där."],
   "16e9aabb21d65288": "Webbläsarens zoom",
   "16eb9cfd35dd38cd": "Leverantörens inloggningsterminal är inte längre tillgänglig.",
@@ -5188,6 +5178,7 @@
   "3077560fdab78024": "Hantera schemalagda uppgifter",
   "3086508951da85a5": "Checka ut filer",
   "3086b6040d9dca6a": "Vad får appen göra?",
+  "308d63ff319ecd7c": [["shortcut"], " för att lägga till i utkastet"],
   "308e55392bd026ba": [
     "Öppna bilagan på",
     " ",
@@ -5904,6 +5895,15 @@
   "36fc40a8ba388600": "Din inloggning har gått ut",
   "3701c1824a7a9640": "Enhetsströmmen stannade. Återansluter…",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " av ", ["total"], " misslyckades"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Den här datorn kör en äldre version av Bottega",
   "370ab0d10ab2b0a8": ["Laddar ned ", ["downloaded"], " av ", ["total"], " MB."],
   "3711f35d0ee40449": "Hämtar fortfarande bifogad kontext till det här meddelandet.",
@@ -6754,7 +6754,6 @@
   "3d9761e81798fcd8": "Återuppta",
   "3d9a2f6b9c114039": "Leverantörer",
   "3d9febf0b185622d": "Klientomfång",
-  "3da1c6c4ef6f1238": [["failed"], " av ", ["total"], " misslyckades"],
   "3da624da55ad2e4d": "Saknar behörighet att slå ihop",
   "3da73251e71a30f9": "Arkiv",
   "3da7bd7eaf07f4f9": "Licensmanifestet kunde inte läsas in.",
@@ -9169,6 +9168,13 @@
     ["host"],
     " kontrollerar sina regler innan de mergas eller köas och rebasar resten av stacken efter mergen."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " till. Fortsätt skriva för att begränsa listan."
+  ],
   "522d9cf03359e241": "Väntar",
   "5244241e89e12045": ["Erbjud ", ["label"], " när ett projekt läggs till eller publiceras"],
   "5247616dc4bf5c38": "Av",
@@ -10257,6 +10263,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Fortsätt på en annan dator",
+  "5c23379d2645fdf4": [["shortcut"], " för att lägga till i granskningen"],
   "5c23d2d657239075": "Det går inte att använda en filsystemsrot som AVD-katalog.",
   "5c2603b05a2d3421": ["Ladda ned ", ["label"]],
   "5c2718d4f7ef8bb4": "Autentiseringen misslyckades.",
@@ -21145,7 +21152,6 @@
     },
     ". Agenten kan använda den länken som den är; ändra behörigheter i Inställningar → Anslut."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " för att skicka"],
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
   "be82bbfef472ab44": "Inga inställningar hittades",
   "be82c3e203203181": "Vem som helst",
@@ -23317,6 +23323,16 @@
   "d20f79d41609a48e": "Kodblock i chatten",
   "d2163c2201ff8bd5": "Batteri",
   "d2186474e9a34805": "Server",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " av ", ["total"], " läst"],
+        "other": [["reviewed"], " av ", ["total"], " lästa"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Lös alla diskussioner innan du mergar",
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d239ed7c6e542da6": "Endast WSL",
