@@ -251,7 +251,8 @@ export interface ComposerPromptEditorProps {
   skills: ReadonlyArray<ServerProviderSkill>;
   disabled: boolean;
   workspaceUnavailable?: boolean;
-  placeholder: string;
+  // bottega: A responsive hint keeps the complete instructions for screen readers.
+  placeholder: string | { readonly label: string; readonly content: ReactNode };
   /** Rendered after the placeholder text, such as a key hint. */
   placeholderSuffix?: ReactNode;
   ariaLabel?: string | undefined;
@@ -1646,7 +1647,8 @@ function ComposerPromptEditorTiptapInner(
             : {}),
         }
       : {}),
-    "aria-placeholder": placeholder,
+    // bottega: Visual hints can be shorter than the accessible label.
+    "aria-placeholder": typeof placeholder === "string" ? placeholder : placeholder.label,
   };
 
   const capturedPastes = useRef(new WeakMap<ClipboardEvent, PastedComposerClipboard>());
@@ -2888,7 +2890,8 @@ function ComposerPromptEditorTiptapInner(
                   placeholderClassName,
                 )}
               >
-                {placeholder}
+                {/* bottega: Render the responsive hint only while the editor is empty. */}
+                {typeof placeholder === "string" ? placeholder : placeholder.content}
                 {placeholderSuffix}
               </div>
             ) : null}

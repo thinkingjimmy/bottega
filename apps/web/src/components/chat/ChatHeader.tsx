@@ -304,6 +304,8 @@ export const ChatHeader = memo(function ChatHeader({
       />
       <MiddleTruncate
         data-slot="workspace-breadcrumb-text"
+        // bottega: Keep the project icon, tooltip and accessible name in narrow cards.
+        className="@max-[26.25rem]/chat-card:sr-only"
         value={activeProjectName ?? ""}
         showTitle={false}
         variant="cap-aligned"
@@ -317,6 +319,8 @@ export const ChatHeader = memo(function ChatHeader({
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
         // bottega: Only overlaid window controls require a reserved inset.
         !groupCard && (rightPanelOpen ? "pr-10" : "pr-24"),
+        // bottega: The shelf owns the window controls above these cards.
+        "@max-[26.25rem]/chat-card:[[data-multi-column-workspace=active]_&]:pr-0",
       )}
       // bottega: Grow the idle header's right inset when Multi-column overlays widen past pr-24.
       style={multiColumnIdleHeaderPaddingStyle(!groupCard && !rightPanelOpen)}
@@ -324,7 +328,8 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="flex-1 overflow-clip [overflow-clip-margin:2px]"
+        // bottega: Keep a single small gap between the project icon and the title.
+        className="flex-1 overflow-clip [overflow-clip-margin:2px] @max-[26.25rem]/chat-card:[&>ol]:gap-1.5"
       >
         {activeProject ? (
           <>
@@ -363,7 +368,8 @@ export const ChatHeader = memo(function ChatHeader({
                 </Tooltip>
               )}
             </WorkspaceBreadcrumbItem>
-            <WorkspaceBreadcrumbSeparator>
+            {/* bottega: The project separator follows its text label. */}
+            <WorkspaceBreadcrumbSeparator className="@max-[26.25rem]/chat-card:hidden">
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
           </>

@@ -1,0 +1,31 @@
+/**
+ * [INPUT]: Desktop conversation cards and their available inline size.
+ * [OUTPUT]: Shared message and composer padding and compact chat controls.
+ * [POS]: Card content styles independent of workspace sizing and shelf behavior.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+[data-chat-column][data-shelf-column],
+[data-thread-group-drag-card] > [data-drag-content],
+[data-preview-panel-mode="inline"]:is(
+  [data-multi-column-card-category="chat"],
+  [data-multi-column-card-category="subagent"]
+) {
+  container: chat-card / inline-size;
+  /* The lane and the width probe both resolve this percentage against the canvas. */
+  --chat-lane-padding: clamp(0.75rem, 10% - 1.0625rem, 3rem);
+}
+
+@container chat-card (width < 33.75rem) {
+  /* Let the editor grow as the user types without reserving a second empty line. */
+  [data-chat-composer-body] .composer-tiptap {
+    min-height: round(up, 1lh + --spacing(2), 1px);
+  }
+
+  /* Move a short identifier intact to the next line. Longer tokens still wrap. */
+  .chat-markdown :is(p, li) code[data-inline-code] {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

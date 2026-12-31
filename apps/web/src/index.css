@@ -12,6 +12,8 @@
 @import "@t3tools/shared/bottega/tokens.css" layer(theme);
 /* bottega: Keep short CJK headers readable beside long inline code. */
 @import "./bottega/markdown/tables.css";
+/* bottega: Fit each conversation to its own card in a multi-column workspace. */
+@import "./bottega/panel/multiColumnChat.css";
 /* The terminal surface builds its DOM with utility classes from the shared package. */
 @source "../../../packages/terminal-ghostty/src";
 
@@ -182,6 +184,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-native-controls-inset: 0px;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
   --chat-content-max-width: 46rem;
+  /* bottega: Conversation cards can override the default chat gutter. */
+  --chat-lane-padding: 0.75rem;
   --html-preview-max-width: var(--chat-content-max-width);
   --thread-details-panel-width: 17.5rem;
   /* The prompt on phones: iOS zooms into any input under 16px on focus. */
@@ -194,6 +198,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant sm {
     --workspace-gutter: 1.25rem;
+    /* bottega: Keep the normal desktop gutter outside cards. */
+    --chat-lane-padding: 3rem;
     --workspace-titlebar-control-size: 1.75rem;
   }
 
@@ -3005,20 +3011,22 @@ code {
 }
 
 @layer components {
+  /* bottega: The timeline, composer and canvas width probe share one responsive gutter. */
   .chat-composer-lane {
     padding-inline-start: calc(
-      env(safe-area-inset-left) + 0.75rem + var(--chat-lane-inset-start, 0px)
+      env(safe-area-inset-left) + var(--chat-lane-padding) + var(--chat-lane-inset-start, 0px)
     );
     padding-inline-end: calc(
-      env(safe-area-inset-right) + 0.75rem + var(--chat-lane-inset-end, 0px)
+      env(safe-area-inset-right) + var(--chat-lane-padding) + var(--chat-lane-inset-end, 0px)
     );
   }
   [data-chat-canvas] .messages-timeline-scroll {
     padding-inline-start: calc(
-      0.75rem + var(--chat-lane-inset-start, 0px) - var(--chat-timeline-gutter, 0px)
+      var(--chat-lane-padding) + var(--chat-lane-inset-start, 0px) -
+        var(--chat-timeline-gutter, 0px)
     );
     padding-inline-end: calc(
-      0.75rem + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
+      var(--chat-lane-padding) + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
     );
   }
   /* Stop inheritance here, or every resize step restyles each message. A direct child that reads
@@ -3033,36 +3041,10 @@ code {
     inset-inline-start: var(--chat-lane-inset-start, 0px);
     inset-inline-end: var(--chat-lane-inset-end, 0px);
   }
-  @media (min-width: 640px) {
-    .chat-composer-lane {
-      padding-inline-start: calc(
-        env(safe-area-inset-left) + 3rem + var(--chat-lane-inset-start, 0px)
-      );
-      padding-inline-end: calc(env(safe-area-inset-right) + 3rem + var(--chat-lane-inset-end, 0px));
-    }
-    [data-chat-canvas] .messages-timeline-scroll {
-      padding-inline-start: calc(
-        3rem + var(--chat-lane-inset-start, 0px) - var(--chat-timeline-gutter, 0px)
-      );
-      padding-inline-end: calc(
-        3rem + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
-      );
-    }
-  }
   /* bottega: Keep Base's narrow third-column conversation pane from inheriting the 3rem desktop gutter. */
-  [data-base-chat-pane] .chat-composer-lane {
-    padding-inline-start: calc(
-      env(safe-area-inset-left) + 1rem + var(--chat-lane-inset-start, 0px)
-    );
-    padding-inline-end: calc(env(safe-area-inset-right) + 1rem + var(--chat-lane-inset-end, 0px));
-  }
+  [data-base-chat-pane] .chat-composer-lane,
   [data-base-chat-pane] [data-chat-canvas] .messages-timeline-scroll {
-    padding-inline-start: calc(
-      1rem + var(--chat-lane-inset-start, 0px) - var(--chat-timeline-gutter, 0px)
-    );
-    padding-inline-end: calc(
-      1rem + var(--chat-lane-inset-end, 0px) - var(--chat-timeline-gutter, 0px)
-    );
+    --chat-lane-padding: 1rem;
   }
 }
 
