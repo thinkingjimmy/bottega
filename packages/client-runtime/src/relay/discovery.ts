@@ -428,13 +428,16 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* (
         // bottega: The same list was read again, so what it says is this recent.
         yield* SubscriptionRef.update(state, (current) => ({ ...current, listedAt }));
         // A refresh already holding the lock checks every status itself; one queued behind
-        // this recheck publishes after it, so a late reply never overwrites newer state.
+        // this recheck publishes after it, so a late reply never overwrites newer state. After one
+        // that finished during this check, `listed` may be the older answer: list again.
         return yield* refreshLock.withPermitsIfAvailable(1)(
-          Effect.forEach(
-            listed,
-            (environment) => refreshStatus(generation, clerkToken, environment),
-            { concurrency: "unbounded", discard: true },
-          ).pipe(Effect.andThen(startFocusCooldown(generation))),
+          known === current.environments
+            ? Effect.forEach(
+                listed,
+                (environment) => refreshStatus(generation, clerkToken, environment),
+                { concurrency: "unbounded", discard: true },
+              ).pipe(Effect.andThen(startFocusCooldown(generation)))
+            : Ref.set(registrationCheckRequested, true),
         );
       }
       yield* refresh;
