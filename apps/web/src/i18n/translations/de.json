@@ -2491,16 +2491,6 @@
   ],
   "16cb762620e33d30": "Das Manifest der Open-Source-Lizenzen hat ein nicht unterstütztes Format.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " von ", ["total"], " gelesen"],
-        "other": [["reviewed"], " von ", ["total"], " gelesen"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " kann nicht zurückverknüpfen: Verknüpfte Umgebungen sind dort aus."
@@ -5220,6 +5210,7 @@
   "3077560fdab78024": "Geplante Aufgaben verwalten",
   "3086508951da85a5": "Dateien auschecken",
   "3086b6040d9dca6a": "Was kann die App?",
+  "308d63ff319ecd7c": [["shortcut"], ", um zum Entwurf hinzuzufügen"],
   "308e55392bd026ba": [
     "Anhang auf",
     " ",
@@ -5947,6 +5938,15 @@
   "36fc40a8ba388600": "Anmeldung abgelaufen",
   "3701c1824a7a9640": "Der Gerätestream stockt. Verbinde neu…",
   "3706b4712aa54731": "Verbinde dich mit dieser Umgebung, bevor du direkt koppelst.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " von ", ["total"], " fehlgeschlagen"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Auf diesem Computer läuft eine ältere Version von Bottega",
   "370ab0d10ab2b0a8": [["downloaded"], " von ", ["total"], " MB werden heruntergeladen."],
   "3711f35d0ee40449": "Angehängter Kontext wird noch in diese Nachricht übernommen.",
@@ -6806,7 +6806,6 @@
   "3d9761e81798fcd8": "Fortsetzen",
   "3d9a2f6b9c114039": "Anbieter",
   "3d9febf0b185622d": "Client-Berechtigungen",
-  "3da1c6c4ef6f1238": [["failed"], " von ", ["total"], " fehlgeschlagen"],
   "3da624da55ad2e4d": "Keine Merge-Rechte",
   "3da73251e71a30f9": "Archivieren",
   "3da7bd7eaf07f4f9": "Das Lizenzmanifest konnte nicht geladen werden.",
@@ -9268,6 +9267,25 @@
     ["host"],
     " prüft ihre Regeln, bevor sie gemergt oder eingereiht werden, und rebased nach dem Mergen den restlichen Stack."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "t": "Plural",
+      "i": 2,
+      "d": {
+        "b": {
+          "one": "weiterer",
+          "other": "weitere"
+        },
+        "t": "p"
+      }
+    },
+    ". Tippe weiter, um die Liste einzugrenzen."
+  ],
   "522d9cf03359e241": "Wartet",
   "5244241e89e12045": [["label"], " beim Hinzufügen oder Veröffentlichen eines Projekts anbieten"],
   "5247616dc4bf5c38": "Aus",
@@ -10375,6 +10393,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Auf einem anderen Rechner fortsetzen",
+  "5c23379d2645fdf4": [["shortcut"], ", um zum Review hinzuzufügen"],
   "5c23d2d657239075": "Ein Dateisystem-Stammverzeichnis kann nicht als AVD-Verzeichnis verwendet werden.",
   "5c2603b05a2d3421": [["label"], " herunterladen"],
   "5c2718d4f7ef8bb4": "Authentifizierung fehlgeschlagen.",
@@ -21380,7 +21399,6 @@
     },
     " verknüpft. Der Agent kann diese Verknüpfung nutzen; Berechtigungen lassen sich unter Einstellungen → Verbinden ändern."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " zum Senden"],
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
   "be82bbfef472ab44": "Keine Einstellungen gefunden",
   "be82c3e203203181": "Beliebig",
@@ -23565,6 +23583,16 @@
   "d20f79d41609a48e": "Codeblock im Chat",
   "d2163c2201ff8bd5": "Akku",
   "d2186474e9a34805": "Server",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " von ", ["total"], " gelesen"],
+        "other": [["reviewed"], " von ", ["total"], " gelesen"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Löse alle Diskussionen vor dem Mergen",
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
   "d239ed7c6e542da6": "Nur WSL",

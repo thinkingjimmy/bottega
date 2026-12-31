@@ -1,10 +1,13 @@
-# T3 Code Android cold-start Baseline Profile
+# Bottega Android cold-start Baseline Profile
 # Derived from cold-start ART profiles captured on Galaxy S25 Ultra (Android 16).
 # Neither React Native nor Expo ships library baseline profiles; covering their
 # cold-start packages plus Compose and Kotlin reflection lets Play Store cloud
 # profiles and ProfileInstaller AOT-compile one-shot launch paths at install.
 
 # App entrypoint & native bridge
+# bottega: Include Bottega's Android application package alongside upstream's entrypoint rules.
+Lapp/getbottega/mobile/**;
+HSPLapp/getbottega/mobile/**;->**(**)**
 Lcom/t3tools/t3code/**;
 HSPLcom/t3tools/t3code/**;->**(**)**
 
@@ -20,7 +23,7 @@ HSPLcom/facebook/jni/**;->**(**)**
 Lcom/facebook/yoga/**;
 HSPLcom/facebook/yoga/**;->**(**)**
 
-# Expo Modules Core, Kotlin reflection registration, Updates, Compose UI, T3 native controls
+# Expo Modules Core, Kotlin reflection registration, Updates, Compose UI, Bottega native controls
 Lexpo/modules/kotlin/**;
 HSPLexpo/modules/kotlin/**;->**(**)**
 Lexpo/modules/core/**;

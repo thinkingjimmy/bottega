@@ -2489,16 +2489,6 @@
   ],
   "16cb762620e33d30": "El manifiesto de licencias de código abierto tiene un formato no compatible.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " de ", ["total"], " leído"],
-        "other": [["reviewed"], " de ", ["total"], " leídos"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " no puede vincularse de vuelta: Entornos vinculados está desactivado allí."
@@ -5208,6 +5198,7 @@
   "3077560fdab78024": "Gestionar tareas programadas",
   "3086508951da85a5": "Hacer checkout de archivos",
   "3086b6040d9dca6a": "¿Qué puede hacer la app?",
+  "308d63ff319ecd7c": [["shortcut"], " para añadir al borrador"],
   "308e55392bd026ba": [
     "Abrir el adjunto en",
     " ",
@@ -5929,6 +5920,16 @@
   "36fc40a8ba388600": "Tu sesión ha caducado",
   "3701c1824a7a9640": "La transmisión del dispositivo se atascó. Reconectando…",
   "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "one": [["failed"], " de ", ["total"], " falló"],
+        "other": [["failed"], " de ", ["total"], " fallaron"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Este ordenador ejecuta una versión anterior de Bottega",
   "370ab0d10ab2b0a8": ["Descargando ", ["downloaded"], " de ", ["total"], " MB."],
   "3711f35d0ee40449": "Aún se está incorporando el contexto adjunto a este mensaje.",
@@ -6792,7 +6793,6 @@
   "3d9761e81798fcd8": "Reanudar",
   "3d9a2f6b9c114039": "Proveedores",
   "3d9febf0b185622d": "Ámbitos del cliente",
-  "3da1c6c4ef6f1238": [["failed"], " de ", ["total"], " fallaron"],
   "3da624da55ad2e4d": "Sin permiso para fusionar",
   "3da73251e71a30f9": "Archivados",
   "3da7bd7eaf07f4f9": "No se pudo cargar el manifiesto de licencias.",
@@ -9225,6 +9225,13 @@
     ["host"],
     " comprueba sus reglas antes de fusionarlas o ponerlas en cola, y hace rebase del resto de la pila después de fusionar."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " más. Sigue escribiendo para acotar la lista."
+  ],
   "522d9cf03359e241": "Esperando",
   "5244241e89e12045": ["Ofrecer ", ["label"], " al añadir o publicar un proyecto"],
   "5247616dc4bf5c38": "Desactivado",
@@ -10333,6 +10340,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continuar en otra máquina",
+  "5c23379d2645fdf4": [["shortcut"], " para añadir a la revisión"],
   "5c23d2d657239075": "No se puede usar la raíz del sistema de archivos como directorio de AVD.",
   "5c2603b05a2d3421": ["Descargar ", ["label"]],
   "5c2718d4f7ef8bb4": "Falló la autenticación.",
@@ -21311,7 +21319,6 @@
     },
     ". El agente puede usar ese vínculo tal cual; cambia sus permisos en Ajustes → Conectar."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " para enviar"],
   "be81ceabbb653b72": ["Editando ", ["label"]],
   "be82bbfef472ab44": "No se encontraron ajustes",
   "be82c3e203203181": "Cualquiera",
@@ -23488,6 +23495,16 @@
   "d20f79d41609a48e": "Bloque de código del chat",
   "d2163c2201ff8bd5": "Batería",
   "d2186474e9a34805": "Servidor",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " de ", ["total"], " leído"],
+        "other": [["reviewed"], " de ", ["total"], " leídos"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Resuelve todas las conversaciones antes de fusionar",
   "d233ff3336e524e0": [["days"], " a las ", ["time"]],
   "d239ed7c6e542da6": "Solo WSL",

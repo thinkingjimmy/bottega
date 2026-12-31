@@ -1484,8 +1484,9 @@ describe("DesktopWindow", () => {
           const popout = makeFakeBrowserWindow();
           let bounds = { x: 420, y: 60, width: 1080, height: 800 };
           popout.getBounds.mockImplementation(() => bounds);
-          popout.setBounds.mockImplementation((next: typeof bounds) => {
-            bounds = next;
+          // bottega: Electron's setBounds mock accepts Partial<Rectangle>.
+          popout.setBounds.mockImplementation((next: Partial<Electron.Rectangle>) => {
+            bounds = { ...bounds, ...next };
           });
           didCreateWindow(popout.window, { frameName: `t3-thread-popout:${index}` });
           return popout;

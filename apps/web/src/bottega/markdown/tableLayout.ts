@@ -139,9 +139,9 @@ function observeMarkdownTable(table: HTMLTableElement | null, settled: boolean) 
 }
 
 /** Find uses physical coordinates, including for tables with their first column on the right. */
-export function markdownViewportBounds(viewport: HTMLElement, range: Range): DOMRect {
+export function markdownViewportBounds(viewport: Element, range: Range): DOMRect {
   const bounds = viewport.getBoundingClientRect();
-  const side = viewport.dataset.pinnedColumn;
+  const side = viewport instanceof HTMLElement ? viewport.dataset.pinnedColumn : undefined;
   if (!side) return bounds;
   const first = range.startContainer.parentElement?.closest("tr")?.cells[0];
   if (!first || first.contains(range.startContainer)) return bounds;
