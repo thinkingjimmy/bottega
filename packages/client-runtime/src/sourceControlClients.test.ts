@@ -3,12 +3,9 @@ import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { mSource, type M } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  appSignInTargetForRemote,
-  sourceControlClients,
-  // bottega: Verify sourceControlHostSettingsFields translates field text through the message resolver.
-  sourceControlHostSettingsFields,
-} from "./sourceControlClients.ts";
+import { appSignInTargetForRemote, sourceControlClients } from "./sourceControlClients.ts";
+// bottega: Verify sourceControlCredentials translates field text through the message resolver.
+import { sourceControlCredentials } from "./sourceControlCredentials.ts";
 
 const parse = (url: string) => {
   const parsed = sourceControlClients.parseChangeRequestUrl(url);
@@ -254,25 +251,25 @@ describe("appSignInTargetForRemote", () => {
 });
 
 // bottega: Mobile host forms must resolve translated schema field labels and descriptions.
-describe("sourceControlHostSettingsFields", () => {
+describe("sourceControlCredentials", () => {
   it("translates Bitbucket Data Center labels and descriptions through the active resolver", () => {
-    const settings = sourceControlClients.get("bitbucket-data-center").settings!;
-    const defaults = sourceControlHostSettingsFields(settings);
+    const definition = sourceControlClients.get("bitbucket-data-center");
+    const defaults = sourceControlCredentials({ sourceControlHosts: {} }, definition);
     const resolve: M = (encodedMsg, options) => {
       const text = mSource(encodedMsg, options);
       return (typeof text === "string" ? `loc:${text}` : text) as typeof text;
     };
 
-    expect(defaults.map((field) => ({ key: field.key, secret: field.secret }))).toEqual([
-      { key: "serverUrl", secret: undefined },
-      { key: "accessToken", secret: true },
+    expect(defaults.map((field) => ({ id: field.id, secret: field.secret }))).toEqual([
+      { id: "serverUrl", secret: false },
+      { id: "accessToken", secret: true },
     ]);
-    expect(sourceControlHostSettingsFields(settings, resolve)).toMatchObject(
+    expect(sourceControlCredentials({ sourceControlHosts: {} }, definition, resolve)).toMatchObject(
       defaults.map((field) => ({
-        key: field.key,
+        id: field.id,
         label: `loc:${field.label}`,
         description: `loc:${field.description}`,
-        ...(field.secret ? { secret: true } : {}),
+        secret: field.secret,
       })),
     );
   });
