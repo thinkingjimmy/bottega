@@ -421,6 +421,7 @@ export function browseComposerThreadItems(
           : machine === undefined
             ? resolve(msg({ context: "noun, search result type" })`Thread`)
             : resolve(msg`Thread on ${{ machine }}`),
+        matchedByTypo: false,
       };
     });
 }

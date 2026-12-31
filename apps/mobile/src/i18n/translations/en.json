@@ -1590,6 +1590,16 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    "Snoozed, ",
+    [
+      "hours",
+      "plural",
+      {
+        "other": [["remaining"], " left"]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     "Close ",
     [
@@ -4638,6 +4648,7 @@
   ],
   "49bca132e5515463": "Rewriting guide",
   "49be54dbb30869ff": [["hours"], "h ", ["seconds"], "s"],
+  "49bebc42afdc9546": "This folder's name ends in whitespace, which project paths cannot keep. Rename the folder, then choose it again.",
   "49c4cd88ca4d260a": "No activity in this window.",
   "49c5e715b09877f2": ["Playback speed: ", ["speed"], "×"],
   "49c9534958ff7cf8": "Recently modified",
@@ -4997,6 +5008,7 @@
   "505fb5b0a5ca1385": "Agent activity updates are enabled for eligible environments.",
   "506a52049f391bdb": ["Saved on ", ["environment"], " for all your devices."],
   "5082405bb2a3d920": "This connection cannot add projects.",
+  "5093c19f0ac39374": "The Bottega Connect session is unavailable.",
   "50951bedd6826c3c": "You can't edit this comment.",
   "50961c67ff831d25": "Cancelled",
   "5097e97ca9105f0b": "Attempts",
@@ -11764,6 +11776,7 @@
   "b61b6fd318d4cd4c": "No prefix",
   "b626be04f15c5cbd": ["Open ", ["path"], " at line ", ["line"], " in full diff"],
   "b62a86a779ee0f28": "This context selection is too large to copy. Select fewer items.",
+  "b63d4751811bce1d": "It was already removed or linked again. Check the updated list and try again.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Could not read linked Bottega account account.",
   "b64f938e8214f6f9": "Copy line",
@@ -12924,7 +12937,6 @@
   "c91c01fe3601b4bb": "Write guide",
   "c91d9833437dbf90": "The reset time has passed. Retry the thread manually.",
   "c91ec63c9409a518": "Move to top",
-  "c92b6506debbe40f": ["Snoozed, ", ["time"], " left"],
   "c93152b30d9da0fb": "File unavailable",
   "c935146ed628e321": "This preview exceeds the size limit. Changes shown are incomplete.",
   "c9490daa2b447b64": "Discard draft?",
@@ -14864,6 +14876,16 @@
   "e476c7992bc7bd3e": "Reclaim database space",
   "e47bff1f4fec4e62": ["Source control operation '", ["operation"], "' is unavailable."],
   "e484739922d1e141": ["Previews stop at ", ["size"], ". Save the file to open it in another app."],
+  "e48dba0e71d104c4": [
+    "Snoozed, ",
+    [
+      "minutes",
+      "plural",
+      {
+        "other": [["remaining"], " left"]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "Base URL",
   "e4a4479ddf39a081": "environment",
   "e4a5c813644623b8": "Already linked",
@@ -16299,6 +16321,16 @@
   "fcbb0fb807f28ffe": "Show provider account",
   "fcbc7f7fe0d10ae4": "Runs instead of the registry's program.",
   "fcbef7fd17c01bd5": "Device options",
+  "fcc134741bd4606a": [
+    "Snoozed, ",
+    [
+      "days",
+      "plural",
+      {
+        "other": [["remaining"], " left"]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Could not change the workspace.",
   "fcd5eac72140d837": "Update records",
   "fce66601871797c5": "Preview",

@@ -52,6 +52,8 @@ describe("connection layer relay adoption", () => {
       const calls: Array<string> = [];
       const registry = EnvironmentRegistry.EnvironmentRegistry.of({
         entries,
+        // bottega: Keep retained layer.test.ts mock aligned with EnvironmentRegistry.dropUnlisted.
+        dropUnlisted: () => Effect.void,
         register: (registration: ConnectionRegistration) =>
           Effect.gen(function* () {
             calls.push(registration.target.environmentId);

@@ -3045,6 +3045,17 @@
   "1b359f8b9282e4ce": ["More actions for ", ["computer"]],
   "1b394c980ee7868d": "Sprawdzanie uprawnień…",
   "1b40370b6fb3115f": ["Audio jest niedostępne. Otwórz ", ["name"]],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostała ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Poczekaj na przesłanie plików przed odłożeniem tego promptu",
   "1b458234866646f0": "Kod",
   "1b47646e9cbdde4c": "Mały",
@@ -4599,7 +4610,6 @@
   "28b12cbfd2d8ff59": ["Pobierz ", ["size"]],
   "28b1dbe7f0bc5e45": [["names"], " zareagowali emoji hurra"],
   "28b61d66af6934a2": "Odczyt cache",
-  "28b9ab2fb372233a": ["Uśpione, pozostało ", ["remaining"]],
   "28bd74dbcf420b82": "dysk pamięć automatyczne usuwanie usunięte zarchiwizowane wątki stare nieaktywne scalone dokończone niezmienione worktree przechowywanie dni projekt dziedzicz wyłącz własne",
   "28c084359377809a": "Ten zakup nie jest teraz dostępny dla Twojego konta.",
   "28c9236751e4e88b": "Zużycie na dole paska",
@@ -16649,6 +16659,7 @@
   "8bb7a4e386966933": "Usuń zbiór danych…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Rejestracja klienta",
+  "8bced69edaedbbaf": "Proces nie jest procesem potomnym serwera Bottega. Mógł już zakończyć działanie.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -21590,6 +21601,7 @@
   "b628586cd575faab": ["Zamknij ", ["terminal"]],
   "b62fb1454a000d47": "Użyj pliku ustawień skrótów Twojego pulpitu. W Omarchy użyj własnego pliku powiązań, nie jego domyślnych.",
   "b632881170215ebf": "Przedłuż",
+  "b63d4751811bce1d": "Został już usunięty lub połączony ponownie. Sprawdź zaktualizowaną listę i spróbuj jeszcze raz.",
   "b6486e37687526b9": [
     "Nie można teraz wczytać innych urządzeń, więc ten komputer nie może połączyć się z ",
     ["device"],
@@ -27163,6 +27175,17 @@
   "e466d85b01957916": "Nie można otworzyć w przeglądarce",
   "e47bff1f4fec4e62": ["Operacja kontroli wersji '", ["operation"], "' jest niedostępna."],
   "e4881cc289fa945c": "To usuwa tutaj jego parowanie, poświadczenia i zbuforowane wątki.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostała ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Klonuj na ", ["machine"]],
   "e4955b221bd7c8ed": "Osiągnięto limit profili. Wybierz istniejący profil, do którego chcesz zaimportować.",
   "e49961fa6e1aa29c": ["Usuń motywy z ", ["collectionLabel"]],
@@ -29871,6 +29894,17 @@
   "fcb5f3c4d4753326": "To połączenie nie może zatwierdzać poleceń. Użyj klienta, który może korzystać z terminala.",
   "fcbc7f7fe0d10ae4": "Uruchamiany zamiast programu z rejestru.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostał ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Wybierz projekt",
   "fcc675dbe55a5611": "Autor",
   "fccf8a01b9edab46": "Domyślne się różnią. Wybierz jedno środowisko albo wspólny model, aby edytować wysiłek.",

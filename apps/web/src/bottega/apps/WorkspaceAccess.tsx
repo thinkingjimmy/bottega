@@ -308,6 +308,7 @@ export function useFileAuthority({ environmentId, owner }: Target, host: Workspa
       generation.current++;
     };
   }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- request is a useEffectEvent; these lifecycle boundaries intentionally trigger a refresh
     session,
     sessionGeneration,
     key,
@@ -333,6 +334,7 @@ export function useFileAuthority({ environmentId, owner }: Target, host: Workspa
       window.removeEventListener("pageshow", visible);
       document.removeEventListener("visibilitychange", visible);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- re-subscribe when environmentId or owner key changes
   }, [watch, environmentId, key, refresh]);
   async function decide(decision: ProjectFileDecision) {
     if (!state.access || !canRead || !canManage || offline || changing.current) return;

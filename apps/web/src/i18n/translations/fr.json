@@ -2888,6 +2888,15 @@
   "1b359f8b9282e4ce": ["Plus d’actions pour ", ["computer"]],
   "1b394c980ee7868d": "Vérification des autorisations…",
   "1b40370b6fb3115f": ["Audio indisponible. Ouvrir ", ["name"]],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Attendez la fin de l’envoi des fichiers avant de mettre ce prompt de côté",
   "1b458234866646f0": "Code",
   "1b47646e9cbdde4c": "Petit",
@@ -4370,7 +4379,6 @@
   "28b12cbfd2d8ff59": ["Télécharger ", ["size"]],
   "28b1dbe7f0bc5e45": [["names"], " a réagi avec l’emoji hourra"],
   "28b61d66af6934a2": "Lecture du cache",
-  "28b9ab2fb372233a": ["Reporté, encore ", ["remaining"]],
   "28bd74dbcf420b82": "disque stockage automatique supprimer supprimés fils archivés anciens inactifs fusionnés clos inchangés worktrees conservation jours projet hériter désactivé personnalisé",
   "28c084359377809a": "Cet achat n’est pas disponible pour votre compte pour le moment.",
   "28c9236751e4e88b": "Utilisation en bas de la barre",
@@ -15811,6 +15819,7 @@
   "8bb7a4e386966933": "Supprimer le jeu de données…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Enregistrement du client",
+  "8bced69edaedbbaf": "Le processus n’est pas un enfant du serveur Bottega. Il est peut-être déjà terminé.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -20465,6 +20474,7 @@
   "b628586cd575faab": ["Fermer ", ["terminal"]],
   "b62fb1454a000d47": "Utilisez le fichier de paramètres des raccourcis de votre bureau. Sous Omarchy, utilisez votre propre fichier de raccourcis, pas celui par défaut.",
   "b632881170215ebf": "Renouveler",
+  "b63d4751811bce1d": "Il a déjà été retiré ou associé à nouveau. Vérifiez la liste mise à jour et réessayez.",
   "b6486e37687526b9": [
     "Impossible de charger vos autres appareils pour le moment, cet ordinateur ne peut donc pas se connecter à ",
     ["device"],
@@ -25657,6 +25667,15 @@
     " » n’est pas disponible."
   ],
   "e4881cc289fa945c": "Cela oublie ici son appairage, ses identifiants et ses fils en cache.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Cloner sur ", ["machine"]],
   "e4955b221bd7c8ed": "Vous avez atteint la limite de profils. Choisissez un profil existant dans lequel importer.",
   "e49961fa6e1aa29c": ["Supprimer des thèmes de ", ["collectionLabel"]],
@@ -28270,6 +28289,15 @@
   "fcb5f3c4d4753326": "Cette connexion ne peut pas approuver de commandes. Utilisez un client qui peut utiliser le terminal.",
   "fcbc7f7fe0d10ae4": "S’exécute à la place du programme du registre.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Sélectionnez un projet",
   "fcc675dbe55a5611": "Auteur",
   "fccf8a01b9edab46": "Les valeurs par défaut diffèrent. Sélectionnez un environnement ou choisissez un modèle commun pour modifier l’effort.",

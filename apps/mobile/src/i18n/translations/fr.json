@@ -1615,6 +1615,15 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     "Fermer la ",
     [
@@ -4705,6 +4714,7 @@
   ],
   "49bca132e5515463": "Réécriture du guide",
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
+  "49bebc42afdc9546": "Le nom de ce dossier se termine par un caractère d’espacement, que les chemins de projet ne peuvent pas conserver. Renommez le dossier, puis sélectionnez-le de nouveau.",
   "49c4cd88ca4d260a": "Aucune activité dans cette fenêtre.",
   "49c5e715b09877f2": ["Vitesse de lecture : ", ["speed"], "×"],
   "49c9534958ff7cf8": "Modifiés récemment",
@@ -5076,6 +5086,7 @@
   "505fb5b0a5ca1385": "Les mises à jour d’activité des agents sont activées pour les environnements compatibles.",
   "506a52049f391bdb": ["Enregistré sur ", ["environment"], " pour tous vos appareils."],
   "5082405bb2a3d920": "Cette connexion ne peut pas ajouter de projets.",
+  "5093c19f0ac39374": "La session Bottega Connect est indisponible.",
   "50951bedd6826c3c": "Vous ne pouvez pas modifier ce commentaire.",
   "50961c67ff831d25": "Annulé",
   "5097e97ca9105f0b": "Tentatives",
@@ -11951,6 +11962,7 @@
   "b61b6fd318d4cd4c": "Aucun préfixe",
   "b626be04f15c5cbd": ["Ouvrir ", ["path"], " à la ligne ", ["line"], " dans le diff complet"],
   "b62a86a779ee0f28": "Cette sélection de contexte est trop volumineuse pour être copiée. Sélectionnez moins d’éléments.",
+  "b63d4751811bce1d": "Il a déjà été retiré ou associé à nouveau. Vérifiez la liste mise à jour et réessayez.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Impossible de lire le compte Bottega account associé.",
   "b64f938e8214f6f9": "Copier la ligne",
@@ -13147,7 +13159,6 @@
   "c91c01fe3601b4bb": "Rédiger le guide",
   "c91d9833437dbf90": "L’heure de réinitialisation est passée. Relancez le fil manuellement.",
   "c91ec63c9409a518": "Placer en haut",
-  "c92b6506debbe40f": ["Reporté, encore ", ["time"]],
   "c93152b30d9da0fb": "Fichier indisponible",
   "c935146ed628e321": "Cet aperçu dépasse la taille limite. Les modifications affichées sont incomplètes.",
   "c9490daa2b447b64": "Supprimer le brouillon ?",
@@ -15134,6 +15145,15 @@
     ["size"],
     ". Enregistrez le fichier pour l’ouvrir dans une autre app."
   ],
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "URL de base",
   "e4a4479ddf39a081": "environnement",
   "e4a5c813644623b8": "Déjà associée",
@@ -16622,6 +16642,15 @@
   "fcbb0fb807f28ffe": "Afficher le compte du fournisseur",
   "fcbc7f7fe0d10ae4": "S’exécute à la place du programme du registre.",
   "fcbef7fd17c01bd5": "Options de l’appareil",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Reporté, encore ", ["remaining"]]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
   "fcd5eac72140d837": "Modifier les enregistrements",
   "fce66601871797c5": "Aperçu",

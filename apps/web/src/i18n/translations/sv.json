@@ -2857,6 +2857,15 @@
   "1b359f8b9282e4ce": ["Fler åtgärder för ", ["computer"]],
   "1b394c980ee7868d": "Kontrollerar behörigheter…",
   "1b40370b6fb3115f": ["Ljudet är inte tillgängligt. Öppna ", ["name"]],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Vänta på filuppladdningarna innan du lägger undan den här prompten",
   "1b458234866646f0": "Kod",
   "1b47646e9cbdde4c": "Liten",
@@ -4326,7 +4335,6 @@
   "28b12cbfd2d8ff59": ["Ladda ned ", ["size"]],
   "28b1dbe7f0bc5e45": [["names"], " reagerade med hurra-emoji"],
   "28b61d66af6934a2": "Cacheläsning",
-  "28b9ab2fb372233a": ["Snoozad, ", ["remaining"], " kvar"],
   "28bd74dbcf420b82": "disk lagring automatisk ta bort borttagna arkiverade trådar gamla inaktiva mergade klara oförändrade worktrees kvarhållning dagar projekt ärv av anpassad",
   "28c084359377809a": "Det köpet är inte tillgängligt för ditt konto just nu.",
   "28c9236751e4e88b": "Användning längst ned",
@@ -15615,6 +15623,7 @@
   "8bb7a4e386966933": "Radera dataset…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Klientregistrering",
+  "8bced69edaedbbaf": "Processen är inte en underprocess till Bottega-servern. Den kan redan ha avslutats.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -20198,6 +20207,7 @@
   "b628586cd575faab": ["Stäng ", ["terminal"]],
   "b62fb1454a000d47": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. På Omarchy använder du din egen bindningsfil, inte dess standardfil.",
   "b632881170215ebf": "Förnya",
+  "b63d4751811bce1d": "Den har redan tagits bort eller länkats igen. Kontrollera den uppdaterade listan och försök igen.",
   "b6486e37687526b9": [
     "Det går inte att läsa in dina andra enheter just nu, så den här datorn kan inte ansluta till ",
     ["device"],
@@ -25345,6 +25355,15 @@
   "e466d85b01957916": "Det gick inte att öppna i webbläsaren",
   "e47bff1f4fec4e62": ["Versionshanteringsåtgärden ”", ["operation"], "” är inte tillgänglig."],
   "e4881cc289fa945c": "Det här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Klona till ", ["machine"]],
   "e4955b221bd7c8ed": "Du har nått gränsen för profiler. Välj en befintlig profil att importera till.",
   "e49961fa6e1aa29c": ["Ta bort teman från ", ["collectionLabel"]],
@@ -27921,6 +27940,15 @@
   "fcb5f3c4d4753326": "Den här anslutningen kan inte godkänna kommandon. Använd en klient som får använda terminalen.",
   "fcbc7f7fe0d10ae4": "Körs i stället för registrets program.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Välj ett projekt",
   "fcc675dbe55a5611": "Författare",
   "fccf8a01b9edab46": "Standardvärdena skiljer sig åt. Välj en miljö eller en gemensam modell för att redigera ansträngning.",

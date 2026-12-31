@@ -1646,6 +1646,17 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostała ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     "Zamknij ",
     [
@@ -4899,6 +4910,7 @@
   ],
   "49bca132e5515463": "Przepisywanie przewodnika",
   "49be54dbb30869ff": [["hours"], " godz. ", ["seconds"], " s"],
+  "49bebc42afdc9546": "Nazwa tego folderu kończy się białym znakiem, którego nie można zachować w ścieżce projektu. Zmień nazwę folderu i wybierz go ponownie.",
   "49c4cd88ca4d260a": "Brak aktywności w tym oknie.",
   "49c5e715b09877f2": ["Szybkość odtwarzania: ", ["speed"], "×"],
   "49c9534958ff7cf8": "Ostatnio modyfikowane",
@@ -5274,6 +5286,7 @@
   "505fb5b0a5ca1385": "Aktualizacje aktywności agenta są włączone dla kwalifikujących się środowisk.",
   "506a52049f391bdb": ["Zapisane w ", ["environment"], " dla wszystkich twoich urządzeń."],
   "5082405bb2a3d920": "To połączenie nie może dodawać projektów.",
+  "5093c19f0ac39374": "Sesja Bottega Connect jest niedostępna.",
   "50951bedd6826c3c": "Nie możesz edytować tego komentarza.",
   "50961c67ff831d25": "Anulowane",
   "5097e97ca9105f0b": "Próby",
@@ -12686,6 +12699,7 @@
   "b61b6fd318d4cd4c": "Bez prefiksu",
   "b626be04f15c5cbd": ["Otwórz ", ["path"], " w wierszu ", ["line"], " w pełnym diffie"],
   "b62a86a779ee0f28": "To zaznaczenie kontekstu jest zbyt duże, by je skopiować. Wybierz mniej elementów.",
+  "b63d4751811bce1d": "Został już usunięty lub połączony ponownie. Sprawdź zaktualizowaną listę i spróbuj jeszcze raz.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Could not read linked Bottega account account.",
   "b64f938e8214f6f9": "Skopiuj wiersz",
@@ -13973,7 +13987,6 @@
   "c91c01fe3601b4bb": "Napisz przewodnik",
   "c91d9833437dbf90": "Czas resetu minął. Ponów wątek ręcznie.",
   "c91ec63c9409a518": "Przenieś na górę",
-  "c92b6506debbe40f": ["Uśpione, pozostało ", ["time"]],
   "c93152b30d9da0fb": "Plik niedostępny",
   "c935146ed628e321": "Ten podgląd przekracza limit rozmiaru. Wyświetlane zmiany są niekompletne.",
   "c9490daa2b447b64": "Odrzucić szkic?",
@@ -16168,6 +16181,17 @@
     ["size"],
     ". Zapisz plik, aby otworzyć go w innej aplikacji."
   ],
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostała ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "Bazowy adres URL",
   "e4a4479ddf39a081": "środowisko",
   "e4a5c813644623b8": "Już powiązane",
@@ -17690,6 +17714,17 @@
   "fcbb0fb807f28ffe": "Pokaż konto dostawcy",
   "fcbc7f7fe0d10ae4": "Uruchamiany zamiast programu z rejestru.",
   "fcbef7fd17c01bd5": "Opcje urządzenia",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "few": ["Uśpione, pozostały ", ["remaining"]],
+        "one": ["Uśpione, pozostał ", ["remaining"]],
+        "other": ["Uśpione, pozostało ", ["remaining"]]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
   "fcd5eac72140d837": "Zaktualizuj rekordy",
   "fce66601871797c5": "Podgląd",

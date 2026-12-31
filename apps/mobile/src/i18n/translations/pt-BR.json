@@ -1610,6 +1610,16 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     "Fechar ",
     [
@@ -4693,6 +4703,7 @@
   ],
   "49bca132e5515463": "Reescrevendo guia",
   "49be54dbb30869ff": [["hours"], "h ", ["seconds"], "s"],
+  "49bebc42afdc9546": "O nome desta pasta termina com um caractere em branco que os caminhos de projeto não podem manter. Renomeie a pasta e selecione-a novamente.",
   "49c4cd88ca4d260a": "Nenhuma atividade nesta janela.",
   "49c5e715b09877f2": ["Velocidade de reprodução: ", ["speed"], "×"],
   "49c9534958ff7cf8": "Modificados recentemente",
@@ -5052,6 +5063,7 @@
   "505fb5b0a5ca1385": "As atualizações de atividade dos agentes estão ativadas para os ambientes compatíveis.",
   "506a52049f391bdb": ["Salvo em ", ["environment"], " para todos os seus dispositivos."],
   "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
+  "5093c19f0ac39374": "A sessão do Bottega Connect não está disponível.",
   "50951bedd6826c3c": "Você não pode editar este comentário.",
   "50961c67ff831d25": "Cancelado",
   "5097e97ca9105f0b": "Tentativas",
@@ -11901,6 +11913,7 @@
   "b61b6fd318d4cd4c": "Sem prefixo",
   "b626be04f15c5cbd": ["Abrir ", ["path"], " na linha ", ["line"], " no diff completo"],
   "b62a86a779ee0f28": "Esta seleção de contexto é grande demais para copiar. Selecione menos itens.",
+  "b63d4751811bce1d": "Ele já foi removido ou vinculado novamente. Confira a lista atualizada e tente de novo.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Não foi possível ler a conta vinculada do Bottega account.",
   "b64f938e8214f6f9": "Copiar linha",
@@ -13098,7 +13111,6 @@
   "c91c01fe3601b4bb": "Escrever guia",
   "c91d9833437dbf90": "O horário de renovação já passou. Tente a thread novamente manualmente.",
   "c91ec63c9409a518": "Mover para o início",
-  "c92b6506debbe40f": ["Adiada, faltam ", ["time"]],
   "c93152b30d9da0fb": "Arquivo indisponível",
   "c935146ed628e321": "Esta pré-visualização excede o limite de tamanho. As alterações mostradas estão incompletas.",
   "c9490daa2b447b64": "Descartar rascunho?",
@@ -15069,6 +15081,16 @@
     ["size"],
     ". Salve o arquivo para abri-lo em outro app."
   ],
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "URL base",
   "e4a4479ddf39a081": "ambiente",
   "e4a5c813644623b8": "Já vinculada",
@@ -16537,6 +16559,16 @@
   "fcbb0fb807f28ffe": "Mostrar conta do provedor",
   "fcbc7f7fe0d10ae4": "Executado no lugar do programa do registro.",
   "fcbef7fd17c01bd5": "Opções do dispositivo",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
   "fcd5eac72140d837": "Atualizar registros",
   "fce66601871797c5": "Pré-visualização",

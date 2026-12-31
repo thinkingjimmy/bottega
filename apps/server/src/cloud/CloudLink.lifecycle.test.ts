@@ -998,7 +998,12 @@ describe("releaseManagedTunnelOnShutdown", () => {
       const error = yield* link
         .reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3773")
         .pipe(Effect.flip);
-      expect(sentJson(requests[1]!.body)?.renewOnly).toBe(renewOnly);
+      // bottega: linkUnlessTurnedOff checks GET /v1/environments before the challenge and link POSTs.
+      const linkRequest = requests.find((request) =>
+        request.url.endsWith("/v1/client/environment-links"),
+      );
+      expect(linkRequest).toBeDefined();
+      expect(sentJson(linkRequest!.body)?.renewOnly).toBe(renewOnly);
       expect(CloudLink.shouldRetryCloudLink(error)).toBe(false);
       expect((yield* link.linkState()).linkRevoked).toBe(true);
     }).pipe(
@@ -1006,8 +1011,12 @@ describe("releaseManagedTunnelOnShutdown", () => {
         store,
         applyConfigCalls: [],
         requests,
-        respond: () =>
-          requests.length === 1
+        respond: (request) => {
+          // bottega: Answer the remote-control account check first, then challenge and link removal.
+          if (request.method === "GET" && request.url.endsWith("/v1/environments")) {
+            return Response.json({ environments: [] });
+          }
+          return request.url.endsWith("/v1/client/environment-link-challenges")
             ? Response.json({ challenge: "challenge-1", expiresAt: "2099-01-01T00:00:00.000Z" })
             : Response.json(
                 {
@@ -1017,7 +1026,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
                   traceId: "trace",
                 },
                 { status: 400 },
-              ),
+              );
+        },
       }),
     );
   });

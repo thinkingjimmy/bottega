@@ -142,6 +142,8 @@ export function setRoutesInCatalog(
   document: ConnectionCatalogDocument,
   environmentId: EnvironmentId,
   routes: ReadonlyArray<PersistedConnectionTarget>,
+  // bottega: Connect-account unlist drops Connect routes without suppressing future re-linking.
+  options?: { readonly rememberConnectRemoval?: boolean },
 ): ConnectionCatalogDocument {
   const kept = new Set(routes.map(routeKey));
   const dropped = catalogRoutes(document, environmentId).filter(
@@ -164,7 +166,9 @@ export function setRoutesInCatalog(
   return {
     ...removeRouteMetadata(document, dropped),
     // bottega: Keep discovery from restoring a dropped Connect route over an independent pairing.
-    ...(routes.length && dropped.some((target) => target._tag === "RelayConnectionTarget")
+    ...(options?.rememberConnectRemoval !== false &&
+    routes.length &&
+    dropped.some((target) => target._tag === "RelayConnectionTarget")
       ? { removedEnvironmentIds: rememberRemoval(document, environmentId) }
       : {}),
     targets: [...others.slice(0, insertAt), ...routes, ...others.slice(insertAt)],
@@ -247,7 +251,9 @@ export function removeConnectionFromCatalog(
     const kept = routesWithoutConnect(catalogRoutes(document, environmentId), (connectionId) =>
       document.profiles.find((profile) => profile.connectionId === connectionId),
     );
-    const next = setRoutesInCatalog(document, environmentId, kept);
+    const next = setRoutesInCatalog(document, environmentId, kept, {
+      rememberConnectRemoval: false,
+    });
     if (kept.length > 0) return next;
     const switchedOn = setConnectionEnabledInCatalog(next, environmentId, true);
     return {

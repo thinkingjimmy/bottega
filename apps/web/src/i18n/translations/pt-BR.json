@@ -2869,6 +2869,16 @@
   "1b359f8b9282e4ce": ["Mais ações para ", ["computer"]],
   "1b394c980ee7868d": "Verificando permissões…",
   "1b40370b6fb3115f": ["Áudio indisponível. Abrir ", ["name"]],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Aguarde o upload dos arquivos antes de guardar este prompt",
   "1b458234866646f0": "Código",
   "1b47646e9cbdde4c": "Pequeno",
@@ -4346,7 +4356,6 @@
   "28b12cbfd2d8ff59": ["Baixar ", ["size"]],
   "28b1dbe7f0bc5e45": [["names"], " reagiu com o emoji de comemoração"],
   "28b61d66af6934a2": "Leitura de cache",
-  "28b9ab2fb372233a": ["Adiada, faltam ", ["remaining"]],
   "28bd74dbcf420b82": "disco armazenamento automático excluir excluídas threads arquivadas antigas inativas mescladas concluídas worktrees inalterados retenção dias projeto herdar desativado personalizado",
   "28c084359377809a": "Essa compra não está disponível para a sua conta agora.",
   "28c9236751e4e88b": "Uso no rodapé",
@@ -15740,6 +15749,7 @@
   "8bb7a4e386966933": "Excluir conjunto de dados…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Registro do cliente",
+  "8bced69edaedbbaf": "O processo não é filho do Bottega Server. Ele pode já ter sido encerrado.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -20365,6 +20375,7 @@
   "b628586cd575faab": ["Fechar ", ["terminal"]],
   "b62fb1454a000d47": "Use o arquivo de configuração de atalhos do seu desktop. No Omarchy, use seu próprio arquivo de bindings, não os padrões dele.",
   "b632881170215ebf": "Renovar",
+  "b63d4751811bce1d": "Ele já foi removido ou vinculado novamente. Confira a lista atualizada e tente de novo.",
   "b6486e37687526b9": [
     "Não foi possível carregar seus outros dispositivos agora, portanto este computador não pode conectar a ",
     ["device"],
@@ -25537,6 +25548,16 @@
     "' não está disponível."
   ],
   "e4881cc289fa945c": "Isso esquece o pareamento, as credenciais e as threads em cache dele aqui.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Clonar em ", ["machine"]],
   "e4955b221bd7c8ed": "Você atingiu o limite de perfis. Escolha um perfil existente para importar.",
   "e49961fa6e1aa29c": ["Remover temas de ", ["collectionLabel"]],
@@ -28134,6 +28155,16 @@
   "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal.",
   "fcbc7f7fe0d10ae4": "Executado no lugar do programa do registro.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Adiada, falta ", ["remaining"]],
+        "other": ["Adiada, faltam ", ["remaining"]]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Selecione um projeto",
   "fcc675dbe55a5611": "Autor",
   "fccf8a01b9edab46": "Os padrões diferem. Selecione um ambiente ou escolha um modelo compartilhado para editar o esforço.",

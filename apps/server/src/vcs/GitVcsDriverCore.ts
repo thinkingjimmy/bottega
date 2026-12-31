@@ -12266,7 +12266,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   });
 
   // The ref's name holds the branch: a symbolic ref would dangle, and lose the commit, once that
-  // branch is deleted. Keyed by path because T3 homes can share a repository.
+  // branch is deleted. Keyed by path because Bottega homes can share a repository.
   const savedHeadPrefix = (worktreePath: string) =>
     workspaceKey(worktreePath).pipe(
       Effect.flatMap(sha256Hex),

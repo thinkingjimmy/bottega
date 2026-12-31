@@ -219,6 +219,8 @@ function startWithMissingWorktree(
           pruneWorktrees,
           createWorktree,
           listLocalBranchNames,
+          // bottega: Keep retained ProviderTurnStartService.test.ts mock aligned with findSavedWorktreeHead.
+          findSavedWorktreeHead: () => Effect.succeed(null),
           repositoryRoot: () => Effect.succeed(null),
         }),
         Layer.mock(ProjectService.ProjectService)({
@@ -403,6 +405,8 @@ const layerRestoreLeaseTest = () =>
           pruneWorktrees: () => Effect.void,
           createWorktree: restoreLeaseCreateWorktree,
           listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
+          // bottega: Keep retained ProviderTurnStartService.test.ts mock aligned with findSavedWorktreeHead.
+          findSavedWorktreeHead: () => Effect.succeed(null),
           repositoryRoot: () => Effect.succeed(null),
         }),
         Layer.mock(ProjectService.ProjectService)({
@@ -530,6 +534,8 @@ effectIt.effect("hands a checkout left by a failed recreate to the next restore 
               pruneWorktrees: () => Effect.void,
               createWorktree,
               listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
+              // bottega: Keep retained ProviderTurnStartService.test.ts mock aligned with findSavedWorktreeHead.
+              findSavedWorktreeHead: () => Effect.succeed(null),
               repositoryRoot: () => Effect.succeed(null),
             }),
             Layer.mock(ProjectService.ProjectService)({
@@ -583,6 +589,8 @@ it.each([
             } as ServerConfig.ServerConfig["Service"]),
             ServerSettings.layerTest(),
             Layer.mock(GitWorkflow.GitWorkflowService)({
+              // bottega: Keep retained ProviderTurnStartService.test.ts mock aligned with findSavedWorktreeHead.
+              findSavedWorktreeHead: () => Effect.succeed(null),
               repositoryRoot: () => Effect.succeed(null),
             }),
             Layer.mock(ProjectService.ProjectService)({
@@ -1732,6 +1740,8 @@ function makeLocalCommandHarness(input: {
               listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
               createWorktree,
               updateWorktreeSubmodules,
+              // bottega: Keep retained ProviderTurnStartService.test.ts mock aligned with findSavedWorktreeHead.
+              findSavedWorktreeHead: () => Effect.succeed(null),
               repositoryRoot: () => Effect.succeed(null),
             })
           : Layer.succeed(GitWorkflow.GitWorkflowService, input.gitWorkflow),

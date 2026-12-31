@@ -1213,7 +1213,7 @@ export const make = Effect.gen(function* () {
         }
         const entry = (yield* SubscriptionRef.get(entries)).get(input.environmentId);
         if (entry === undefined) return Option.none<ConnectionCatalogEntry>();
-        // A report can arrive after T3 Connect was dropped, and nothing learned over it may return.
+        // A report can arrive after Bottega Connect was dropped, and nothing learned over it may return.
         const { activeRoute } = input;
         if (
           (activeRoute.target._tag === "RelayConnectionTarget" ||
@@ -1314,7 +1314,7 @@ export const make = Effect.gen(function* () {
         if (listed.has(environmentId) || !hasRelayRoute(entry)) continue;
         yield* withLeaseLock(environmentId, dropConnectRoutes(environmentId)).pipe(
           Effect.catch((error) =>
-            Effect.logWarning("Could not drop a machine T3 Connect no longer lists.", {
+            Effect.logWarning("Could not drop a machine Bottega Connect no longer lists.", {
               environmentId,
               error,
             }),

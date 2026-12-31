@@ -2874,6 +2874,16 @@
   "1b359f8b9282e4ce": ["Más acciones para ", ["computer"]],
   "1b394c980ee7868d": "Comprobando permisos…",
   "1b40370b6fb3115f": ["Audio no disponible. Abrir ", ["name"]],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "one": ["Pospuesto, queda ", ["remaining"]],
+        "other": ["Pospuesto, quedan ", ["remaining"]]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Espera a que se suban los archivos antes de guardar este prompt en el stash",
   "1b458234866646f0": "Código",
   "1b47646e9cbdde4c": "Pequeño",
@@ -4341,7 +4351,6 @@
   "28b12cbfd2d8ff59": ["Descargar ", ["size"]],
   "28b1dbe7f0bc5e45": [["names"], " reaccionó con el emoji de hurra"],
   "28b61d66af6934a2": "Lectura de caché",
-  "28b9ab2fb372233a": ["Pospuesto, quedan ", ["remaining"]],
   "28bd74dbcf420b82": "disco almacenamiento eliminar automáticamente eliminados archivados hilos antiguos inactivos fusionados resueltos sin cambios worktrees retención días proyecto heredar desactivado personalizado",
   "28c084359377809a": "Esa compra no está disponible para tu cuenta ahora.",
   "28c9236751e4e88b": "Uso al pie de la barra",
@@ -15733,6 +15742,7 @@
   "8bb7a4e386966933": "Eliminar conjunto de datos…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Registro del cliente",
+  "8bced69edaedbbaf": "El proceso no es hijo del servidor de Bottega. Puede que ya haya terminado.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -20358,6 +20368,7 @@
   "b628586cd575faab": ["Cerrar ", ["terminal"]],
   "b62fb1454a000d47": "Usa el archivo de ajustes de atajos de tu escritorio. En Omarchy, usa tu propio archivo de bindings, no el predeterminado.",
   "b632881170215ebf": "Renovar",
+  "b63d4751811bce1d": "Ya se había eliminado o se volvió a vincular. Revisa la lista actualizada e inténtalo de nuevo.",
   "b6486e37687526b9": [
     "No se pueden cargar tus otros dispositivos ahora mismo, así que esta computadora no puede conectarse a ",
     ["device"],
@@ -25513,6 +25524,16 @@
     "' no está disponible."
   ],
   "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["Pospuesto, queda ", ["remaining"]],
+        "other": ["Pospuesto, quedan ", ["remaining"]]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Clonar en ", ["machine"]],
   "e4955b221bd7c8ed": "Has alcanzado el límite de perfiles. Elige un perfil existente en el que importar.",
   "e49961fa6e1aa29c": ["Quitar temas de ", ["collectionLabel"]],
@@ -28107,6 +28128,16 @@
   "fcb5f3c4d4753326": "Esta conexión no puede aprobar comandos. Usa un cliente que pueda usar el terminal.",
   "fcbc7f7fe0d10ae4": "Se ejecuta en lugar del programa del registro.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Pospuesto, queda ", ["remaining"]],
+        "other": ["Pospuesto, quedan ", ["remaining"]]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Selecciona un proyecto",
   "fcc675dbe55a5611": "Autor",
   "fccf8a01b9edab46": "Los valores predeterminados difieren. Selecciona un entorno o elige un modelo compartido para editar el esfuerzo.",

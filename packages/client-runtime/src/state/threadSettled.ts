@@ -216,7 +216,8 @@ const WEEKDAY_INDEX = {
   saturday: 6,
 } as const;
 
-function isIndefiniteSnooze(snoozedUntil: string): boolean {
+// bottega: Export for Bottega's snooze letter UI.
+export function isIndefiniteSnooze(snoozedUntil: string): boolean {
   return Date.parse(snoozedUntil) >= Date.parse(INDEFINITE_SNOOZE_UNTIL);
 }
 

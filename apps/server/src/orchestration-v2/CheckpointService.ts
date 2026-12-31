@@ -1098,7 +1098,7 @@ export const layer: Layer.Layer<
       yield* Effect.forEach(
         input.targets,
         (target) =>
-          // Under the workspace lock, so T3's own Git work in the folder is not taken for another's.
+          // Under the workspace lock, so Bottega's own Git work in the folder is not taken for another's.
           withWorkspaceLock(target.scope.cwd, checkpointStore.isIndexLocked(target.scope.cwd)).pipe(
             Effect.flatMap((locked) =>
               locked

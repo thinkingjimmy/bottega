@@ -2878,6 +2878,15 @@
   "1b359f8b9282e4ce": ["Weitere Aktionen für ", ["computer"]],
   "1b394c980ee7868d": "Berechtigungen werden geprüft…",
   "1b40370b6fb3115f": ["Audio nicht verfügbar. ", ["name"], " öffnen"],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "1b44d2ecd47e4eed": "Warte auf die Datei-Uploads, bevor du diesen Prompt ablegst",
   "1b458234866646f0": "Code",
   "1b47646e9cbdde4c": "Klein",
@@ -4359,7 +4368,6 @@
   "28b12cbfd2d8ff59": [["size"], " herunterladen"],
   "28b1dbe7f0bc5e45": [["names"], " hat mit „Hurra“ reagiert"],
   "28b61d66af6934a2": "Cache-Lesen",
-  "28b9ab2fb372233a": ["Zurückgestellt, noch ", ["remaining"]],
   "28bd74dbcf420b82": "festplatte speicher automatisch löschen gelöscht archivierte threads alt inaktiv gemergt erledigt unverändert worktrees aufbewahrung tage projekt erben aus benutzerdefiniert",
   "28c084359377809a": "Dieser Kauf ist für Ihr Konto derzeit nicht möglich.",
   "28c9236751e4e88b": "Nutzung am unteren Rand",
@@ -15778,6 +15786,7 @@
   "8bb7a4e386966933": "Datensatz löschen…",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
   "8bc4b2121710b2ea": "Client-Registrierung",
+  "8bced69edaedbbaf": "Der Prozess ist kein Unterprozess des Bottega Servers. Er wurde möglicherweise bereits beendet.",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -20426,6 +20435,7 @@
   "b628586cd575faab": [["terminal"], " schließen"],
   "b62fb1454a000d47": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Unter Omarchy verwende deine eigene Bindings-Datei, nicht die Standarddatei.",
   "b632881170215ebf": "Verlängern",
+  "b63d4751811bce1d": "Er wurde bereits entfernt oder neu verknüpft. Prüfe die aktualisierte Liste und versuche es noch einmal.",
   "b6486e37687526b9": [
     "Deine anderen Geräte können derzeit nicht geladen werden, daher kann sich dieser Computer nicht mit ",
     ["device"],
@@ -25609,6 +25619,15 @@
   "e466d85b01957916": "Kann nicht im Browser geöffnet werden",
   "e47bff1f4fec4e62": ["Der Versionskontrollvorgang „", ["operation"], "“ ist nicht verfügbar."],
   "e4881cc289fa945c": "Dadurch werden Kopplung, Anmeldedaten und zwischengespeicherte Threads hier vergessen.",
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "e49538809b0d2537": ["Auf ", ["machine"], " klonen"],
   "e4955b221bd7c8ed": "Du hast das Profillimit erreicht. Wähle ein vorhandenes Profil für den Import.",
   "e49961fa6e1aa29c": ["Designs aus ", ["collectionLabel"], " entfernen"],
@@ -28201,6 +28220,15 @@
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
   "fcbc7f7fe0d10ae4": "Wird anstelle des Programms der Registry ausgeführt.",
   "fcbce7a967704a9e": "Diff",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "fcc3128b08de70fe": "Projekt auswählen",
   "fcc675dbe55a5611": "Autor",
   "fccf8a01b9edab46": "Die Standards unterscheiden sich. Wähle eine Umgebung oder ein gemeinsames Modell, um den Aufwand zu bearbeiten.",

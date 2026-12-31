@@ -86,7 +86,7 @@ export class ConnectionRegistrationStore extends Context.Service<
       routes: ReadonlyArray<PersistedConnectionTarget>,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
     /**
-     * `connectOnly` drops just the T3 Connect routes. It is decided on the stored routes, so one
+     * `connectOnly` drops just the Bottega Connect routes. It is decided on the stored routes, so one
      * that another tab saved stays. Without any left it is recorded in `listUnlisted` instead.
      */
     readonly remove: (

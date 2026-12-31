@@ -1600,6 +1600,15 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     "Stäng ",
     [
@@ -4659,6 +4668,7 @@
   ],
   "49bca132e5515463": "Skriver om guiden",
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
+  "49bebc42afdc9546": "Mappnamnet slutar med ett blanktecken som inte kan bevaras i en projektsökväg. Byt namn på mappen och välj den igen.",
   "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
   "49c5e715b09877f2": ["Uppspelningshastighet: ", ["speed"], "×"],
   "49c9534958ff7cf8": "Senast ändrade",
@@ -5018,6 +5028,7 @@
   "505fb5b0a5ca1385": "Uppdateringar om agentaktivitet är aktiverade för miljöer som stöder dem.",
   "506a52049f391bdb": ["Sparas på ", ["environment"], " för alla dina enheter."],
   "5082405bb2a3d920": "Den här anslutningen kan inte lägga till projekt.",
+  "5093c19f0ac39374": "Bottega Connect-sessionen är inte tillgänglig.",
   "50951bedd6826c3c": "Du kan inte redigera den här kommentaren.",
   "50961c67ff831d25": "Avbruten",
   "5097e97ca9105f0b": "Försök",
@@ -11826,6 +11837,7 @@
   "b61b6fd318d4cd4c": "Inget prefix",
   "b626be04f15c5cbd": ["Öppna ", ["path"], " på rad ", ["line"], " i hela diffen"],
   "b62a86a779ee0f28": "Det här kontexturvalet är för stort att kopiera. Välj färre objekt.",
+  "b63d4751811bce1d": "Den har redan tagits bort eller länkats igen. Kontrollera den uppdaterade listan och försök igen.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Kunde inte läsa länkat Bottega account-konto.",
   "b64f938e8214f6f9": "Kopiera rad",
@@ -13007,7 +13019,6 @@
   "c91c01fe3601b4bb": "Skriv guide",
   "c91d9833437dbf90": "Återställningstiden har passerat. Försök med tråden igen manuellt.",
   "c91ec63c9409a518": "Flytta överst",
-  "c92b6506debbe40f": ["Snoozad, ", ["time"], " kvar"],
   "c93152b30d9da0fb": "Filen är inte tillgänglig",
   "c935146ed628e321": "Den här förhandsvisningen överskrider storleksgränsen. Ändringarna som visas är ofullständiga.",
   "c9490daa2b447b64": "Kasta utkastet?",
@@ -14959,6 +14970,15 @@
     ["size"],
     ". Spara filen för att öppna den i en annan app."
   ],
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "Bas-URL",
   "e4a4479ddf39a081": "miljö",
   "e4a5c813644623b8": "Redan länkad",
@@ -16404,6 +16424,15 @@
   "fcbb0fb807f28ffe": "Visa leverantörskonto",
   "fcbc7f7fe0d10ae4": "Körs i stället för registrets program.",
   "fcbef7fd17c01bd5": "Enhetsalternativ",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Snoozad, ", ["remaining"], " kvar"]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
   "fcd5eac72140d837": "Uppdatera poster",
   "fce66601871797c5": "Förhandsvisning",

@@ -1616,6 +1616,15 @@
       }
     ]
   ],
+  "1b43172eb12c288d": [
+    [
+      "hours",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "1b4dcafee2f07c18": [
     [
       "term",
@@ -4728,6 +4737,7 @@
   ],
   "49bca132e5515463": "Leitfaden wird neu geschrieben",
   "49be54dbb30869ff": [["hours"], " Std. ", ["seconds"], " s"],
+  "49bebc42afdc9546": "Der Ordnername endet mit einem Leerzeichen oder einem anderen Leerraumzeichen. Projektpfade können diese Zeichen am Ende nicht beibehalten. Benenne den Ordner um und wähle ihn erneut aus.",
   "49c4cd88ca4d260a": "Keine Aktivität in diesem Zeitraum.",
   "49c5e715b09877f2": ["Wiedergabegeschwindigkeit: ", ["speed"], "×"],
   "49c9534958ff7cf8": "Zuletzt geändert",
@@ -5083,6 +5093,7 @@
   "505fb5b0a5ca1385": "Agentenaktivitäten werden für geeignete Umgebungen angezeigt.",
   "506a52049f391bdb": ["Gespeichert auf ", ["environment"], " für alle deine Geräte."],
   "5082405bb2a3d920": "Diese Verbindung kann keine Projekte hinzufügen.",
+  "5093c19f0ac39374": "Die Bottega-Connect-Sitzung ist nicht verfügbar.",
   "50951bedd6826c3c": "Du kannst diesen Kommentar nicht bearbeiten.",
   "50961c67ff831d25": "Abgebrochen",
   "5097e97ca9105f0b": "Versuche",
@@ -11932,6 +11943,7 @@
   "b61b6fd318d4cd4c": "Kein Präfix",
   "b626be04f15c5cbd": [["path"], " in Zeile ", ["line"], " im vollständigen Diff öffnen"],
   "b62a86a779ee0f28": "Diese Kontextauswahl ist zu groß zum Kopieren. Wähle weniger Elemente aus.",
+  "b63d4751811bce1d": "Er wurde bereits entfernt oder neu verknüpft. Prüfe die aktualisierte Liste und versuche es noch einmal.",
   "b647f53a6b1b9128": "Icon",
   "b64a095747098ab9": "Das verknüpfte Bottega-Chat-Konto konnte nicht gelesen werden.",
   "b64f938e8214f6f9": "Zeile kopieren",
@@ -13137,7 +13149,6 @@
   "c91c01fe3601b4bb": "Leitfaden schreiben",
   "c91d9833437dbf90": "Der Zeitpunkt der Zurücksetzung ist vorbei. Versuche den Thread manuell erneut.",
   "c91ec63c9409a518": "Ganz nach oben",
-  "c92b6506debbe40f": ["Zurückgestellt, noch ", ["time"]],
   "c93152b30d9da0fb": "Datei nicht verfügbar",
   "c935146ed628e321": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig.",
   "c9490daa2b447b64": "Entwurf verwerfen?",
@@ -15124,6 +15135,15 @@
     ["size"],
     ". Speichere die Datei, um sie in einer anderen App zu öffnen."
   ],
+  "e48dba0e71d104c4": [
+    [
+      "minutes",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "e49918b37679f2a3": "Basis-URL",
   "e4a4479ddf39a081": "umgebung",
   "e4a5c813644623b8": "Bereits verknüpft",
@@ -16611,6 +16631,15 @@
   "fcbb0fb807f28ffe": "Anbieterkonto anzeigen",
   "fcbc7f7fe0d10ae4": "Wird anstelle des Programms der Registry ausgeführt.",
   "fcbef7fd17c01bd5": "Geräteoptionen",
+  "fcc134741bd4606a": [
+    [
+      "days",
+      "plural",
+      {
+        "other": ["Zurückgestellt, noch ", ["remaining"]]
+      }
+    ]
+  ],
   "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
   "fcd5eac72140d837": "Datensätze aktualisieren",
   "fce66601871797c5": "Vorschau",
