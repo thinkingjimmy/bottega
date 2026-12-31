@@ -201,6 +201,11 @@ const SETTINGS_SEARCH_TERMS = {
   ],
   SettingsThreads: [
     msg({ context: "settings search keyword" })`new threads`,
+    msg({ context: "settings search keyword" })`default model`,
+    msg({ context: "settings search keyword" })`fallback model`,
+    msg({ context: "settings search keyword" })`thread titles`,
+    msg({ context: "settings search keyword" })`new projects`,
+    msg("Base folder"),
     msg({ context: "settings search keyword" })`default workspace`,
     msg({ context: "settings search keyword" })`default permissions`,
     msg({ context: "settings search keyword" })`access`,
@@ -266,7 +271,16 @@ const SETTINGS_SEARCH_TERMS = {
   ],
   SettingsEnvironmentSourceControl: [
     "git",
+    "jj jujutsu",
+    msg("Version control"),
+    msg("Accounts"),
     msg({ context: "settings search keyword" })`pull requests`,
+    msg("Commits & pull requests"),
+    msg("Conventional Commits"),
+    msg("PR templates"),
+    msg("Writing model"),
+    msg("Review guides"),
+    msg({ context: "settings search keyword" })`merge method`,
     msg({ context: "settings search keyword" })`co-authors`,
     msg({ context: "settings search keyword" })`agent credits`,
     msg({ context: "settings search keyword" })`default branch`,
@@ -276,6 +290,9 @@ const SETTINGS_SEARCH_TERMS = {
   ],
   SettingsWorktrees: [
     msg({ context: "settings search keyword" })`worktree`,
+    msg({ context: "settings search keyword" })`worktree cleanup`,
+    msg({ context: "settings search keyword" })`delete worktrees`,
+    msg("Worktree location"),
     msg({ context: "settings search keyword" })`branch naming`,
     msg({ context: "settings search keyword" })`branch prefix`,
     msg({ context: "settings search keyword" })`submodules`,
@@ -283,6 +300,14 @@ const SETTINGS_SEARCH_TERMS = {
     // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
     msg({ context: "settings search keyword" })`fast worktree checkout`,
     msg({ context: "settings search keyword" })`clone cache`,
+  ],
+  SettingsDiffs: [
+    msg({ context: "settings search keyword" })`diffs`,
+    msg({ context: "settings search keyword" })`whitespace`,
+    msg({ context: "settings search keyword" })`collapse files`,
+    msg({ context: "settings search keyword" })`colorblind`,
+    msg({ context: "settings search keyword" })`review`,
+    msg("Diff colors"),
   ],
   SettingsLabs: [
     msg({ context: "settings search keyword" })`beta`,

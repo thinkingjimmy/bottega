@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The thread workspace metadata, mobile Git/terminal controls, and discovered thread dev server stop actions.
+ * [INPUT]: The thread workspace metadata, mobile diff color overrides, mobile Git/terminal controls, and discovered thread dev server stop actions.
  * [OUTPUT]: A cross-platform native FormSheet presenting Inset Grouped Workspace, Git, and Actions/Terminal sections (including Stop localhost:{port}).
  * [POS]: Replaces the anchored desktop-style thread details popover on iOS and Android thread headers.
  * [PROTOCOL]: Update this header when making changes.
@@ -28,6 +28,7 @@ import { Sheet } from "../../../../components/ui/Sheet";
 import { cn } from "../../../../lib/cn";
 import { NativeScrollView } from "../../../../native/NativeScrollViewMarker";
 import { serverEnvironment } from "../../../../state/server";
+import { useDiffColorOverrides } from "../../../diffs/useDiffColorOverrides";
 import { PullRequestGlyph } from "../../../pull-requests/pullRequestGlyphs";
 import { useAppearancePreferences } from "../../../settings/appearance/AppearancePreferencesProvider";
 import {
@@ -309,6 +310,7 @@ export function ThreadDetailsSheet(props: {
   const gt = useGT();
   const messages = useMessages();
   const insets = useSafeAreaInsets();
+  const diffColors = useDiffColorOverrides();
   const { themeVariables } = useAppearancePreferences();
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
   const rippleColor =
@@ -393,6 +395,9 @@ export function ThreadDetailsSheet(props: {
                 "font-mono text-xs",
                 changes.insertions > 0 ? "text-adaptive-emerald-700-300" : "text-foreground-muted",
               )}
+              style={
+                diffColors && changes.insertions > 0 ? { color: diffColors.addText } : undefined
+              }
             >
               +{formatDiffCount(changes.insertions)}
             </AppText>
@@ -401,6 +406,9 @@ export function ThreadDetailsSheet(props: {
                 "font-mono text-xs",
                 changes.deletions > 0 ? "text-adaptive-rose-700-300" : "text-foreground-muted",
               )}
+              style={
+                diffColors && changes.deletions > 0 ? { color: diffColors.deleteText } : undefined
+              }
             >
               -{formatDiffCount(changes.deletions)}
             </AppText>

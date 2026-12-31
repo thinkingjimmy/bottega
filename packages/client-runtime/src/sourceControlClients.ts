@@ -19,8 +19,6 @@ import * as Schema from "effect/Schema";
 import { mSource, msg, type M } from "gt-i18n";
 
 import { sourceControlInstallHintText } from "./contractLabels.ts";
-// bottega: Reuse deriveProviderSettingsFields so source-control host fields resolve translated catalog entries.
-import { deriveProviderSettingsFields } from "./providerSettingsForm.ts";
 
 export {
   isMonochromeSourceControlIcon,
@@ -39,6 +37,17 @@ export {
 } from "@t3tools/source-control-core/shared/definition";
 
 export const sourceControlClients = builtInSourceControlDefinitions;
+
+/**
+ * What a forge is called where someone chooses or sets it up. Older servers report "Bitbucket" for
+ * one of its two products; a sentence about a repository keeps the definition's `label`.
+ */
+export function sourceControlProviderName(kind: string, reported?: string): string {
+  const definition = sourceControlClients.find(kind);
+  return definition?.edition === undefined
+    ? (reported ?? sourceControlClients.get(kind).label)
+    : definition.pickerLabel;
+}
 
 /** A project's `owner/name` on its forge host, for a project on that forge. */
 export function projectRepositoryOn(
@@ -138,9 +147,6 @@ export function appSignInTargetForRemote(remoteUrl: string): {
   };
 }
 
-export const sourceControlProviderReady = (item: SourceControlProviderDiscoveryItem) =>
-  item.status === "available" && item.auth.status === "authenticated";
-
 /** The line under a provider's name: whether it works on this server, and what to do if not. */
 export function sourceControlProviderSummary(
   item: SourceControlProviderDiscoveryItem,
@@ -161,23 +167,17 @@ export function sourceControlProviderSummary(
   if (auth.status === "unauthenticated") {
     if (!item.executable) return resolve(msg`Available. ${{ hint: installHint }}`);
     if (auth.accounts?.some((entry) => entry.authenticated))
-      return detail ?? resolve(msg`Every ${{ provider: item.label }} host is turned off.`);
+      return (
+        detail ??
+        resolve(
+          msg`Every ${{ provider: sourceControlProviderName(item.kind, item.label) }} host is turned off.`,
+        )
+      );
     return resolve(
       msg`Not authenticated on this server. Sign in with the ${{ tool: item.executable }} tool on the server host, or save a token here.`,
     );
   }
   return resolve(
-    msg`Could not verify ${{ provider: item.label }}. ${{ detail: detail ?? installHint }}`,
+    msg`Could not verify ${{ provider: sourceControlProviderName(item.kind, item.label) }}. ${{ detail: detail ?? installHint }}`,
   );
-}
-
-export type SourceControlHostSettings = NonNullable<SourceControlDefinition["settings"]>;
-
-/** The fields a host declares, in its own order, with what its schema says about each. */
-// bottega: Delegate to deriveProviderSettingsFields so host field labels and descriptions use the active catalog.
-export function sourceControlHostSettingsFields(
-  settings: SourceControlHostSettings,
-  resolve: M = mSource,
-) {
-  return deriveProviderSettingsFields({ settingsSchema: settings }, undefined, resolve);
 }

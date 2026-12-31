@@ -132,8 +132,6 @@ import {
   SettingsInterfaceFontRouteScreen,
   SettingsMonospaceFontRouteScreen,
 } from "./features/apps/settings/TypographyAppearanceSection";
-// bottega: Dedicated Source control providers C1 directory opened from Source control & issues.
-import { SettingsSourceControlProvidersRouteScreen } from "./features/apps/settings/SourceControlOverviewSection";
 import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
 import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
 import { SettingsProviderEnvironmentsRouteScreen } from "./features/settings/SettingsProviderEnvironmentsRouteScreen";
@@ -144,10 +142,13 @@ import { SettingsProviderSessionsRouteScreen } from "./features/settings/Setting
 import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
 import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
 import {
+  SettingsIssueTrackerOverviewRouteScreen,
   SettingsIssueTrackerRouteScreen,
+  SettingsSourceControlHostRouteScreen,
   SettingsSourceControlProviderRouteScreen,
 } from "./features/settings/SettingsSourceControlDetailRouteScreens";
 import { SettingsEnvironmentsRouteScreen } from "./features/settings/SettingsEnvironmentsRouteScreen";
+import { SettingsDiffsRouteScreen } from "./features/settings/SettingsDiffsRouteScreen";
 import { SettingsFollowUpRouteScreen } from "./features/settings/SettingsFollowUpRouteScreen";
 import { SettingsLanguageRouteScreen } from "./features/settings/SettingsLanguageRouteScreen";
 import {
@@ -171,6 +172,8 @@ import {
   ScheduledTaskBranchPickerRouteScreen,
   ScheduledTaskThreadPickerRouteScreen,
 } from "./features/settings/ScheduledTaskPickerScreens";
+import { SettingsModelPickerRouteScreen } from "./features/settings/SettingsModelPickerRouteScreen";
+import { SettingsModelRouteScreen } from "./features/settings/ModelSetting";
 import { SettingsKeyboardRouteScreen } from "./features/settings/SettingsKeyboardRouteScreen";
 import { SettingsLegalRouteScreen } from "./features/settings/SettingsLegalRouteScreen";
 import {
@@ -219,14 +222,17 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsEnvironmentNewThreads: msg("Threads"),
   SettingsEnvironmentSourceControl: msg("Source control & issues"),
-  // bottega: Dedicated C1 directory route for managing source control providers across computers.
-  SettingsSourceControlProviders: msg("Source control providers"),
+  SettingsSourceControlHost: msg({
+    context: "settings page of one source control provider",
+  })`Provider`,
   SettingsSourceControlProvider: msg({
     context: "settings page of one source control provider",
   })`Provider`,
+  SettingsIssueTrackerOverview: msg("Issue tracker"),
   SettingsIssueTracker: msg("Issue tracker"),
   SettingsEnvironmentAgentBehavior: msg("Threads"),
   SettingsWorktrees: msg("Worktrees"),
+  SettingsDiffs: msg("Diffs"),
   SettingsLabs: msg("Labs"),
   SettingsProviderAccounts: msg("Providers"),
   SettingsProviderEnvironments: msg("Account"),
@@ -344,18 +350,24 @@ const SETTINGS_SCREENS = {
     linking: "settings/source-control",
     options: settingsPage(),
   }),
-  // bottega: Dedicated C1 directory route for managing source control providers across computers.
-  SettingsSourceControlProviders: createNativeStackScreen({
+  // bottega: Gate Source control & issues detail routes with pull-requests / issues feature flags.
+  SettingsSourceControlHost: createNativeStackScreen({
     if: () => !isHidden("pull-requests"),
-    screen: SettingsSourceControlProvidersRouteScreen,
-    linking: "settings/source-control/providers",
+    screen: SettingsSourceControlHostRouteScreen,
     options: settingsPage(),
   }),
   SettingsSourceControlProvider: createNativeStackScreen({
+    if: () => !isHidden("pull-requests"),
     screen: SettingsSourceControlProviderRouteScreen,
     options: settingsPage(),
   }),
+  SettingsIssueTrackerOverview: createNativeStackScreen({
+    if: () => !isHidden("issues"),
+    screen: SettingsIssueTrackerOverviewRouteScreen,
+    options: settingsPage(),
+  }),
   SettingsIssueTracker: createNativeStackScreen({
+    if: () => !isHidden("issues"),
     screen: SettingsIssueTrackerRouteScreen,
     options: settingsPage(),
   }),
@@ -368,6 +380,11 @@ const SETTINGS_SCREENS = {
     if: () => !isHidden("worktrees"),
     screen: SettingsWorktreesRouteScreen,
     linking: "settings/worktrees",
+    options: settingsPage(),
+  }),
+  SettingsDiffs: createNativeStackScreen({
+    screen: SettingsDiffsRouteScreen,
+    linking: "settings/diffs",
     options: settingsPage(),
   }),
   SettingsLabs: createNativeStackScreen({
@@ -557,6 +574,14 @@ const SETTINGS_SCREENS = {
     if: () => !isHidden("scheduled-tasks"),
     screen: ScheduledTaskThreadPickerRouteScreen,
     options: settingsPage(),
+  }),
+  SettingsModelPicker: createNativeStackScreen({
+    screen: SettingsModelPickerRouteScreen,
+    options: THREAD_SETTINGS_ROUTE,
+  }),
+  SettingsModel: createNativeStackScreen({
+    screen: SettingsModelRouteScreen,
+    options: THREAD_SETTINGS_ROUTE,
   }),
   SettingsScheduledTaskModel: createNativeStackScreen({
     if: () => !isHidden("scheduled-tasks"),

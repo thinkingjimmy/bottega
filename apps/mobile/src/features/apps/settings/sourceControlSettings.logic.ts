@@ -15,7 +15,6 @@ import {
   isSourceControlProviderOffered,
   type OfferedSourceControlProviders,
 } from "@t3tools/client-runtime/operations/projects";
-import { sourceControlProviderReady } from "@t3tools/client-runtime/source-control-clients";
 import { boundIssueTrackerScopes } from "@t3tools/client-runtime/state/issue-trackers";
 import * as Option from "effect/Option";
 
@@ -371,7 +370,10 @@ export function shouldShowProviderOfferedSwitch(
   item: SourceControlProviderDiscoveryItem,
   offered: OfferedSourceControlProviders | undefined,
 ): boolean {
-  return sourceControlProviderReady(item) || isSourceControlProviderOffered(offered, item.kind);
+  return (
+    (item.status === "available" && item.auth.status === "authenticated") ||
+    isSourceControlProviderOffered(offered, item.kind)
+  );
 }
 
 export interface ProviderCliGuidance {

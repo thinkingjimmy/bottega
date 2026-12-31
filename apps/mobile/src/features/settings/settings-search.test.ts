@@ -33,6 +33,7 @@ const SECTIONS = [
     rows: [
       { id: "SettingsWorktrees", label: "Worktrees" },
       { id: "SettingsEnvironmentSourceControl", label: "Source control & issues" },
+      { id: "SettingsDiffs", label: "Diffs" },
     ],
   },
   {
@@ -99,6 +100,16 @@ describe("filterSettingsSections", () => {
     { query: "lock screen", expected: [["Connections", ["Environments"]]] },
     { query: "handoff", expected: [["Connections", ["Environments"]]] },
     { query: "delegation", expected: [["Connections", ["Environments"]]] },
+    { query: "whitespace", expected: [["Developer tools", ["Diffs"]]] },
+    { query: "collapse files", expected: [["Developer tools", ["Diffs"]]] },
+    { query: "colorblind", expected: [["Developer tools", ["Diffs"]]] },
+    {
+      query: "diff colors",
+      expected: [
+        ["Interface", ["Appearance"]],
+        ["Developer tools", ["Diffs"]],
+      ],
+    },
     // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
     { query: "fast worktree checkout", expected: [["Developer tools", ["Worktrees"]]] },
     { query: "clone cache", expected: [["Developer tools", ["Worktrees"]]] },
