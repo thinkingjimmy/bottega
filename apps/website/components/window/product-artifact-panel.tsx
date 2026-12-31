@@ -23,6 +23,7 @@ export function ProductArtifactPanel({
   board,
   onPick,
   onClose,
+  askHref,
   labels,
   playerRef,
 }: {
@@ -31,6 +32,7 @@ export function ProductArtifactPanel({
   board: ArtifactBoard | null;
   onPick: (board: ArtifactBoard) => void;
   onClose: () => void;
+  askHref?: string;
   labels: ArtifactLabels;
   playerRef?: RefObject<HTMLDialogElement | null>;
 }) {
@@ -142,9 +144,15 @@ export function ProductArtifactPanel({
               <span className="artifact-ask-tool" aria-hidden="true">
                 {copy.askAgent}
               </span>
-              <button type="button" className="artifact-ask-tool" onClick={onClose}>
-                {copy.askAgent}
-              </button>
+              {askHref ? (
+                <a className="artifact-ask-tool" href={askHref}>
+                  {copy.askAgent}
+                </a>
+              ) : (
+                <button type="button" className="artifact-ask-tool" onClick={onClose}>
+                  {copy.askAgent}
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -6,7 +6,7 @@
  */
 
 .artifact-mobile-play,
-button.artifact-ask-tool,
+:is(a, button).artifact-ask-tool,
 .artifact-artboard + .artifact-screen-strip {
   display: none;
 }
@@ -470,14 +470,14 @@ button.artifact-ask-tool,
     max-width: 365px;
   }
 
-  .scene-body button.artifact-ask-tool {
+  .scene-body :is(a, button).artifact-ask-tool {
     position: relative;
     display: inline-flex;
     border: 0;
     cursor: pointer;
   }
 
-  .scene-body button.artifact-ask-tool::after {
+  .scene-body :is(a, button).artifact-ask-tool::after {
     content: "";
     position: absolute;
     inset: -9px -4px;

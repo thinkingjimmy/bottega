@@ -23,6 +23,7 @@ export function Comparison({
 }) {
   const codex = id === "thread-directory";
   function choice(value: ComparisonSide) {
+    const select = () => selection?.onSelect(value);
     return (
       <input
         className="design-choice"
@@ -31,7 +32,12 @@ export function Comparison({
         name={id}
         value={value}
         {...(selection
-          ? { checked: selection.side === value, onChange: () => selection.onSelect(value) }
+          ? {
+              checked: selection.side === value,
+              onChange: select,
+              // Activating the current side pins it too, but a checked radio emits no change.
+              onClick: selection.side === value ? select : undefined,
+            }
           : { defaultChecked: value === "bottega" })}
       />
     );

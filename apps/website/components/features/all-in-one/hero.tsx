@@ -132,6 +132,7 @@ export function AtlasHero({
                 board={ARTIFACT_BOARDS[selected]}
                 onPick={(board) => pick(ARTIFACT_BOARDS.indexOf(board))}
                 onClose={showDesign}
+                askHref="#design"
               />
             </div>
           </div>

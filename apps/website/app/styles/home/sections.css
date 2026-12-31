@@ -19,9 +19,9 @@
 }
 
 .home-section-title {
-  font-size: clamp(1.65rem, min(var(--title-fit, 9vw), 1.75rem + 1.65vw), 2.75rem);
-  line-height: 1.12;
-  letter-spacing: -0.036em;
+  font-size: clamp(1.65rem, var(--title-fit, 9vw), 2.25rem);
+  line-height: 1.13;
+  letter-spacing: -0.032em;
 }
 
 /* Keep longer phrases and their inline controls together on phones. */
@@ -32,7 +32,7 @@
 
 .home-section-title:lang(zh),
 .home-section-title:lang(ja) {
-  font-size: clamp(1.5rem, min(7vw, 1.4rem + 1.6vw), 2.5rem);
+  font-size: clamp(1.5rem, 7vw, 2.05rem);
   line-height: 1.24;
   letter-spacing: -0.02em;
   line-break: strict;
@@ -76,14 +76,14 @@
   justify-content: center;
   gap: 8px;
   max-width: 100%;
-  min-height: 3rem;
+  min-height: 44px;
   padding: 0.625rem 1.25rem;
   border-radius: var(--site-control-radius);
   background-color: var(--action-primary);
   background-image: var(--keycap-dark-face);
   box-shadow: var(--shadow-keycap-dark);
   color: var(--on-action-primary);
-  font-size: 1rem;
+  font-size: 14.5px;
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.014em;
@@ -121,6 +121,13 @@
 
 .home-section-cta--external:hover svg:last-child {
   transform: translate(1.5px, -1.5px);
+}
+
+@media (max-width: 900px) {
+  .home-section-cta {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
 }
 
 @media (max-width: 360px) {

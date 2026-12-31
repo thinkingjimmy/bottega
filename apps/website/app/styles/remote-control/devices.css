@@ -954,12 +954,6 @@
     text-wrap: pretty;
   }
 }
-@media (min-width: 861px) and (max-height: 910px) {
-  .rc-page .hardware[data-device="fold"] {
-    width: min(100%, 555px);
-    font-size: min(2.44cqw, 13.5px);
-  }
-}
 .rc-page .enlarge {
   width: 2em;
   height: 2em;
