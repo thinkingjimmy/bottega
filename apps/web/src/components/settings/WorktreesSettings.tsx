@@ -1,11 +1,14 @@
 /**
- * [INPUT]: Scoped worktree settings, branch naming, and the shared Advanced disclosure.
- * [OUTPUT]: WorktreesSettingsPanel with creation, branch, and advanced submodules/cleanup controls.
+ * [INPUT]: Scoped worktree settings, branch naming, feature visibility, and the shared Advanced disclosure.
+ * [OUTPUT]: WorktreesSettingsPanel with creation, branch, and advanced submodules, fast checkout, and cleanup controls.
  * [POS]: Settings page for worktrees in the web and desktop clients.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
+// bottega: Apply the shared feature policy and mount FastWorktreeCheckoutRow under Advanced.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { FastWorktreeCheckoutRow } from "~/bottega/settings/FastWorktreeCheckoutRow";
 import { useGT } from "gt-react";
 
 import { AdvancedSettings } from "./AdvancedSettings";
@@ -78,13 +81,20 @@ export function WorktreesSettingsPanel() {
         <BranchNamingSettings />
       </SettingsSection>
 
-      {/* bottega: Keep submodules and all worktree cleanup controls grouped inside Advanced. */}
+      {/* bottega: Keep submodules, fast checkout, and all worktree cleanup controls grouped inside Advanced. */}
       <AdvancedSettings
         variant="heading"
-        targetIds={["worktree-submodules", "storage-worktrees", "storage-worktree-keep-when"]}
+        targetIds={[
+          "worktree-submodules",
+          "worktree-fast-checkout",
+          "storage-worktrees",
+          "storage-worktree-keep-when",
+        ]}
       >
         <SettingsSection title={creationTitle}>
           <WorktreeSubmodulesRow />
+          {/* bottega: Keep worktrees feature visibility guard on the moved row. */}
+          {!isHidden("worktrees") ? <FastWorktreeCheckoutRow /> : null}
         </SettingsSection>
         {cleanup}
       </AdvancedSettings>

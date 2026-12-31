@@ -159,7 +159,9 @@ The native lint task runs SwiftLint for Swift plus ktlint and detekt for Kotlin.
 
 ## EAS Builds
 
-The Expo project is `@getbottega/bottega-mobile`. Run **Bottega Mobile Build** in GitHub Actions to build the signed production profile for the selected platforms. The workflow needs the repository `EXPO_TOKEN` secret and signing credentials in EAS. Production uses the `app.getbottega.mobile` identifier on both platforms. Builds wait for EAS to finish and are available in the Expo project.
+The Expo project is `@getbottega/bottega-mobile`. Run **Bottega Mobile Build** on `main` in GitHub Actions. It builds the [latest published desktop tag](../../docs/operations/release.md#mobile-versions-and-store-builds) with the same visible version and independent iOS and Android build numbers. The workflow needs the repository `EXPO_TOKEN` secret and signing credentials in EAS. Production uses the `app.getbottega.mobile` identifier on both platforms. Builds wait for EAS to finish and are available in the Expo project.
+
+From this directory, `vp run eas:ios:prod`, `vp run eas:android:prod` and `vp run eas:prod` use the same release script. Sign in with `gh` and `eas` first. Local edits stay out of the build.
 
 The first installable Bottega release follows the production relay privacy deployment. Verify signed App Links and check the native bundle contains no `expo-observe` module before distribution. Expo updates are disabled. All variants derive their Expo runtime version from the app version so EAS-injected files do not change it. The local dev-client installer fingerprints native dependencies separately when it checks whether an installed client matches the checkout.
 
