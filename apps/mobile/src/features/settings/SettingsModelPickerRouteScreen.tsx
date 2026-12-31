@@ -1,5 +1,7 @@
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
 import { scopedSettingsAreMixed } from "@t3tools/client-runtime/scoped-settings";
+// bottega: Filter out models marked supportsTextGeneration: false from source control model pickers.
+import { textGenerationConfig } from "@t3tools/client-runtime/settings-models";
 import {
   modelKeptNote,
   providerFitsModelSetting,
@@ -54,8 +56,13 @@ export function SettingsModelPickerRouteScreen({
   const selection = picked?.selection ?? saved;
 
   const offersProvider = (provider: ServerProvider) => providerFitsModelSetting(setting, provider);
+  // bottega: Exclude models marked supportsTextGeneration: false so unsupported models cannot be picked.
+  const textGenConfig = config ? textGenerationConfig(config) : undefined;
   const models = buildModelOptions(
-    config && { ...config, providers: config.providers.filter(offersProvider) },
+    textGenConfig && {
+      ...textGenConfig,
+      providers: textGenConfig.providers.filter(offersProvider),
+    },
     selection,
     undefined,
     target.projectId,
@@ -81,6 +88,8 @@ export function SettingsModelPickerRouteScreen({
       environmentId={target.environment.environmentId}
       projectId={target.projectId}
       cwd={null}
+      // bottega: Keep unsupported text-generation models excluded in manage-hidden mode too.
+      textGeneration
       providerGroups={groupByProvider(models)}
       offersProvider={offersProvider}
       selectedModel={selection}
