@@ -91,6 +91,9 @@ describe("searchSettings", () => {
         "source-control-host-bitbucket-data-center",
       );
     }
+    expect(searchSettings("fold background updates").map((item) => item.id)).toContain(
+      "fold-background-updates",
+    );
   });
 
   it("finds settings by the section heading they sit under", () => {

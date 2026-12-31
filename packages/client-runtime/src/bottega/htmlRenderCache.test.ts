@@ -321,9 +321,14 @@ describe("createHtmlRenderCache", () => {
     const session2Resolved = await cache.resolve(remoteTarget, async () => session2Remote, 2);
     expect(session2Resolved).toEqual(session2Remote);
 
+    // The count of sessions can start again: number 1 is then a new session, not the first one.
+    const restartedRemote = { ...session2Remote, url: "https://mini.example/restarted.html" };
+    expect(await cache.resolve(remoteTarget, async () => restartedRemote, 1)).toEqual(
+      restartedRemote,
+    );
     lateSession1.finish(session1Remote);
     expect(await latePromise).toBeNull();
-    expect(cache.peek(remoteTarget, 2)).toEqual(session2Remote);
+    expect(cache.peek(remoteTarget, 1)).toEqual(restartedRemote);
 
     // Case 2: a queued prefetch from an older session is discarded before running once a newer session arrives.
     const queuedTarget = { environmentId: ENV_A, attachmentId: "queued-remote.html" };

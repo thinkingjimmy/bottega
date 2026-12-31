@@ -15,6 +15,8 @@ import { useMessages, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
+// bottega: Inherited previews render in the host thread and use the original owner for the RPC.
+import { closedViewHost } from "../bottega/panel/closedViewHistory";
 import { useClosedViewStore } from "../closedViewStore";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { environmentCatalog } from "../connection/catalog";
@@ -161,7 +163,8 @@ export function ReopenClosedViewShortcut() {
       .getState()
       .entries.filter((entry) => requested.has(entry.id));
     return planNextReopen(entries, (entry) => {
-      const ref = entry.threadRef;
+      // bottega: Check the panel in which the preview was closed.
+      const ref = closedViewHost(entry);
       const panel = selectThreadRightPanelState(panelsByThread, ref);
       if (entry.kind === "panel-tab" && entry.surface.kind === "workflow-run") {
         const id = EnvironmentId.make(entry.surface.environmentId);
@@ -229,7 +232,8 @@ export function ReopenClosedViewShortcut() {
         workflowRunIds.set(id, await readWorkflowRunIds(id));
       } else {
         // Only an owner about to be restored that the shell does not list needs its family read.
-        const ref = restore.threadRef;
+        // bottega: Look up the host if its thread is outside the current shell.
+        const ref = closedViewHost(restore);
         const key = scopedThreadKey(ref);
         if (
           isGlobalPullRequests(ref) ||
@@ -252,7 +256,8 @@ export function ReopenClosedViewShortcut() {
       return;
     }
     const drafts = useComposerDraftStore.getState();
-    const ref = restore.threadRef;
+    // bottega: Navigate to the panel that received the restored card.
+    const ref = closedViewHost(restore);
     const globalPullRequests = isGlobalPullRequests(ref);
     const globalIssues = isGlobalIssues(ref);
     const workflowRun =
