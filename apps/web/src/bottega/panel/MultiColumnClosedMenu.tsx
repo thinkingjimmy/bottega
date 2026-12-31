@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active threadRef, optional groupContext, closed view & terminal stores, right-panel state, preview snapshots and artifact metadata from the source thread.
- * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and Non-threads (tools & outputs) reopen sections.
+ * [OUTPUT]: MultiColumnClosedMenu rendering the top-right `[Closed N]` trigger beside `+ Add` with separate Threads (closed active + settled) and an expandable history of tools and outputs.
  * [POS]: Placed via MultiColumnHeaderLeadingControls before Thread details (when shown in idle single-column mode) and MultiColumnAddMenu for both single-thread and grouped multi-column workspaces.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -34,7 +34,7 @@ import {
 import { useState } from "react";
 
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
-import { openArtifactPreview } from "~/bottega/artifacts/openArtifactPreview";
+import { forgetClosedViews } from "./closedCardLifecycle";
 import { useClosedViewStore } from "~/closedViewStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -55,7 +55,8 @@ import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "~/uiStateStore";
 
 import {
-  closedArtifactEntryIdsInScope,
+  RECENT_CLOSED_CARD_COUNT,
+  closedEntryIdsInScope,
   closedArtifactIdentityKey,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
@@ -229,6 +230,7 @@ export function MultiColumnClosedMenu({
   const gt = useGT();
   const messages = useMessages();
   const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [openedAtMs, setOpenedAtMs] = useState(0);
   const closedViews = useClosedViewStore((state) => state.entries);
   const closedTerminals = useMultiColumnClosedTerminalStore((state) => state.terminals);
@@ -298,6 +300,10 @@ export function MultiColumnClosedMenu({
     openArtifactKeys,
   });
 
+  const hasMore = closedNonThreads.length > RECENT_CLOSED_CARD_COUNT;
+  const visibleTools = showAll
+    ? closedNonThreads
+    : closedNonThreads.slice(0, RECENT_CLOSED_CARD_COUNT);
   const closedMainThreadCount = closedMainThread && !groupContext ? 1 : 0;
   const threadCount =
     closedMainThreadCount +
@@ -340,35 +346,6 @@ export function MultiColumnClosedMenu({
     }
 
     const { entry } = item;
-    if (entry.kind === "browser" && entry.snapshot.artifactItemId !== undefined) {
-      const sourceRef = entry.snapshot.artifactThreadId
-        ? scopeThreadRef(entry.threadRef.environmentId, entry.snapshot.artifactThreadId)
-        : entry.threadRef;
-      const hostRef = entry.panelHostThreadRef ?? entry.threadRef;
-      const result = await openArtifactPreview(
-        sourceRef,
-        entry.snapshot.artifactItemId,
-        hostRef,
-        entry.threadRef,
-      );
-      if (result._tag === "Success") {
-        const closedStore = useClosedViewStore.getState();
-        for (const id of closedArtifactEntryIdsInScope({
-          closedViews: closedStore.entries,
-          scopeThreadKeys,
-          entry,
-        })) {
-          closedStore.remove(id);
-        }
-      } else {
-        toastManager.add({
-          type: "error",
-          title: gt`Could not reopen card`,
-        });
-      }
-      return;
-    }
-
     const owner =
       readThreadShell(entry.threadRef) ??
       useComposerDraftStore.getState().getDraftThreadByRef(entry.threadRef);
@@ -380,7 +357,9 @@ export function MultiColumnClosedMenu({
       workspaceAvailable: project !== null,
     });
     if (reopened) {
-      useClosedViewStore.getState().remove(entry.id);
+      // Another close during an asynchronous reopen belongs to a new entry.
+      const ids = new Set(closedEntryIdsInScope({ closedViews, scopeThreadKeys, entry }));
+      forgetClosedViews((view) => ids.has(view.id));
     } else {
       toastManager.add({
         type: "error",
@@ -391,6 +370,7 @@ export function MultiColumnClosedMenu({
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
+      setShowAll(false);
       setOpenedAtMs(Date.now());
     }
     setOpen(nextOpen);
@@ -648,7 +628,7 @@ export function MultiColumnClosedMenu({
                   <span className="ms-auto tabular-nums">{closedNonThreads.length}</span>
                 </div>
                 <ul className="flex flex-col gap-0.5">
-                  {closedNonThreads.map((item) => (
+                  {visibleTools.map((item) => (
                     <li
                       key={item.id}
                       data-multi-column-closed-tool={item.id}
@@ -669,6 +649,17 @@ export function MultiColumnClosedMenu({
                     </li>
                   ))}
                 </ul>
+                {hasMore ? (
+                  <Button
+                    variant="ghost-muted"
+                    size="sm"
+                    aria-expanded={showAll}
+                    className="mt-1 w-full"
+                    onClick={() => setShowAll((expanded) => !expanded)}
+                  >
+                    {showAll ? gt`Show less` : gt`Show all`}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </div>

@@ -1,4 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+// bottega: Restore a canvas through the same preview path as its original link.
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { openArtifactPreview } from "./bottega/artifacts/openArtifactPreview";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
@@ -98,6 +101,19 @@ export async function reopenClosedView(
   const ref = view.threadRef;
 
   if (view.kind === "browser") {
+    // bottega: A design is identified by its source item, even when its preview URL has expired.
+    if (view.snapshot.artifactItemId !== undefined) {
+      const source = view.snapshot.artifactThreadId
+        ? scopeThreadRef(ref.environmentId, view.snapshot.artifactThreadId)
+        : ref;
+      const result = await openArtifactPreview(
+        source,
+        view.snapshot.artifactItemId,
+        view.panelHostThreadRef ?? ref,
+        ref,
+      );
+      return result._tag === "Success";
+    }
     const url = view.snapshot.navStatus._tag === "Idle" ? undefined : view.snapshot.navStatus.url;
     const result = await openPreviewSession({
       openPreview: options.openPreview,
@@ -133,7 +149,14 @@ export async function reopenClosedView(
     case "file":
       if (surface.attachment) panels.openAttachment(ref, surface.attachment);
       else {
-        panels.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
+        // bottega: Keep identically named files in different checkouts separate on reopen.
+        panels.openFile(
+          ref,
+          surface.relativePath,
+          surface.revealLine ?? undefined,
+          "kept",
+          surface.targetThreadRef,
+        );
         if (typeof surface.folderTrail === "string") {
           panels.navigateFolder(ref, surface.id, surface.relativePath, surface.folderTrail);
         }
@@ -143,13 +166,18 @@ export async function reopenClosedView(
       const rootAlreadyExists = selectThreadRightPanelState(
         panels.byThreadKey,
         rightPanelHostRef(ref),
-      ).surfaces.some((current) => current.kind === "files");
-      panels.open(ref, "files");
+        // bottega: Each checkout has its own Files card and breadcrumb trail.
+      ).surfaces.some((current) => current.id === surface.id);
+      panels.open(ref, "files", surface.targetThreadRef);
       if (!rootAlreadyExists && typeof surface.folderTrail === "string") {
         panels.navigateFolder(ref, surface.id, "", surface.folderTrail);
       }
       break;
     }
+    // bottega: Restore the diff of the original group member.
+    case "diff":
+      panels.open(ref, "diff", surface.targetThreadRef);
+      break;
     case "device":
       if (surface.target) {
         panels.openDevice(ref, surface.target);

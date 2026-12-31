@@ -9,7 +9,8 @@ import { useMessages, msg } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
-
+// bottega: Prune closed files only after the workspace returned a complete directory listing.
+import { forgetMissingFiles } from "~/bottega/panel/closedWorkspaceFiles";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 
@@ -77,6 +78,8 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
         // Queued while this request is registered, so it shares a refresh already waiting on it.
         if (readAgain) void load(directoryPath, true);
         if (result._tag === "Success") {
+          // bottega: A failed or truncated listing cannot confirm a deletion.
+          if (!readAgain) forgetMissingFiles(environmentId, cwd, directoryPath, result.value);
           const children = result.value.entries.filter(
             (entry) =>
               entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/"))) === directoryPath,

@@ -40,6 +40,24 @@ beforeEach(() => {
 });
 
 describe("reopenClosedView", () => {
+  // bottega: A group can open the same path in two different checkouts.
+  it("reopens a group file in its original checkout", async () => {
+    const target = { ...threadRef, threadId: "other-checkout" as ScopedThreadRef["threadId"] };
+    const panels = useRightPanelStore.getState();
+    panels.openFile(threadRef, "src/app.ts", undefined, "kept", target);
+    const surface = selectThreadRightPanelState(
+      useRightPanelStore.getState().byThreadKey,
+      threadRef,
+    ).surfaces[0]!;
+    panels.closeSurface(threadRef, surface.id);
+    const entry = useClosedViewStore.getState().entries[0]!;
+    await reopenClosedView(entry, { openPreview: vi.fn(), workspaceAvailable: true });
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef).surfaces,
+    ).toMatchObject([{ id: surface.id, targetThreadRef: target }]);
+    expect(useClosedViewStore.getState().entries).toEqual([]);
+  });
+
   it.each([{ relativePath: "src/app.ts", line: 18, folderTrail: undefined }])(
     "restores the captured file or folder tab at '$relativePath'",
     async ({ relativePath, line, folderTrail }) => {
@@ -71,7 +89,14 @@ describe("reopenClosedView", () => {
       ).toEqual([]);
       const entries = useClosedViewStore.getState().entries;
       expect(entries).toEqual([
-        { id: expect.any(String), kind: "panel-tab", threadRef, surface: expected },
+        // bottega: The menu interleaves terminal sessions and panels by close time.
+        {
+          id: expect.any(String),
+          closedAt: expect.any(Number),
+          kind: "panel-tab",
+          threadRef,
+          surface: expected,
+        },
       ]);
       const openPreview = vi.fn();
       const reopened = await reopenClosedView(entries[0]!, {
@@ -79,6 +104,8 @@ describe("reopenClosedView", () => {
         workspaceAvailable: true,
       });
       expect(reopened).toBe(true);
+      // bottega: Directly opening a file also consumes its closed entry.
+      expect(useClosedViewStore.getState().entries).toEqual([]);
       const state = selectThreadRightPanelState(
         useRightPanelStore.getState().byThreadKey,
         threadRef,

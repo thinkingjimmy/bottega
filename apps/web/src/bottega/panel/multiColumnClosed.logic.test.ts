@@ -1,6 +1,6 @@
 /**
  * [INPUT]: multiColumnClosed.logic store and projection helpers with synthetic closed views, terminals, and panel states.
- * [OUTPUT]: Unit tests for closed non-thread scoping, deduplication, open-surface exclusion, group member filtering, and terminal tracking.
+ * [OUTPUT]: Unit tests for history retention, resource identity, reopening, deletion, group scoping and terminal tracking.
  * [POS]: Unit coverage beside apps/web/src/bottega/panel/multiColumnClosed.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,12 +10,15 @@ import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contrac
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ClosedViewEntry } from "~/closedViewStore";
-import type { ThreadRightPanelState } from "~/rightPanelStore";
+import { useClosedViewStore, type ClosedViewEntry } from "~/closedViewStore";
+import { applyPreviewServerSnapshot } from "~/previewStateStore";
+import { useRightPanelStore, type ThreadRightPanelState } from "~/rightPanelStore";
 
+import { forgetDeletedArtifact } from "./closedCardLifecycle";
+import { forgetMissingFiles } from "./closedWorkspaceFiles";
 import {
   __resetMultiColumnClosedTerminalStoreForTests,
-  closedArtifactEntryIdsInScope,
+  closedEntryIdsInScope,
   closedArtifactIdentityKey,
   deriveMultiColumnClosedNonThreadItems,
   useMultiColumnClosedTerminalStore,
@@ -47,6 +50,172 @@ function makeSnapshot(
 }
 
 describe("multiColumnClosed.logic", () => {
+  it("keeps older cards in their own thread through reload, even after many closes elsewhere", async () => {
+    useClosedViewStore.setState({ entries: [] });
+    const store = useClosedViewStore.getState();
+    const original = store.remember({
+      kind: "browser",
+      threadRef: THREAD_A,
+      snapshot: makeSnapshot("canvas", {
+        url: "http://127.0.0.1:4321/a/art_retained12345",
+        artifactItemId: "canvas",
+      }),
+    });
+    for (let i = 0; i < 25; i++) {
+      store.remember({
+        kind: "browser",
+        threadRef: THREAD_B,
+        snapshot: makeSnapshot(`tab-${i}`, { url: `https://example.com/${i}` }),
+      });
+    }
+    await useClosedViewStore.persist.rehydrate();
+    const entries = useClosedViewStore.getState().entries;
+    expect(entries).toHaveLength(26);
+    expect(entries.at(-1)?.id).toBe(original);
+    expect(entries[0]).toMatchObject({ snapshot: { tabId: "tab-24" } });
+  });
+
+  it("replaces an older close of the same canvas in its host but keeps other hosts and profiles", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const store = useClosedViewStore.getState();
+    const url = "http://127.0.0.1:4321/a/art_samecanvas123";
+    const canvas = (tabId: string, panelHostThreadRef: typeof THREAD_A) =>
+      store.remember({
+        kind: "browser",
+        threadRef: THREAD_A,
+        panelHostThreadRef,
+        snapshot: makeSnapshot(tabId, { url: `${url}#${tabId}`, artifactItemId: tabId }),
+      });
+    canvas("first", THREAD_A);
+    const other = canvas("second", THREAD_B);
+    const latest = canvas("third", THREAD_A);
+    const tab = (tabId: string, profileId: string) =>
+      store.remember({
+        kind: "browser",
+        threadRef: THREAD_A,
+        snapshot: { ...makeSnapshot(tabId, { url: "https://example.com" }), profileId },
+      });
+    tab("one", "default");
+    const work = tab("two", "work");
+    const personal = tab("three", "default");
+    const closedViews = useClosedViewStore.getState().entries;
+    expect(closedViews.map((view) => view.id)).toEqual([personal, work, latest, other]);
+    const items = deriveMultiColumnClosedNonThreadItems({
+      closedViews,
+      closedTerminals: [],
+      scopeThreadKeys: new Set([scopedThreadKey(THREAD_A), scopedThreadKey(THREAD_B)]),
+      panelsByThreadKey: {},
+    });
+    expect(items.map((item) => item.entry.id)).toEqual([personal, work, latest]);
+  });
+
+  it("merges the same browser page in a group without discarding the individual histories", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const entries = [THREAD_A, THREAD_B, THREAD_OTHER].map((threadRef, index) =>
+      useClosedViewStore.getState().remember({
+        kind: "browser",
+        threadRef,
+        snapshot: makeSnapshot(`page-${index}`, { url: "https://example.com/docs" }),
+      }),
+    );
+    const closedViews = useClosedViewStore.getState().entries;
+    const visible = (threads: (typeof THREAD_A)[]) =>
+      deriveMultiColumnClosedNonThreadItems({
+        closedViews,
+        closedTerminals: [],
+        scopeThreadKeys: new Set(threads.map(scopedThreadKey)),
+        panelsByThreadKey: {},
+      }).map((item) => item.entry.id);
+    expect(visible([THREAD_A, THREAD_B])).toEqual([entries[1]]);
+    expect(visible([THREAD_A])).toEqual([entries[0]]);
+    expect(visible([THREAD_OTHER])).toEqual([entries[2]]);
+  });
+
+  it("clears a directly reopened canvas in its host even when the new preview has a different tab ID", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const canvas = { url: "open-artifact://artifact/art_localdesign01", artifactItemId: "canvas" };
+    const remember = (host: typeof THREAD_A) =>
+      useClosedViewStore.getState().remember({
+        kind: "browser",
+        threadRef: THREAD_A,
+        panelHostThreadRef: host,
+        snapshot: makeSnapshot("old-tab", canvas),
+      });
+    const other = remember(THREAD_A);
+    remember(THREAD_B);
+    applyPreviewServerSnapshot(THREAD_A, makeSnapshot("new-tab", canvas));
+    useRightPanelStore.getState().openBrowser(THREAD_B, "new-tab", THREAD_A);
+    expect(useClosedViewStore.getState().entries.map((entry) => entry.id)).toEqual([other]);
+  });
+
+  it("clears deleted canvases in all hosts without touching the same ID on another machine", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const id = "art_localdesign01";
+    const other = scopeThreadRef(EnvironmentId.make("remote"), THREAD_A.threadId);
+    for (const ref of [THREAD_A, THREAD_B, other]) {
+      useClosedViewStore.getState().remember({
+        kind: "browser",
+        threadRef: ref,
+        snapshot: makeSnapshot("design", {
+          url: `open-artifact://artifact/${id}`,
+          artifactItemId: "canvas",
+        }),
+      });
+    }
+    forgetDeletedArtifact(ENV, id);
+    expect(useClosedViewStore.getState().entries.map((view) => view.threadRef)).toEqual([other]);
+  });
+
+  it("prunes missing files only from a complete listing in the matching checkout", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const file = (path: string, threadRef = THREAD_A) =>
+      useClosedViewStore.getState().remember({
+        kind: "panel-tab",
+        threadRef,
+        surface: {
+          id: `file:${path}`,
+          kind: "file",
+          relativePath: path,
+          revealLine: null,
+          revealRequestId: 0,
+        },
+      });
+    file("src/removed.ts");
+    file("src/old/child.ts");
+    const present = file("src/present.ts");
+    const outside = file("other/removed.ts");
+    const otherCheckout = file("src/removed.ts", THREAD_B);
+    const listing = { entries: [{ path: "src/present.ts", kind: "file" }] } as const;
+    const root = (ref: typeof THREAD_A) => (ref === THREAD_A ? "/a" : "/b");
+    forgetMissingFiles(ENV, "/a", "src", { ...listing, truncated: true }, root);
+    expect(useClosedViewStore.getState().entries).toHaveLength(5);
+    forgetMissingFiles(ENV, "/a", "src", { ...listing, truncated: false }, root);
+    expect(useClosedViewStore.getState().entries.map((entry) => entry.id)).toEqual([
+      otherCheckout,
+      outside,
+      present,
+    ]);
+  });
+
+  it("forgets a directly reopened panel only in its host and removes deleted thread references", () => {
+    useClosedViewStore.setState({ entries: [] });
+    const panels = useRightPanelStore.getState();
+    const store = useClosedViewStore.getState();
+    const diff = { kind: "diff", id: "diff" } as const;
+    store.remember({ kind: "panel-tab", threadRef: THREAD_A, surface: diff });
+    const keep = store.remember({ kind: "panel-tab", threadRef: THREAD_B, surface: diff });
+    panels.open(THREAD_A, "diff");
+    expect(useClosedViewStore.getState().entries.map((view) => view.id)).toEqual([keep]);
+    panels.closeSurface(THREAD_A, "diff");
+    store.remember({
+      kind: "panel-tab",
+      threadRef: THREAD_B,
+      surface: { kind: "thread", id: `thread:${THREAD_A.threadId}`, threadId: THREAD_A.threadId },
+    });
+    panels.removeThread(THREAD_A);
+    expect(useClosedViewStore.getState().entries.map((view) => view.id)).toEqual([keep]);
+  });
+
   it("scopes closed non-thread views to the workspace, filters retained surfaces and group member threads, and classifies artifacts vs browsers", () => {
     const scopeKeys = new Set([scopedThreadKey(THREAD_A), scopedThreadKey(THREAD_B)]);
     const groupKeys = new Set([scopedThreadKey(THREAD_A), scopedThreadKey(THREAD_B)]);
@@ -181,6 +350,22 @@ describe("multiColumnClosed.logic", () => {
       },
     });
     expect(hiddenWhileOpen).toEqual([]);
+    for (let i = 0; i < 21; i++) store.rememberTerminal(THREAD_B, `task ${i}`, 300 + i);
+    const combined = deriveMultiColumnClosedNonThreadItems({
+      closedViews: [
+        {
+          id: "diff",
+          closedAt: 100,
+          kind: "panel-tab",
+          threadRef: THREAD_A,
+          surface: { kind: "diff", id: "diff" },
+        },
+      ],
+      closedTerminals: useMultiColumnClosedTerminalStore.getState().terminals,
+      scopeThreadKeys: scopeKeys,
+      panelsByThreadKey: {},
+    });
+    expect(combined.map((item) => item.category)).toEqual(["terminal", "diff"]);
   });
 
   it("includes inherited artifacts closed from a fork via panelHostThreadRef and filters environment-scoped open artifacts", () => {
@@ -284,7 +469,7 @@ describe("multiColumnClosed.logic", () => {
 
     expect(items.map((item) => item.id)).toEqual(["view:c-shared-b", "view:c-other-art"]);
     expect(
-      closedArtifactEntryIdsInScope({
+      closedEntryIdsInScope({
         closedViews,
         scopeThreadKeys: scopeKeys,
         entry: closedByB,
