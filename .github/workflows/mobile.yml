@@ -1,5 +1,5 @@
-# [INPUT]: A selected branch, EAS platform, and the repository EXPO_TOKEN.
-# [OUTPUT]: Signed native builds in the Bottega Expo project.
+# [INPUT]: The latest published desktop tag, EAS platform and repository EXPO_TOKEN.
+# [OUTPUT]: Signed native builds with the desktop version and platform-specific build numbers.
 # [POS]: Manual mobile builds. Store submission is a separate release step.
 # [PROTOCOL]: Update this header when making changes.
 
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'thinkingjimmy/bottega'
+    if: github.repository == 'thinkingjimmy/bottega' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -35,16 +35,14 @@ jobs:
           node-version-file: package.json
           cache: false
           run-install: false
-      - run: vp install --frozen-lockfile
-      - name: Build with EAS
-        working-directory: apps/mobile
+      - name: Build the latest published desktop tag with EAS
         env:
+          GH_TOKEN: ${{ github.token }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_NO_TELEMETRY: "1"
           EAS_BUILD_PLATFORM: ${{ inputs.platform }}
         run: |
           if [[ -z "$EXPO_TOKEN" ]]; then
             echo "::error::Set the EXPO_TOKEN repository secret for the Bottega Expo account."
             exit 1
           fi
-          pnpm dlx eas-cli@27.11.0 build --platform "$EAS_BUILD_PLATFORM" --profile production --non-interactive --freeze-credentials
+          node scripts/bottega-store-release.ts --build --platform "$EAS_BUILD_PLATFORM"

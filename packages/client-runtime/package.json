@@ -261,6 +261,46 @@
       "types": "./src/environmentForm.ts",
       "default": "./src/environmentForm.ts"
     },
+    "./source-control-credentials": {
+      "types": "./src/sourceControlCredentials.ts",
+      "default": "./src/sourceControlCredentials.ts"
+    },
+    "./source-control-hosts": {
+      "types": "./src/sourceControlHosts.ts",
+      "default": "./src/sourceControlHosts.ts"
+    },
+    "./issue-tracker-hosts": {
+      "types": "./src/issueTrackerHosts.ts",
+      "default": "./src/issueTrackerHosts.ts"
+    },
+    "./source-control-accounts": {
+      "types": "./src/sourceControlAccounts.ts",
+      "default": "./src/sourceControlAccounts.ts"
+    },
+    "./version-control": {
+      "types": "./src/versionControl.ts",
+      "default": "./src/versionControl.ts"
+    },
+    "./version-control-icons": {
+      "types": "./src/versionControlIcons.ts",
+      "default": "./src/versionControlIcons.ts"
+    },
+    "./settings-save-queue": {
+      "types": "./src/settingsSaveQueue.ts",
+      "default": "./src/settingsSaveQueue.ts"
+    },
+    "./setting-switch": {
+      "types": "./src/settingSwitch.ts",
+      "default": "./src/settingSwitch.ts"
+    },
+    "./scoped-settings": {
+      "types": "./src/scopedSettings.ts",
+      "default": "./src/scopedSettings.ts"
+    },
+    "./source-control-writing": {
+      "types": "./src/sourceControlWriting.ts",
+      "default": "./src/sourceControlWriting.ts"
+    },
     "./environment-matrix": {
       "types": "./src/environmentMatrix.ts",
       "default": "./src/environmentMatrix.ts"
@@ -312,6 +352,14 @@
     "./preview/agent-browser-halo": {
       "types": "./src/preview/agentBrowserHalo.ts",
       "default": "./src/preview/agentBrowserHalo.ts"
+    },
+    "./settings-text-drafts": {
+      "types": "./src/settingsTextDrafts.ts",
+      "default": "./src/settingsTextDrafts.ts"
+    },
+    "./worktree-cleanup-settings": {
+      "types": "./src/worktreeCleanupSettings.ts",
+      "default": "./src/worktreeCleanupSettings.ts"
     },
     "./worktree-setup": {
       "types": "./src/worktreeSetup.ts",
@@ -476,6 +524,14 @@
     "./scheduled-task-time-zone": {
       "types": "./src/scheduledTaskTimeZone.ts",
       "default": "./src/scheduledTaskTimeZone.ts"
+    },
+    "./settings-models": {
+      "types": "./src/settingsModels.ts",
+      "default": "./src/settingsModels.ts"
+    },
+    "./settings-text": {
+      "types": "./src/settingsText.ts",
+      "default": "./src/settingsText.ts"
     },
     "./scheduled-task-model": {
       "types": "./src/scheduledTaskModel.ts",

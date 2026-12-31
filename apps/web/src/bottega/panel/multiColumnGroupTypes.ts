@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Shared contract types, EnvironmentThreadShell, ThreadGroupDestination, and SnoozePreset definitions.
- * [OUTPUT]: Group actions and checkout options shared by the shelf and Add menu.
+ * [OUTPUT]: Group actions, focused card state and checkout options shared by the shelf and Add menu.
  * [POS]: Contract module consumed by MultiColumnTopShelf, MultiColumnAddMenu, and MultiColumnWorkspaceShell.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -51,6 +51,7 @@ export interface MultiColumnGroupContext {
   /** Group-wide canonical Open Artifact lookup for deduplicated Add menu badges and focus/restore. */
   readonly groupArtifacts?: MultiColumnGroupArtifactLookup | undefined;
   readonly focusedThreadRef: ScopedThreadRef;
+  readonly collapsedCardCount?: number;
   readonly canEdit: boolean;
   readonly canPin: boolean;
   readonly canSettle: boolean;

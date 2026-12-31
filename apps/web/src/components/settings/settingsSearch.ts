@@ -27,6 +27,7 @@ import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connect
 import {
   sourceControlClients,
   type SourceControlDefinition,
+  sourceControlProviderName,
 } from "@t3tools/client-runtime/source-control-clients";
 import { DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import * as Schema from "effect/Schema";
@@ -274,14 +275,17 @@ function sourceControlHostSearchItems(
 > {
   return definitions.flatMap((definition) => {
     if (!definition.settings) return [];
-    const names = [definition.label, ...(definition.searchKeywords ?? [])].join(" ");
+    const names = [
+      sourceControlProviderName(definition.kind),
+      ...(definition.searchKeywords ?? []),
+    ].join(" ");
     const { credentials } = definition;
     return [
       {
         id: sourceControlHostSettingsSearchId(definition.kind),
         title: credentials
-          ? msg`${{ label: definition.label }} accounts and token`
-          : msg`${{ label: definition.label }} credentials`,
+          ? msg`${{ label: sourceControlProviderName(definition.kind) }} accounts and token`
+          : msg`${{ label: sourceControlProviderName(definition.kind) }} credentials`,
         to: developerAppSettingsPaths.issues,
         searchTerms: [
           credentials
@@ -796,13 +800,17 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg("beta compact compaction context window summarize pause codex claude pi opencode"),
     ],
   },
+  // bottega: Fast worktree checkout moved from Labs to Settings → Worktrees → Advanced.
   {
     id: "worktree-fast-checkout",
     title: msg("Fast worktree checkout"),
-    to: "/settings/labs",
+    to: "/settings/worktrees",
     scope: "environment",
     fastWorktreeCheckoutOnly: true,
-    searchTerms: [msg("beta fast worktree checkout clone apfs copy-on-write cache macos speed")],
+    searchTerms: [
+      msg({ context: "settings section about creating worktrees" })`Creation`,
+      msg("fast worktree checkout clone apfs copy-on-write cache macos speed"),
+    ],
   },
   {
     id: "delete-old-tool-calls",
@@ -2015,7 +2023,7 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/appearance",
   "/settings/diffs",
   "/settings/connections",
-  // bottega: Redirect legacy Labs sidebar anchors to Appearance.
+  // bottega: Redirect legacy Labs anchors (sidebar -> Appearance, fast worktree checkout -> Worktrees).
   "/settings/labs",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);

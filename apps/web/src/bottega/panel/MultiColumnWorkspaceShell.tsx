@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
- * [OUTPUT]: Multi-column layout with shared card frames, live drop positions, focus, maximize and reversible shelf actions across window sizes.
+ * [OUTPUT]: Multi-column layout with shared card frames, pinned controls, live drop positions, focus, maximize and reversible shelf actions across window sizes.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,8 +21,8 @@ import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts/settings";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
-import { T, useGT, useMessages } from "gt-react";
-import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";
+import { useGT, useMessages } from "gt-react";
+import { GripVerticalIcon } from "lucide-react";
 import {
   createContext,
   use,
@@ -40,7 +40,6 @@ import {
 
 import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
-import { Button } from "~/components/ui/button";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
@@ -62,6 +61,7 @@ import { environmentThreadShells } from "~/state/threads";
 import { MultiColumnCardHeaderMenuContext } from "./useMultiColumnChatHeaderMenu";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { MultiColumnClosedMenu } from "./MultiColumnClosedMenu";
+import { MultiColumnRestoreCardsButton } from "./MultiColumnShelfMenuTrigger";
 import { useMultiColumnClosedTerminalStore } from "./multiColumnClosed.logic";
 import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
@@ -883,25 +883,13 @@ export function MultiColumnHeaderLeadingControls(props: {
   readonly workspace: MultiColumnWorkspaceState;
   readonly addActions: MultiColumnAddActionProps;
 }) {
-  const gt = useGT();
   const threadRef = props.workspace.threadRef;
   if (!props.workspace.cardsActive || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
     <>
-      {deck.collapsedWithRetained ? (
-        <Button
-          variant="outline"
-          size="compact"
-          data-multi-column-restore-workspace=""
-          aria-label={gt`Restore cards (${{ count: deck.retainedCount }})`}
-          onClick={() => useRightPanelStore.getState().show(threadRef)}
-        >
-          <PanelRightOpenIcon className="size-3.5" />
-          <span>
-            <T>Restore</T> ({deck.retainedCount})
-          </span>
-        </Button>
+      {!props.workspace.groupMode && deck.collapsedWithRetained ? (
+        <MultiColumnRestoreCardsButton threadRef={threadRef} count={deck.retainedCount} />
       ) : null}
       <MultiColumnClosedMenu
         threadRef={threadRef}

@@ -15,26 +15,27 @@ import type { ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// bottega: Use Bottega's scopedSwitch helper without pulling in Sharing & access commits.
+import { settingSwitch } from "@t3tools/client-runtime/bottega/scoped-switch";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
 import { AppText as Text } from "../../components/ui/AppText";
+// bottega: Use Bottega's flush-left Settings ScopedSwitchRow.
+import { ScopedSwitchRow } from "../apps/settings/ScopedSwitchRow";
+import { useIosSettingsStyle } from "../apps/settings/iosSettingsStyle";
 import { useEnvironments } from "../../state/environments";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
+import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
-// bottega: Draw iOS-style inset hairlines between Chat/Thread settings rows.
-import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
+// bottega: Keep iOS-style flush-left alignment for Inactive days row inside Auto-settle.
 import { SettingsScreen } from "./components/SettingsScreen";
 import { planAutoSettleSettingsSync, type AutoSettleSettings } from "./autoSettleSettingsSync";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
-import {
-  managedSettingReason,
-  resolveMobileSettingsTargets,
-  uniformMobileSetting,
-} from "./settings-scoped-server";
+import { managedSettingReason, resolveMobileSettingsTargets } from "./settings-scoped-server";
 
 export function SettingsLabsRouteScreen() {
   const m = useMessages();
@@ -148,15 +149,7 @@ export function SettingsLabsRouteScreen() {
             }
           />
         ) : null}
-        {!isHidden("worktrees") ? (
-          <MachineBetaSection
-            title={gt`Fast worktree checkout`}
-            icon="bolt.circle"
-            capability="fastWorktreeCheckout"
-            setting="fastWorktreeCheckout"
-            description={gt`On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.`}
-          />
-        ) : null}
+        {/* bottega: Fast worktree checkout moved to SettingsWorktreesRouteScreen under Advanced. */}
         {/* bottega: Delete old tool calls stays hidden until Bottega decides on the feature. */}
         {!isHidden("step-retention-labs") ? (
           <MachineBetaSection
@@ -210,6 +203,7 @@ export function AutoSettleSettingsRows(props: {
 }) {
   const m = useMessages();
   const gt = useGT();
+  const iosSettingsStyle = useIosSettingsStyle();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const writableEnvironments = useEnvironmentsWithScope(selectedTargets, AuthSettingsWriteScope);
@@ -222,12 +216,11 @@ export function AutoSettleSettingsRows(props: {
     selectedTargets.filter(supportsSharedSettingsSync),
     projectMembers,
   );
+  const pageTargets = resolveMobileSettingsTargets(selectedTargets, projectMembers);
   // The page saves to all its targets, so any read-only one blocks the save.
   const canWriteSettings =
     displayTargets.length > 0 &&
-    resolveMobileSettingsTargets(selectedTargets, projectMembers).every((target) =>
-      writableEnvironments.has(target.environment.environmentId),
-    );
+    pageTargets.every((target) => writableEnvironments.has(target.environment.environmentId));
   const reference = displayTargets[0] ?? null;
   const referenceSettings = reference?.settings ?? null;
 
@@ -239,6 +232,7 @@ export function AutoSettleSettingsRows(props: {
     patch: Partial<AutoSettleSettings> & {
       autoResumeLimitedThreads?: boolean;
       snoozeLimitedThreads?: boolean;
+      sidebarAutoSettleKeepPullRequests?: boolean;
     },
   ) => props.write(patch);
 
@@ -257,67 +251,111 @@ export function AutoSettleSettingsRows(props: {
   );
 
   const disabled = !canWriteSettings || props.pending;
-  const disabledFor = (...keys: string[]) =>
-    disabled || managedSettingReason(displayTargets, keys, m) !== undefined;
-  const afterDays = referenceSettings.sidebarAutoSettleAfterDays;
+  const managed = (...keys: string[]) => managedSettingReason(displayTargets, keys, m);
+  const disabledFor = (...keys: string[]) => disabled || managed(...keys) !== undefined;
+  const inactiveDays = displayTargets.flatMap(
+    ({ settings }) => settings.sidebarAutoSettleAfterDays ?? [],
+  );
+  /** The first count in use, so turning it on for the rest keeps what is already set. */
+  const afterDays = inactiveDays[0] ?? AUTO_SETTLE_DEFAULT_DAYS;
+  const settlesInactive = inactiveDays.length === displayTargets.length;
+  // An older environment would settle these threads anyway.
+  const offersKeepPullRequests =
+    inactiveDays.length > 0 &&
+    pageTargets.every(
+      ({ environment }) =>
+        environment.serverConfig.environment.capabilities.threadAutoSettlementScope === true,
+    );
+  const switchRow = (
+    key:
+      | "autoResumeLimitedThreads"
+      | "snoozeLimitedThreads"
+      | "sidebarAutoSettleOnMerge"
+      | "sidebarAutoSettleKeepPullRequests",
+    icon: ComponentProps<typeof ScopedSwitchRow>["icon"],
+    label: string,
+    description: string,
+  ) => (
+    <ScopedSwitchRow
+      icon={icon}
+      label={label}
+      description={description}
+      state={{
+        ...settingSwitch(displayTargets, (settings) => settings[key], managed(key), m),
+        disabled: disabledFor(key),
+      }}
+      saving={false}
+      onChange={(value) => writeToAll({ [key]: value })}
+    />
+  );
 
   return (
     <View className="gap-6">
       {!projectSelected ? (
-        <SettingsSection title={gt`Usage limits`}>
-          <SettingsSwitchRow
-            icon="clock"
-            label={gt`Resume after usage limits`}
-            subtitle={gt`Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.`}
-            value={uniformMobileSetting(displayTargets, "autoResumeLimitedThreads")}
-            disabled={disabledFor("autoResumeLimitedThreads")}
-            onValueChange={(value) => writeToAll({ autoResumeLimitedThreads: value })}
-          />
-          <SettingsSwitchRow
-            icon="clock"
-            label={gt`Snooze until limits reset`}
-            separated
-            subtitle={gt`Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.`}
-            value={uniformMobileSetting(displayTargets, "snoozeLimitedThreads")}
-            disabled={disabledFor("snoozeLimitedThreads")}
-            onValueChange={(value) => writeToAll({ snoozeLimitedThreads: value })}
-          />
+        <SettingsSection
+          separated
+          title={gt`Usage limits`}
+          footer={gt`Snoozed threads continue only if resuming is on. You can cancel a resume in its thread.`}
+        >
+          {switchRow(
+            "autoResumeLimitedThreads",
+            "clock",
+            gt`Resume threads`,
+            gt`When their limits reset`,
+          )}
+          {switchRow(
+            "snoozeLimitedThreads",
+            "alarm",
+            gt`Snooze threads`,
+            gt`Until their limits reset`,
+          )}
         </SettingsSection>
       ) : null}
-      <SettingsSection title={gt`Auto-settle`}>
-        <SettingsSwitchRow
-          icon="arrow.triangle.branch"
-          label={gt`Auto-settle merged threads`}
-          value={referenceSettings.sidebarAutoSettleOnMerge}
-          disabled={disabledFor("sidebarAutoSettleOnMerge")}
-          onValueChange={(value) => writeToAll({ sidebarAutoSettleOnMerge: value })}
-        />
-        <SettingsSwitchRow
+      <SettingsSection separated title={gt`Auto-settle`}>
+        {switchRow(
+          "sidebarAutoSettleOnMerge",
+          PullRequestGlyph.merged,
+          gt`Merged threads`,
+          gt`When the pull request merges`,
+        )}
+        <ScopedSwitchRow
           icon="clock"
-          label={gt`Auto-settle inactive threads`}
-          separated
-          value={afterDays !== null}
-          disabled={disabledFor("sidebarAutoSettleAfterDays")}
-          onValueChange={(value) =>
-            writeToAll({ sidebarAutoSettleAfterDays: value ? AUTO_SETTLE_DEFAULT_DAYS : null })
-          }
+          label={gt`Inactive threads`}
+          description={gt`After days without activity`}
+          state={{
+            ...settingSwitch(
+              displayTargets,
+              (settings) => settings.sidebarAutoSettleAfterDays !== null,
+              managed("sidebarAutoSettleAfterDays"),
+              m,
+            ),
+            disabled: disabledFor("sidebarAutoSettleAfterDays"),
+          }}
+          saving={false}
+          onChange={(on) => writeToAll({ sidebarAutoSettleAfterDays: on ? afterDays : null })}
         />
-        {afterDays !== null ? (
-          <>
-            {/* bottega: Switch rows omit leading icons, so Inactive days aligns flush-left with content hairlines. */}
-            <ListRowSeparator inset="content" />
-            <View className="flex-row items-center gap-3 px-4 py-3.5 android:min-h-14 android:py-3">
-              <Text textRole="body" className="flex-1 text-foreground">
-                <T>Inactive days</T>
-              </Text>
-              <AutoSettleDaysField
-                value={afterDays}
-                disabled={disabledFor("sidebarAutoSettleAfterDays")}
-                onValueChange={(value) => writeToAll({ sidebarAutoSettleAfterDays: value })}
-              />
-            </View>
-          </>
+        {settlesInactive ? (
+          <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
+            {/* bottega: Switch rows omit leading icons inside Settings, so Inactive days aligns flush-left. */}
+            {iosSettingsStyle ? null : <View className="size-6" />}
+            <Text textRole="body" className="flex-1 text-foreground">
+              {gt`Inactive days`}
+            </Text>
+            <AutoSettleDaysField
+              value={afterDays}
+              disabled={disabledFor("sidebarAutoSettleAfterDays")}
+              onValueChange={(value) => writeToAll({ sidebarAutoSettleAfterDays: value })}
+            />
+          </View>
         ) : null}
+        {offersKeepPullRequests
+          ? switchRow(
+              "sidebarAutoSettleKeepPullRequests",
+              PullRequestGlyph.pullRequest,
+              gt`Keep threads with a PR`,
+              gt`Until it merges or closes`,
+            )
+          : null}
       </SettingsSection>
       {!props.pending && mismatches.length > 0 ? (
         <SettingsSection title={gt`Across environments`}>
@@ -394,7 +432,6 @@ export function NewThreadSettingsSection() {
 }
 
 type MachineBetaSetting =
-  | "fastWorktreeCheckout"
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
   | "backgroundCompactionEnabled";
@@ -491,7 +528,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "fastWorktreeCheckout" | "deleteOldToolCalls" | "threadGroups";
+  readonly capability?: "deleteOldToolCalls" | "threadGroups";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnGroupContext providing group metadata, state flags, snooze settings, and group action callbacks.
- * [OUTPUT]: MultiColumnGroupHeaderPill rendering the top-left group name pill and full group management dropdown menu.
+ * [OUTPUT]: MultiColumnGroupHeaderPill rendering a truncatable group name and full group management dropdown menu.
  * [POS]: Replaces the single-thread title pill inside MultiColumnTopShelf when viewing a grouped multi-column workspace.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -91,7 +91,7 @@ export function MultiColumnGroupHeaderPill({ groupContext }: MultiColumnGroupHea
             type="button"
             data-multi-column-group-header-pill=""
             aria-label={gt`Group actions for ${{ name: group.name }}`}
-            className="mb-2.5 flex h-7 max-w-60 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-transparent px-1.5 text-sm font-semibold tracking-tight text-foreground transition-colors hover:bg-foreground/[0.06] data-popup-open:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none [-webkit-app-region:no-drag]"
+            className="mb-2.5 flex h-7 min-w-0 max-w-60 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-transparent px-1.5 text-sm font-semibold tracking-tight text-foreground transition-colors hover:bg-foreground/[0.06] data-popup-open:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none [-webkit-app-region:no-drag]"
           />
         }
       >
