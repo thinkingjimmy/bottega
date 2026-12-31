@@ -556,6 +556,7 @@
   ],
   "0959611c48dfe55f": "URL rotieren",
   "096cc0de15e75327": "Installieren",
+  "09756246b4f00416": ["localhost:", ["port"], " stoppen"],
   "098016eeb5240d42": "Vorlage für Zusammenfassungsschlüssel",
   "0993338da3314802": [
     {
@@ -14440,6 +14441,7 @@
   "db1e3734340dd332": "Berechtigung für Pull-Request-Routing konnte nicht gespeichert werden",
   "db241d2806290873": "Für Rechner in deinem lokalen Netzwerk oder Tailnet. Der Rechner behält seine eigenen Anbieter-Anmeldedaten.",
   "db24f962542267dd": "Bis zum Ende der Aktualisierung werden zwischengespeicherte Chats angezeigt.",
+  "db2ab9179ba7afa9": "Server konnte nicht gestoppt werden",
   "db2eeccf47a34fa3": "Agent stoppen?",
   "db30c2a1ad04dfa0": "Gastnachrichten warten",
   "db330a304b3c7a17": "Nicht verbunden",

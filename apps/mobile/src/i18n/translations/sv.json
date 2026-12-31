@@ -556,6 +556,7 @@
   ],
   "0959611c48dfe55f": "Rotera URL",
   "096cc0de15e75327": "Installera",
+  "09756246b4f00416": ["Stoppa localhost:", ["port"]],
   "098016eeb5240d42": "Mall för sammanslagningsnyckel",
   "0993338da3314802": [
     {
@@ -14287,6 +14288,7 @@
   "db1e3734340dd332": "Kunde inte spara behörigheten för routning av pull requests",
   "db241d2806290873": "För datorer i ditt lokala nätverk eller tailnet. Datorn behåller sina egna leverantörsuppgifter.",
   "db24f962542267dd": "Sparade chattar visas tills uppdateringen är klar.",
+  "db2ab9179ba7afa9": "Kunde inte stoppa servern",
   "db2eeccf47a34fa3": "Stoppa agenten?",
   "db30c2a1ad04dfa0": "Gästmeddelanden väntar",
   "db330a304b3c7a17": "Inte ansluten",
