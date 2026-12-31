@@ -151,11 +151,28 @@ describe("deriveUnifiedUpdateModel", () => {
     expect(idle.glyph).toBe("idle");
     expect(idle.peekCandidate).toBeNull();
     expect(idle.hasInteractiveHub).toBe(false);
+    expect(idle.hasVisibleStatus).toBe(false);
     expect(idle.ariaLabel).toBe("Check for updates");
 
     const checking = deriveUnifiedUpdateModel(baseInput({ isChecking: true, showCheckIcon: true }));
     expect(checking.glyph).toBe("checking");
     expect(checking.peekCandidate).toBeNull();
+    expect(checking.hasVisibleStatus).toBe(false);
+
+    const refreshingOffer = deriveUnifiedUpdateModel(
+      baseInput({
+        desktopState: makeDesktopState({
+          status: "checking",
+          availableVersion: "0.1.25",
+          downloadedVersion: "0.1.25",
+          downloadPercent: 100,
+        }),
+        isChecking: true,
+        showCheckIcon: true,
+      }),
+    );
+    expect(refreshingOffer.glyph).toBe("checking");
+    expect(refreshingOffer.hasVisibleStatus).toBe(true);
 
     const failedCheck = deriveUnifiedUpdateModel(
       baseInput({
@@ -171,6 +188,7 @@ describe("deriveUnifiedUpdateModel", () => {
     expect(failedCheck.failureCount).toBe(0);
     expect(failedCheck.peekCandidate).toBeNull();
     expect(failedCheck.hasInteractiveHub).toBe(false);
+    expect(failedCheck.hasVisibleStatus).toBe(false);
 
     const available = deriveUnifiedUpdateModel(
       baseInput({

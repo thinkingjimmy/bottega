@@ -153,7 +153,11 @@ import {
   SettingsWorktreesRouteScreen,
 } from "./SettingsServerControlsRouteScreen";
 
-function environment(environmentId: string, label: string) {
+function environment(
+  environmentId: string,
+  label: string,
+  capabilities: Record<string, boolean> = {},
+) {
   return {
     environmentId,
     label,
@@ -165,7 +169,11 @@ function environment(environmentId: string, label: string) {
         sidebarAutoSettleOnMerge: false,
       },
       environment: {
-        capabilities: { projectSettingsOverrides: true, threadAutoSettlement: true },
+        capabilities: {
+          projectSettingsOverrides: true,
+          threadAutoSettlement: true,
+          ...capabilities,
+        },
       },
     },
   };
@@ -288,5 +296,37 @@ describe("SettingsServerControlsRouteScreen", () => {
       environmentId: "remote",
       input: { patch: { revokeCodexMcpToolApprovals: [schedule] } },
     });
+  });
+
+  // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
+  it("shows Fast worktree checkout in Worktrees only when every selected environment supports it", async () => {
+    const fastCheckoutSwitch = () =>
+      [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(
+        (button) => button.textContent === "Fast worktree checkout",
+      );
+
+    mocks.targets = [environment("local", "Local", { fastWorktreeCheckout: true })];
+    act(() => root.render(<SettingsWorktreesRouteScreen />));
+    const toggle = fastCheckoutSwitch();
+    expect(toggle).toBeDefined();
+    await act(async () => toggle!.click());
+    expect(mocks.updateSettings).toHaveBeenCalledWith({
+      environmentId: "local",
+      input: { patch: { fastWorktreeCheckout: true } },
+    });
+
+    // Hidden when any selected environment lacks the capability.
+    mocks.targets = [
+      environment("local", "Local", { fastWorktreeCheckout: true }),
+      environment("remote", "Remote"),
+    ];
+    act(() => root.render(<SettingsWorktreesRouteScreen key="mixed" />));
+    expect(fastCheckoutSwitch()).toBeUndefined();
+
+    // Hidden when scoped to a project.
+    mocks.targets = [environment("local", "Local", { fastWorktreeCheckout: true })];
+    mocks.projectSelected = true;
+    act(() => root.render(<SettingsWorktreesRouteScreen key="project" />));
+    expect(fastCheckoutSwitch()).toBeUndefined();
   });
 });

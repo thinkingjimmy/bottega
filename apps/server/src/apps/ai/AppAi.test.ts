@@ -4,6 +4,7 @@
  * [POS]: Runs the production AppAi service without contacting an account or reading a real project.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { aiRecipient } from "@t3tools/contracts/bottega";
 import { expect, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AuthSessionId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -523,13 +524,24 @@ it.effect(
       expect((yield* agent.run({ ...input, document: installed }).pipe(Effect.result))._tag).toBe(
         "Failure",
       );
+      const target = yield* agent.resolveTarget({ projectId, appId: manifest.id });
+      expect(target).toEqual(selection);
+      const approvedAi = { service: aiRecipient([snapshot], target)!.id, helpers: [] };
+      const stale = { service: "previous-service", helpers: [] };
+      expect((yield* agent.run({ ...input, approvedAi: stale }).pipe(Effect.result))._tag).toBe(
+        "Failure",
+      );
       expect(failNextLaunch).toBe(true);
       expect((yield* agent.run(input).pipe(Effect.result))._tag).toBe("Failure");
       expect(tasks).toHaveLength(0);
       // The failed launch must release the same source's lock for the next attempt.
-      yield* agent.run(input);
+      yield* agent.run({ ...input, approvedAi });
       expect(tasks).toMatchObject([
-        { modelSelection: selection, origin: { kind: "app", appId: manifest.id, sourceKey: key } },
+        {
+          modelSelection: selection,
+          initialMessage: { approvedAi },
+          origin: { kind: "app", appId: manifest.id, sourceKey: key },
+        },
       ]);
     }).pipe(Effect.provide(services));
   },

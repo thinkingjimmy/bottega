@@ -7,7 +7,8 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { agentControlledBrowserCloseConfirmation } from "../components/ChatView.logic";
-import { useClosedViewStore } from "../closedViewStore";
+// bottega: Deleting a side chat also invalidates its previews in the parent.
+import { forgetDeletedThreads } from "../bottega/panel/closedCardLifecycle";
 import { closePreviewSession } from "../components/preview/closePreviewSession";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
 import { useMessages } from "gt-react";
@@ -118,7 +119,8 @@ export function useRightPanelSurfaceClose(input: {
         input: { threadId: surface.threadId, onlyIfUnused: true },
       }).then(async (result) => {
         if (result._tag !== "Success" || !(await waitForThreadShellRemoval(sideChatRef))) return;
-        useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: ref, surface });
+        // bottega: Remove the chat and its dependent cards only after confirmed deletion.
+        forgetDeletedThreads([sideChatRef]);
       });
     }
   };

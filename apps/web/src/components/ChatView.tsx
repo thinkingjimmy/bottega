@@ -2434,8 +2434,11 @@ export default function ChatView(props: ChatViewProps) {
     sendInFlightRef,
   });
 
-  const { focusComposer: focusComposerStable, scheduleComposerFocus: scheduleComposerFocusStable } =
-    useComposerFocus(composerRef);
+  const {
+    focusComposer: focusComposerStable,
+    restoreComposerFocus,
+    scheduleComposerFocus: scheduleComposerFocusStable,
+  } = useComposerFocus(composerRef);
   const canInterruptRunningThread =
     canOperateThread && deriveCanInterruptRunningThread(activeThread !== undefined, activeRuntime);
   const onInterrupt = async () => {
@@ -2461,10 +2464,10 @@ export default function ChatView(props: ChatViewProps) {
   useEffect(
     // bottega: The desktop capture shortcut follows the focused group column.
     () =>
-      embedded || poppedOut || backgroundThread
+      embedded || backgroundThread
         ? undefined
-        : subscribeSnapShotComposerFocus(focusComposerStable),
-    [embedded, poppedOut, backgroundThread, focusComposerStable],
+        : subscribeSnapShotComposerFocus(view, focusComposerStable),
+    [embedded, backgroundThread, view, focusComposerStable],
   );
   const insertArtifactTemplate = (template: CodexArtifactTemplate) => {
     const composer = composerRef.current;
@@ -2844,7 +2847,7 @@ export default function ChatView(props: ChatViewProps) {
     // bottega: Only the focused conversation may move keyboard focus.
     !embedded && !backgroundThread,
     terminalUiState.terminalOpen,
-    isCoarsePointer ? ignoreComposerEvent : focusComposerStable,
+    isCoarsePointer ? ignoreComposerEvent : restoreComposerFocus,
   );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window focus listener that refocuses the composer after the window regains focus on a fine pointer

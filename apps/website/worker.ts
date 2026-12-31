@@ -15,7 +15,13 @@ import { stripLocale } from "./lib/i18n/locale.ts";
 import { SITE_URL } from "./lib/seo/site.ts";
 
 const CANONICAL_HOST = new URL(SITE_URL).host;
-const RENAMED_PAGE = /^(\/(?:zh-CN|ja|fr|es))?\/(features\/agents|blog\/topic\/craft)\/?$/;
+const RENAMED_PAGE =
+  /^(\/(?:zh-CN|ja|fr|es))?\/(features\/agents|features\/review-ui|blog\/topic\/craft)\/?$/;
+const RENAMED_TARGETS: Record<string, string> = {
+  "features/agents": "/features/why-all-in-one/",
+  "features/review-ui": "/blog/claude-code-visual-ui-review/",
+  "blog/topic/craft": "/design-notes/",
+};
 const AUTH_ROUTE_PREFIX = "/auth/";
 const AUTH_HTML_CACHE_CONTROL = "private, no-store";
 const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
@@ -42,12 +48,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const legacyMatch = RENAMED_PAGE.exec(url.pathname);
-    if (legacyMatch) {
+    const legacyTarget = legacyMatch ? RENAMED_TARGETS[legacyMatch[2]] : undefined;
+    if (legacyMatch && legacyTarget) {
       url.protocol = "https:";
       url.host = CANONICAL_HOST;
-      const path =
-        legacyMatch[2] === "features/agents" ? "/features/why-all-in-one/" : "/design-notes/";
-      url.pathname = (legacyMatch[1] ?? "") + path;
+      url.pathname = (legacyMatch[1] ?? "") + legacyTarget;
       return Response.redirect(url.toString(), 301);
     }
 

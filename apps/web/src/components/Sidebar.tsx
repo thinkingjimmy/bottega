@@ -545,6 +545,14 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 }
 
+/** A selected thread can lose its row, as in a collapsed group. Bulk actions must leave it alone. */
+function selectedListedThreadKeys(listedThreadKeys: readonly string[]): string[] {
+  const { selectedThreadKeys } = useThreadSelectionStore.getState();
+  // bottega: Keep selection pruning inline because mobile multi-select threadSelection.ts (4ecbea7a92) was declined.
+  const available = new Set(listedThreadKeys);
+  return [...selectedThreadKeys].filter((key) => available.has(key));
+}
+
 const NO_DRAGGED_ORDER: readonly string[] = [];
 function resolveDraggedSettledOrder(
   drag: { readonly activeKey: string; readonly occurredAt: string },
@@ -1970,7 +1978,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const onNextKey = (keyEvent: KeyboardEvent) => {
       disarm();
       const thread = threadByKeyRef.current.get(threadKey);
-      if (keyEvent.key !== "F2" || keyEvent.defaultPrevented || !thread) return;
+      if (
+        keyEvent.key !== "F2" ||
+        keyEvent.defaultPrevented ||
+        keyEvent.isComposing ||
+        keyEvent.metaKey ||
+        keyEvent.ctrlKey ||
+        keyEvent.altKey ||
+        keyEvent.shiftKey ||
+        !thread
+      ) {
+        return;
+      }
       // Focus may be back in a terminal, which must not also send F2 to its program.
       keyEvent.preventDefault();
       keyEvent.stopPropagation();
@@ -2189,8 +2208,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const members = groupDragThreads(key);
     if (members.length > 0)
       return members.map((member) => scopeThreadRef(member.environmentId, member.id));
-    const selected = useThreadSelectionStore.getState().selectedThreadKeys;
-    const keys = selected.has(key) ? [...selected] : [key];
+    const listed = orderedThreadKeysRef.current;
+    // A search result can be a selected thread the list hides; it then drags alone.
+    const dragsSelection =
+      useThreadSelectionStore.getState().selectedThreadKeys.has(key) && listed.includes(key);
+    const keys = dragsSelection ? selectedListedThreadKeys(listed) : [key];
     return keys.flatMap((candidate) => {
       const ref = parseScopedThreadKey(candidate);
       return ref ? [ref] : [];
@@ -3086,9 +3108,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const api = readLocalApi();
       if (!api) return;
       const selectedThreadKeys = [...useThreadSelectionStore.getState().selectedThreadKeys];
-      const threadKeys = selectedThreadKeys.filter((threadKey) =>
-        threadByKeyRef.current.has(threadKey),
-      );
+      const threadKeys = selectedListedThreadKeys(orderedThreadKeysRef.current);
       if (threadKeys.length === 0) return;
       const count = threadKeys.length;
       const selectionNow = new Date();

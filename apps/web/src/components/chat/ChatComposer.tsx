@@ -460,6 +460,7 @@ function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
 
 export interface ChatComposerHandle {
   focusAtEnd: () => void;
+  focusWhereLeft: () => void;
   focusAt: (cursor: number) => void;
   addDroppedFiles: (files: File[]) => void;
   readonly acceptsNewAttachments: boolean;
@@ -520,6 +521,7 @@ export interface ChatComposerHandle {
     expandedCursor: number;
     contextIds: string[];
   };
+  clearPendingAnswer: () => void;
   resetCursorState: (options?: {
     cursor?: number;
     prompt?: string;
@@ -2343,7 +2345,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       removeComposerDraftFile(attachmentDraftTarget, fileId);
     }
     if (attachmentChanges.filesToRestore.length > 0) {
-      addComposerDraftFiles(attachmentDraftTarget, attachmentChanges.filesToRestore);
+      // Each returning chip names its own file, even when another file shares its name and size.
+      addComposerDraftFiles(attachmentDraftTarget, attachmentChanges.filesToRestore, {
+        allowDuplicates: true,
+      });
     }
     for (const attachmentId of attachmentChanges.queuedAttachmentIdsToRemove) {
       onRemoveEditingQueuedAttachment(attachmentId);
@@ -3167,7 +3172,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       window.cancelAnimationFrame(composerBlurFrameRef.current);
       composerBlurFrameRef.current = null;
     }
-    const activeElement = document.activeElement;
+    const activeElement = view.document.activeElement;
     if (activeElement instanceof HTMLElement) {
       activeElement.blur();
     }
@@ -3233,6 +3238,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   ) => {
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
+      if (speechInput.freezesEditor) return false;
       const queuedOwnerKey = attachmentTargetKey;
       const cancelGeneration = composerAttachmentCancelGeneration(queuedOwnerKey);
       const capturedDraftTarget = composerDraftTarget;
@@ -3524,7 +3530,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setIsComposerFocused(true);
     mobileComposerExpandFrameRef.current = window.requestAnimationFrame(() => {
       mobileComposerExpandFrameRef.current = null;
-      composerEditorRef.current?.focusAtEnd();
+      composerEditorRef.current?.focusWhereLeft();
       mobileComposerExpandReleaseFrameRef.current = window.requestAnimationFrame(() => {
         mobileComposerExpandReleaseFrameRef.current = null;
         mobileComposerExpandInFlightRef.current = false;
@@ -4804,7 +4810,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       const composerSurface = composerSurfaceRef.current;
       const composerForm = composerFormRef.current;
-      const activeElement = document.activeElement;
+      const activeElement = view.document.activeElement;
       if (isInsideRestingComposerControlScope(activeElement)) {
         return;
       }
@@ -4863,6 +4869,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     () => ({
       focusAtEnd: () => {
         composerEditorRef.current?.focusAtEnd();
+      },
+      focusWhereLeft: () => {
+        composerEditorRef.current?.focusWhereLeft();
       },
       focusAt: (cursor: number) => {
         composerEditorRef.current?.focusAt(cursor);
@@ -5032,6 +5041,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
       readSnapshot: () => {
         return readComposerSnapshotStable();
+      },
+      clearPendingAnswer: () => {
+        if (activePendingProgress?.activeQuestion) {
+          applyPromptReplacementStable(0, promptRef.current.length, "", {
+            focusEditorAfterReplace: false,
+          });
+        }
       },
       resetCursorState: (options?: {
         cursor?: number;

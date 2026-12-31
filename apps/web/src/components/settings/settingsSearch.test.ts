@@ -91,6 +91,9 @@ describe("searchSettings", () => {
         "source-control-host-bitbucket-data-center",
       );
     }
+    expect(searchSettings("fold background updates").map((item) => item.id)).toContain(
+      "fold-background-updates",
+    );
   });
 
   it("finds settings by the section heading they sit under", () => {
@@ -99,6 +102,7 @@ describe("searchSettings", () => {
       expect.arrayContaining([
         "storage-worktrees-location",
         "worktree-submodules",
+        "worktree-fast-checkout",
         "start-from-origin",
       ]),
     );
@@ -253,16 +257,21 @@ describe("searchSettings", () => {
       )
       .map((item) => item.id);
 
-    expect(blockedInAllScope).toEqual(["worktree-fast-checkout"]);
+    expect(blockedInAllScope).toEqual([]);
   });
 });
 
 describe("movedSettingsPath", () => {
-  // bottega: Legacy General and Labs sidebar anchors redirect to Appearance.
-  it("redirects legacy General and Labs sidebar anchors to Appearance", () => {
+  // bottega: Legacy General and Labs anchors redirect to their new pages.
+  it("redirects legacy General and Labs anchors to Appearance and Worktrees", () => {
     expect(movedSettingsPath("/settings/general", "sidebar")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/general", "working-shelf")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/labs", "boring-sidebar")).toBe("/settings/appearance");
+    expect(movedSettingsPath("/settings/labs", "worktree-fast-checkout")).toBe(
+      "/settings/worktrees",
+    );
+    expect(movedSettingsPath("/settings/labs", "")).toBeNull();
+    expect(movedSettingsPath("/settings/labs", "thread-groups")).toBeNull();
   });
 
   it("opens commit and pull request writing targets from project and checkout scopes", () => {

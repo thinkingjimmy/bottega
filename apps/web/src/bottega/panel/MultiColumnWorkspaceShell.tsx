@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
- * [OUTPUT]: Multi-column layout with live drop positions, focus, maximize and reversible shelf actions across window sizes.
+ * [OUTPUT]: Multi-column layout with shared card frames, pinned controls, live drop positions, focus, maximize and reversible shelf actions across window sizes.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,8 +21,8 @@ import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts/settings";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
-import { T, useGT, useMessages } from "gt-react";
-import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";
+import { useGT, useMessages } from "gt-react";
+import { GripVerticalIcon } from "lucide-react";
 import {
   createContext,
   use,
@@ -40,7 +40,6 @@ import {
 
 import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
-import { Button } from "~/components/ui/button";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
@@ -62,6 +61,7 @@ import { environmentThreadShells } from "~/state/threads";
 import { MultiColumnCardHeaderMenuContext } from "./useMultiColumnChatHeaderMenu";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { MultiColumnClosedMenu } from "./MultiColumnClosedMenu";
+import { MultiColumnRestoreCardsButton } from "./MultiColumnShelfMenuTrigger";
 import { useMultiColumnClosedTerminalStore } from "./multiColumnClosed.logic";
 import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
@@ -69,6 +69,7 @@ import { useColumnDrag } from "./ThreadGroupDrag";
 import type { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
 import { type ColumnSlot, ReservedColumn, useColumnDropLayout } from "./ThreadGroupDragPreview";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
+import { MULTI_COLUMN_CARD_FRAME_CLASS } from "./insetPanelFrame";
 import { SHELF_FLIGHT_CLASS } from "./multiColumnShelfMotion";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
 import {
@@ -201,13 +202,9 @@ export interface MultiColumnWorkspaceShellProps {
   readonly children: ReactNode;
 }
 
-/**
- * Frames ChatView's conversation column as a first-class workspace card on the sidebar canvas
- * whenever Labs Multi-column cards are active (both idle single-column and multi-column) so adding,
- * reordering, hiding, or maximizing cards smoothly updates the same mounted card element without re-wrapping.
- */
+// Keep the same conversation mounted as cards move, hide or maximize.
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:bg-background";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -339,7 +336,7 @@ function MultiColumnDraggableChatColumn({
         }}
         className={cn(
           className,
-          chatColumn.cardsActive && SHELF_FLIGHT_CLASS,
+          chatColumn.cardsActive && [MULTI_COLUMN_CARD_FRAME_CLASS, SHELF_FLIGHT_CLASS],
           effectivelyHidden && "hidden",
         )}
         style={mergedStyle}
@@ -886,25 +883,13 @@ export function MultiColumnHeaderLeadingControls(props: {
   readonly workspace: MultiColumnWorkspaceState;
   readonly addActions: MultiColumnAddActionProps;
 }) {
-  const gt = useGT();
   const threadRef = props.workspace.threadRef;
   if (!props.workspace.cardsActive || threadRef === null) return null;
   const deck = props.workspace.deck;
   return (
     <>
-      {deck.collapsedWithRetained ? (
-        <Button
-          variant="outline"
-          size="compact"
-          data-multi-column-restore-workspace=""
-          aria-label={gt`Restore cards (${{ count: deck.retainedCount }})`}
-          onClick={() => useRightPanelStore.getState().show(threadRef)}
-        >
-          <PanelRightOpenIcon className="size-3.5" />
-          <span>
-            <T>Restore</T> ({deck.retainedCount})
-          </span>
-        </Button>
+      {!props.workspace.groupMode && deck.collapsedWithRetained ? (
+        <MultiColumnRestoreCardsButton threadRef={threadRef} count={deck.retainedCount} />
       ) : null}
       <MultiColumnClosedMenu
         threadRef={threadRef}

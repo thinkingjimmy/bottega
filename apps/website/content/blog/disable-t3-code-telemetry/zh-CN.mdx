@@ -1,0 +1,104 @@
+---
+title: 如何关闭 T3 Code 遥测
+metaTitle: 如何关闭 T3 Code 遥测，或换用零遥测开源分支
+description: 完整说明如何在原版 T3 Code 中通过桌面设置、移动端 Diagnostics、环境变量和 policy.json 关闭遥测与追踪，以及为什么 Bottega 选择在代码层面彻底删除统计、连接追踪与崩溃上报。
+summary: 如何关闭各端遥测，以及 Bottega 仍会在什么情况下联网。
+metaDescription: 详细整理关闭 T3 Code 遥测的桌面设置、移动端开关、环境变量与 policy.json 方法，并说明 Bottega 如何在代码层彻底移除遥测并用测试守卫隐私。
+date: 2026-12-31
+category: 隐私
+topic: philosophy
+author: Jimmy
+readingTime: 5 分钟阅读
+---
+
+## 如何在原版 T3 Code 中关闭遥测 {/* toc: 关闭 T3 Code 遥测 */}
+
+如果你正在使用上游原版 [T3 Code](https://github.com/pingdotgg/t3code)，希望关闭产品分析、连接追踪和崩溃上报，可以按照 [T3 Code 官方遥测文档](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md) 分端配置。
+
+由于电脑端遥测和手机端诊断由不同开关控制，想要全部关闭需要同时检查下面几处。
+
+### 方式一：桌面端设置与移动端 Diagnostics 开关
+
+1. **网页与桌面端**：打开 **Settings → General → Privacy & telemetry**，将级别设为 **Off**。这会停止已连接且可写主机上的使用统计、自动错误报告、连接诊断与 Agent 反馈上报（离线或只读主机需单独检查）。
+2. **移动端（iOS 与 Android）**：主机设置不会控制手机端诊断。需要在每台手机上打开 **Settings → About T3 Code → Diagnostics**，分别关闭 **Send crash reports** 和 **Send connection traces** 两个开关。
+
+### 方式二：通过环境变量锁定关闭
+
+如果想在启动前锁定关闭主机遥测（或用于不支持三档设置的旧主机），可以配置 `T3CODE_TELEMETRY_ENABLED=false`（或 `DO_NOT_TRACK=1`），然后完全重启桌面端与后台服务端进程：
+
+```bash
+export T3CODE_TELEMETRY_ENABLED=false
+export DO_NOT_TRACK=1
+```
+
+这里有一个很容易踩的坑：从 Dock / Spotlight、Windows 开始菜单或后台服务启动的应用，往往**不会读取**你的 `~/.zshrc` 或 `~/.bashrc`。后台服务应把变量写入 `service.env` 并执行 `t3 service restart`；WSL 需在 Windows 用户环境变量中设置；或者使用下面的机器级策略文件。
+
+### 方式三：配置系统级 `policy.json`
+
+如果想对整台机器的所有本地用户统一锁定关闭遥测，上游提供了[托管策略文件](https://github.com/pingdotgg/t3code/blob/main/docs/user/managed-policy.md)，各平台路径如下：
+
+- **macOS：** `/Library/Application Support/T3Code/policy.json`
+- **Windows：** `C:\Program Files\T3Code\policy.json`
+- **Linux：** `/etc/t3code/policy.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "organization": "Local",
+  "limits": {
+    "telemetry": false
+  }
+}
+```
+
+**注意**：每台机器只能保留**一种**策略来源。如果设备上已经存在系统级托管策略（如 macOS 配置描述文件或 Windows GPO / 注册表策略），再额外放置 `policy.json` 会导致 T3 Code 拒绝启动。写入前请先确认没有既有托管策略，用 `t3 policy check policy.json` 校验格式，重启 T3 Code（或执行 `t3 service restart`）后用 `t3 policy show` 确认生效。此外，策略文件不会自动关闭上面提到的两个移动端 Diagnostics 开关。
+
+## 为什么仍有不少人想找零遥测分支 {/* toc: 为什么要零遥测 */}
+
+如果你希望第一时间体验 T3 Code 上游发布的最新功能，按上述步骤在设置、移动端和 `policy.json` 中关闭遥测继续用原版是最省事的选择。我们非常感谢 T3 团队以 MIT 协议开源了这套优秀的底座。
+
+不过，对于对隐私和合规更敏感的开发者或团队，“靠开关关闭”仍有几个现实隐患：
+
+- **多设备配置容易漏掉**：换新电脑、手机、重装系统或新建 WSL 发行版时，必须记得重新核对桌面设置、移动端两个开关或策略文件。
+- **上报链路分散在多处**：主机使用分析、连接追踪与移动端崩溃/连接诊断并不由单一开关统一控制。
+- **没有代码层面的硬保证**：只要上报代码还留在安装包里，版本更新、默认值调整或漏配变量，都有可能让统计在不知情时重新发出。
+
+这也是我们在做 Bottega 时立下更严格底线的原因。
+
+## 不是“默认关闭”，而是在代码里彻底删除 {/* toc: 移除统计代码 */}
+
+Bottega 是 T3 Code 的开源硬分支。我们在 [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) 里写得很明确：**“默认关闭”不算守住承诺。** 负责向开发者上报用户行为的代码不能留在产品里（覆盖服务端、桌面端、网页端、移动端和 Relay），确保没有任何环境变量、编译开关或设置能把它重新打开。
+
+| 上游原版中的上报路径                             | Bottega 的处理方式                                       | 如何持续防回流                                        |
+| ------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------- |
+| 产品使用分析（对话轮次、模型、哈希账号/设备 ID） | 彻底删除 `apps/server/src/telemetry/` 与 `telemetryId`   | 每次上游同步由 `scripts/bottega-sync.ts` 自动拒绝合入 |
+| 连接与 Relay 追踪（Trace）                       | 删除追踪埋点与上报接入                                   | 纳入同步拒绝清单并在合入时人工复核                    |
+| 移动端崩溃、报错与启动指标上报                   | 彻底删除 `infra/relay/src/mobileTelemetry/` 与客户端上报 | 随移动端与 Relay 一起持续校验                         |
+| 开发者构建缓存上报                               | 移除上游缓存上报逻辑                                     | 构建链路中永久剔除                                    |
+
+除了删光代码，Bottega 还配了自动化网络隐私回归测试（`apps/web/test/privacyNetwork.ts`）：测试运行时拦截所有外部 HTTP 与 WebSocket 请求，一旦客户端联系了未记录在隐私清单里的外部地址，测试会直接失败。
+
+<Callout title="产品端与官网的清晰边界">
+  彻底零遥测严格适用于 Bottega 产品本身（服务端、桌面端、网页端、移动端和
+  Relay），以及官网中面向客户端回调的功能页（`/auth/desktop/`、`/purchase/done/`、`/apps/install/`）。公开的官网营销页面（`www.getbottega.app`）会使用常规网站访问统计，这一边界在[隐私政策](/zh-CN/privacy-policy/)和仓库隐私文档中均有公开说明。
+</Callout>
+
+## Bottega 中哪些网络请求仍然会发出 {/* toc: 哪些操作需要联网 */}
+
+“零遥测”不等于隐瞒正常功能所需的网络连接。在 Bottega 中，没有任何数据会用来向我们上报你的使用习惯，而正常功能触发的网络请求完全公开可查：
+
+- **你选择的 AI 服务商**：对话与代码只发往你本机安装并登录的官方 CLI（Claude Code、Codex、OpenCode、Kimi Code 等），Bottega 不做代理，也不加价转卖 Token。
+- **GitHub 版本与模板检查**：桌面端通过 GitHub Releases 检查更新；你主动安装官方模板或 App 时，仅从白名单 GitHub 仓库拉取。
+- **可选的 Bottega Connect**：只有当你主动登录并配对手机或另一台电脑时，才会通过 Bottega Relay 转发远程连接，项目文件仍保存在你的本地硬盘上；纯本地使用完全不经过 Relay。
+- **自建追踪导出（默认关闭）**：只有当你主动配置自己的 OpenTelemetry 接收端——无论是在设置里填写地址，还是通过 `T3CODE_OTLP_*_URL` / 标准 `OTEL_EXPORTER_OTLP_*` 环境变量（环境变量会覆盖设置项）——服务端才会把追踪、指标或日志发往你自己的服务器。
+
+每一条出站连接都逐项记录在 [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) 中，随时可以对照开源代码审计。
+
+## 应该继续用 T3 Code，还是换用 Bottega？ {/* toc: 如何选择 */}
+
+两者的核心代码都基于 MIT 开源协议，共用同一套高速本地编排引擎，按你的实际需求选就好：
+
+- **继续用原版 T3 Code（在桌面设置或 `policy.json` 中关闭主机遥测，同时在每台手机上单独关闭移动端 Diagnostics）**：如果你只需要纯粹的代码与 Diff 工具，并且希望第一时间用上上游团队刚发布的最新特性。
+- **试试 Bottega**：如果你希望从代码层面彻底杜绝遥测并有自动化测试守卫，同时想要对话旁内置的可视化编辑器（Canvas、文档、PPT、表格）和跨 Agent 共享的本地数据库 **Base**。
+
+想看逐项对比可以查看 [Bottega 对比 T3 Code](/zh-CN/compare/t3-code/)，想了解我们为什么不靠统计和 Token 加价、而是坦诚收费维持项目长期开发，可以读[《为什么 Bottega 要收费》](/zh-CN/blog/why-we-charge/)。

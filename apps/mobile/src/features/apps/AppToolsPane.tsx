@@ -107,7 +107,7 @@ export function AppToolsPane({
   children: ReactNode;
   frame: Pick<
     ComponentProps<typeof AppWebView>,
-    "app" | "origin" | "environmentId" | "onTask" | "onOpenProjectFile"
+    "app" | "origin" | "environmentId" | "onTask" | "onOpenProjectFile" | "visibleForAi"
   >;
 }) {
   const gt = useGT();
@@ -200,7 +200,7 @@ export function AppToolsPane({
                 surface="panel"
                 route={tab.route}
                 onRoute={() => {}}
-                visibleForAi={false}
+                visibleForAi={frame.visibleForAi && tools.open && selected === tab.id}
               />
             ) : (
               <LocalPreviewScreen

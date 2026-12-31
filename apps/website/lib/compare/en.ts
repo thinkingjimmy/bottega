@@ -18,7 +18,7 @@ export const compareEn = {
   },
   ui: {
     allComparisons: "All comparisons",
-    updated: "Updated 2026-11-29",
+    updated: "Updated 2026-12-31",
     methodology: "Based on public documentation and Bottega’s shipped features.",
     sectionSummary: "At a glance",
     sectionMatrix: "Feature comparison",
@@ -87,6 +87,10 @@ export const compareEn = {
           label: "Telemetry & analytics",
           bottega: "Zero tracking code—removed from desktop, web & mobile",
           other: "Includes product analytics, connection traces & mobile crash reports",
+          guide: {
+            path: "/blog/disable-t3-code-telemetry/",
+            label: "Read the T3 Code telemetry & zero-telemetry fork guide",
+          },
         },
         {
           label: "Upstream feature speed",
@@ -150,6 +154,10 @@ export const compareEn = {
           label: "Cross-Agent handoff",
           bottega: "Delegate subtasks across different Agents in one Chat",
           other: "Single-vendor ecosystem",
+          guide: {
+            path: "/blog/use-claude-code-and-codex-together/",
+            label: "Read how to use Claude Code and Codex together",
+          },
         },
         {
           label: "Visual editors beside Chat",
@@ -233,6 +241,10 @@ export const compareEn = {
           label: "App preview & device testing",
           bottega: "Canvas, iOS/Android simulator & built-in browser feedback",
           other: "Not built in as a coding workspace",
+          guide: {
+            path: "/blog/claude-code-visual-ui-review/",
+            label: "Read the visual UI review & simulator guide",
+          },
         },
         {
           label: "Sync & remote control",
@@ -301,6 +313,10 @@ export const compareEn = {
           label: "Multi-Agent CLIs",
           bottega: "Official Codex, Claude Code, Kimi, OpenCode, Cursor & ACP",
           other: "Cursor’s built-in agent & model router",
+          guide: {
+            path: "/blog/open-source-gui-claude-code-codex/",
+            label: "Read the open-source cross-platform GUI guide",
+          },
         },
         {
           label: "Docs, Slides, Sheets & Base",

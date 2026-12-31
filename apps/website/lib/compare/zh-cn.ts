@@ -20,7 +20,7 @@ export const compareZhCN = {
   },
   ui: {
     allComparisons: "全部对比",
-    updated: "更新于 2026-11-29",
+    updated: "更新于 2026-12-31",
     methodology: "基于各产品公开资料与 Bottega 当前已发布能力整理。",
     sectionSummary: "快速结论",
     sectionMatrix: "功能对比",
@@ -89,6 +89,10 @@ export const compareZhCN = {
           label: "遥测与统计",
           bottega: "零追踪代码（桌面、网页与手机端均已移除）",
           other: "包含产品分析、连接追踪与手机端崩溃上报",
+          guide: {
+            path: "/blog/disable-t3-code-telemetry/",
+            label: "阅读关闭 T3 Code 遥测与零遥测分支指南",
+          },
         },
         {
           label: "上游更新节奏",
@@ -152,6 +156,10 @@ export const compareZhCN = {
           label: "跨 Agent 协作交接",
           bottega: "同一个对话内把子任务分派给不同 Agent",
           other: "单一厂商生态",
+          guide: {
+            path: "/blog/use-claude-code-and-codex-together/",
+            label: "阅读 Claude Code 与 Codex 搭配实战指南",
+          },
         },
         {
           label: "对话旁可视化编辑",
@@ -235,6 +243,10 @@ export const compareZhCN = {
           label: "应用预览与调试",
           bottega: "画布、iOS/Android 模拟器与浏览器点选反馈",
           other: "非专业多端开发工作台",
+          guide: {
+            path: "/blog/claude-code-visual-ui-review/",
+            label: "阅读视觉 UI 验收与真机模拟器指南",
+          },
         },
         {
           label: "跨设备同步与控制",
@@ -303,6 +315,10 @@ export const compareZhCN = {
           label: "多 Agent CLI 支持",
           bottega: "官方 Codex、Claude Code、Kimi、OpenCode、Cursor 与 ACP",
           other: "Cursor 内置 Agent 与模型路由",
+          guide: {
+            path: "/blog/open-source-gui-claude-code-codex/",
+            label: "阅读开源跨平台桌面端 GUI 指南",
+          },
         },
         {
           label: "文档、PPT、表格与 Base",

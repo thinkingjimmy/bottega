@@ -4,6 +4,8 @@
  * [POS]: Connects wire method names to payloads, results, and authorization errors.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Resolve the target before an app can send a task.
+import { ModelSelection } from "./modelSelection.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -413,6 +415,7 @@ import {
   PreviewStopLocalServerError,
   PreviewStopLocalServerInput,
   PreviewOpenInput,
+  PreviewReportOffscreenInput,
   PreviewReportStatusInput,
   PreviewResizeInput,
   PreviewAdjustInput,
@@ -737,6 +740,8 @@ export const WS_METHODS = {
   appsRestore: "apps.restore",
   appsResolveAiSelections: "apps.resolveAiSelections",
   appsAiCall: "apps.aiCall",
+  // bottega: Task consent uses the same app access as launch.
+  appsResolveAgent: "apps.resolveAgent",
   appsAgentRun: "apps.agentRun",
   appsGetSettings: "apps.getSettings",
   appsSetSettings: "apps.setSettings",
@@ -2192,6 +2197,12 @@ const WsAppsAiCallRpc = Rpc.make(WS_METHODS.appsAiCall, {
   success: Apps.AppAiResult,
   error: appRpcError,
 });
+// bottega: The permission preflight carries no task content.
+const WsAppsResolveAgentRpc = Rpc.make(WS_METHODS.appsResolveAgent, {
+  payload: Apps.AppAgentTarget,
+  success: ModelSelection,
+  error: appRpcError,
+});
 const WsAppsAgentRunRpc = Rpc.make(WS_METHODS.appsAgentRun, {
   payload: Apps.AppAgentRun,
   success: Apps.AppAgentStarted,
@@ -3336,7 +3347,7 @@ const WsPreviewReportProfilesRpc = Rpc.make(WS_METHODS.previewReportProfiles, {
 });
 
 const WsPreviewReportStatusRpc = Rpc.make(WS_METHODS.previewReportStatus, {
-  payload: PreviewReportStatusInput,
+  payload: Schema.Union([PreviewReportStatusInput, PreviewReportOffscreenInput]),
   error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
 });
 
@@ -4221,6 +4232,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppsRestoreRpc,
   WsAppsResolveAiSelectionsRpc,
   WsAppsAiCallRpc,
+  // bottega: Task consent uses the same app access as launch.
+  WsAppsResolveAgentRpc,
   WsAppsAgentRunRpc,
   WsAppsGetSettingsRpc,
   WsAppsSetSettingsRpc,

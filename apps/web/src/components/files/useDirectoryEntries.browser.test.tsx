@@ -4,7 +4,9 @@ import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: Directory refreshes remove confirmed deletions from the Closed menu.
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { useClosedViewStore } from "~/closedViewStore";
 import type { ProjectEntry } from "@t3tools/contracts/project";
 import { useEffect } from "react";
 import { act, render } from "../../../test/render";
@@ -53,6 +55,9 @@ vi.mock("~/state/projects", () => {
 });
 
 import { useDirectoryEntries } from "./useDirectoryEntries";
+
+// bottega: The file's thread uses the same checkout as the listing probe.
+vi.mock("~/state/entities", () => ({ readThreadShell: () => ({ worktreePath: "/workspace" }) }));
 
 function setup() {
   mocks.reconnect = false;
@@ -123,6 +128,21 @@ function setup() {
 
 it("rescans mutations during both the initial listing and the follow-up", async () => {
   const state = setup();
+  // bottega: Only the last scan knows which files still exist.
+  const closed = useClosedViewStore.getState().remember({
+    kind: "panel-tab",
+    threadRef: {
+      environmentId: EnvironmentId.make("files-test"),
+      threadId: ThreadId.make("files"),
+    },
+    surface: {
+      id: "file:latest.txt",
+      kind: "file",
+      relativePath: "latest.txt",
+      revealLine: null,
+      revealRequestId: 0,
+    },
+  });
   // The hook probe does not navigate.
   await using _screen = await render(<state.Probe />, { router: false });
   await act(async () => state.view.refresh());
@@ -136,6 +156,8 @@ it("rescans mutations during both the initial listing and the follow-up", async 
   expect(state.calls).toHaveLength(3);
   const entry = { path: "latest.txt", kind: "file" } as const;
   await state.settle(2, [entry]);
+  // bottega: Neither superseded listing should erase a file that the fresh listing includes.
+  expect(useClosedViewStore.getState().entries.map((item) => item.id)).toContain(closed);
   expect(state.view.entries).toEqual([entry]);
   expect(state.view.isPending).toBe(false);
 
@@ -149,6 +171,8 @@ it("rescans mutations during both the initial listing and the follow-up", async 
     void state.view.load("", true);
   });
   await state.settle(4, [folder]);
+  // bottega: A later complete response can confirm that the file has disappeared.
+  expect(useClosedViewStore.getState().entries.map((item) => item.id)).not.toContain(closed);
   expect(state.view.entries).toEqual([folder, child]);
 });
 

@@ -148,8 +148,7 @@ function LabsSettings() {
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />
         ) : null}
-        {/* bottega: Fold background updates stays hidden until Bottega decides on the feature. */}
-        {!isHidden("fold-background-updates") ? <FoldBackgroundUpdatesRow /> : null}
+        <FoldBackgroundUpdatesRow />
         {/* bottega: Desktop-only Labs toggle for View -> Use Custom Frontend. */}
         <CustomDesktopFrontendLabRow />
         {/* Clerk is only mounted when this build has Bottega Connect. */}
@@ -164,7 +163,7 @@ function LabsSettings() {
         ) : null}
         {/* bottega: Background compaction stays hidden until Bottega decides on the feature. */}
         {!isHidden("background-compaction") ? <BackgroundCompactionRow /> : null}
-        {!isHidden("worktrees") ? <FastWorktreeCheckoutRow /> : null}
+        {/* bottega: Fast worktree checkout moved to WorktreesSettingsPanel under Advanced. */}
         {isElectron && !isMacPlatform(navigator.platform) ? <KeepRunningInTrayRow /> : null}
         {/* bottega: Delete old tool calls stays hidden until Bottega decides on the feature. */}
         {!isHidden("step-retention-labs") ? <DeleteOldToolCallsRow /> : null}
@@ -489,41 +488,6 @@ function BackgroundCompactionRow() {
             updateSettings({ backgroundCompactionEnabled: Boolean(checked) })
           }
           aria-label={gt`Background compaction`}
-        />
-      }
-    />
-  );
-}
-
-/** Shows only when every machine in scope honors it; older Windows and Linux servers do not. */
-function FastWorktreeCheckoutRow() {
-  const searchableSetting = useSearchableSetting();
-  const { scope, connectedEnvironments } = useSettingsScope();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  if (
-    scope.kind === "project" ||
-    scope.kind === "checkout" ||
-    connectedEnvironments.length === 0 ||
-    connectedEnvironments.some(
-      (environment) =>
-        environment.serverConfig?.environment.capabilities.fastWorktreeCheckout !== true,
-    )
-  )
-    return null;
-  return (
-    <SettingsRow
-      serverScoped
-      {...searchableSetting("worktree-fast-checkout")}
-      settingKeys={["fastWorktreeCheckout"]}
-      description={gt`On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.`}
-      control={
-        <ScopedSwitch
-          settingKeys={["fastWorktreeCheckout"]}
-          checked={settings.fastWorktreeCheckout}
-          onCheckedChange={(checked) => updateSettings({ fastWorktreeCheckout: Boolean(checked) })}
-          aria-label={gt`Fast worktree checkout`}
         />
       }
     />

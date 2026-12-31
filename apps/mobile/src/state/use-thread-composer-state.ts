@@ -700,6 +700,8 @@ export function useThreadComposerState(input: {
       environmentId: thread.environmentId,
       input: {
         threadId: thread.id,
+        // bottega: Keep the recipient verified after attachment preparation.
+        approvedAi: aiSharing.approval(recipient),
         runId: edit.runId,
         text: restoreAttachmentOnlyBootstrapPrompt(text, payload.attachments.length > 0),
         ...(!edit.followsThreadSelection || draft.modelSelection

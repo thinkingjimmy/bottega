@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { approvedAiFields } from "@t3tools/contracts/bottega";
 import {
   CheckpointId,
   CheckpointScopeId,
@@ -141,6 +143,8 @@ export const OrchestrationEffectRequestV2 = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread-title.generate"),
+    // bottega: A durable job must remember the original recipient.
+    ...approvedAiFields,
     kind: Schema.Union([
       Schema.Struct({ type: Schema.Literal("initial"), messageId: MessageId }),
       Schema.Struct({ type: Schema.Literal("regenerate") }),
@@ -459,6 +463,7 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
         SELECT DISTINCT effect_type FROM orchestration_v2_effect_outbox
         WHERE thread_id = ${settled.thread_id} AND status = 'pending'
       `.pipe(
+        NodeSqliteClient.readOnly,
         Effect.map((pending) => [
           ...new Set(
             [settled, ...pending].map(({ effect_type }): EffectLane =>

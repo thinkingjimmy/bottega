@@ -228,13 +228,26 @@ type Replacement = Fiber.Fiber<
   TracedAttemptFailure
 >;
 
+interface PendingReplacement {
+  readonly fiber: Replacement;
+  readonly setup: EstablishmentProgress;
+  /** Latest progress, followed by the attempt that adopts the replacement. */
+  readonly progress: SubscriptionRef.SubscriptionRef<
+    Option.Option<ConnectionDriver.ConnectionDriverProgress>
+  >;
+  // bottega: Completes when runAttempt adopts this replacement after the live lease ends.
+  readonly adopted: Deferred.Deferred<void>;
+}
+
 class EstablishmentProgress {
   synchronizedRoutes = 0;
   preparingTarget: ConnectionTarget | undefined;
+  preparedTarget: ConnectionTarget | undefined;
 
   readonly record = (progress: ConnectionDriver.ConnectionDriverProgress) =>
     Effect.sync(() => {
       this.preparingTarget = progress.stage === "preparing" ? progress.target : undefined;
+      this.preparedTarget = progress.stage === "preparing" ? undefined : progress.prepared.target;
       // bottega: Count the synchronization budget once opening starts, since driver.ts waits for awaitOpen before reporting synchronizing.
       if (progress.stage === "opening") this.synchronizedRoutes += 1;
     });
@@ -412,9 +425,6 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     (route) => route.target._tag === "RelayConnectionTarget",
   );
   const setupTimeout = msg`${{ host: target.label }} did not respond during connection setup.`;
-  const setupTimeoutDetail = usesRelay
-    ? translatableDetail(setupTimeout, RELAY_TIMEOUT_HINT)
-    : translatableDetail(setupTimeout);
   yield* annotateTarget(target);
 
   const connectivity = yield* Connectivity.Connectivity;
@@ -940,12 +950,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   ) {
     if ("prepared" in progress) {
       yield* setLease(prepared, Option.some(progress.prepared));
-      yield* setLease(
-        openingSession,
-        progress.stage === "synchronizing"
-          ? Option.fromUndefinedOr(progress.session)
-          : Option.none(),
-      );
+      yield* setLease(openingSession, Option.fromUndefinedOr(progress.session));
     } else {
       yield* setLease(openingSession, Option.none());
     }
@@ -1093,28 +1098,36 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   const supervisorScope = yield* Scope.Scope;
   // Set while a resume probe is unanswered, or once a better route connected. The next
   // attempt adopts it unless the live socket answers first or the loop parks.
-  let replacement: Replacement | undefined;
+  let replacement: PendingReplacement | undefined;
   // bottega: Tracks the active lease's make-before-break better-route upgrade session.
   let activeBetterRouteUpgrade: BetterRouteUpgradeSession | undefined;
   // The replacement connected before the live socket answered, so the session
   // on screen stays until the next attempt publishes its successor.
   let replacementReady = false;
-  // Counted apart from the attempt that adopts the replacement, so that attempt
-  // still gives a route that reached synchronizing its snapshot budget.
-  let replacementProgress = new EstablishmentProgress();
-  // Progress is not published, so the live session stays the one on screen.
+  // Progress is not published before adoption, so the live session stays the one on screen.
   const connectBeside = Effect.fnUntraced(function* (
     lease: ConnectedLease,
     target: ConnectionCatalogEntry,
     connectOptions: ConnectionDriver.ConnectionConnectOptions,
     onProgress: (progress: ConnectionDriver.ConnectionDriverProgress) => Effect.Effect<void>,
+    adopted?: Deferred.Deferred<void>,
   ) {
     const scope = yield* Scope.make();
+    const prepareHandoff = handoff.prepare(lease.prepared);
     return yield* traceEstablishment(
-      // bottega: Resume replacements have the same replay barrier as upgrades.
+      // bottega: Protect the live lease with the replay barrier until runAttempt adopts this replacement.
       driver.connect(target, onProgress, {
         ...connectOptions,
-        checkReplacement: handoff.prepare(lease.prepared),
+        checkReplacement:
+          adopted === undefined
+            ? prepareHandoff
+            : (candidateSession, candidatePrepared) =>
+                Deferred.isDoneUnsafe(adopted)
+                  ? Effect.void
+                  : Effect.raceFirst(
+                      Deferred.await(adopted),
+                      prepareHandoff(candidateSession, candidatePrepared),
+                    ),
       }),
       1,
       lease.generation + 1,
@@ -1127,7 +1140,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   });
   const connectReplacement = Effect.fnUntraced(function* (
     lease: ConnectedLease,
-    setup: EstablishmentProgress,
+    { setup, progress, adopted }: Omit<PendingReplacement, "fiber">,
   ) {
     // bottega: Skip pre-replacement LAN host checks when the device has moved to cellular.
     if (!(yield* isPreparedHostSkippedByConnectivity(lease.prepared, Option.some(connectivity)))) {
@@ -1141,7 +1154,21 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       ).pipe(Effect.ignore, Effect.timeoutOption(RESUME_HOST_CHECK_LIMIT));
     }
     const plan = yield* planFrom(Option.some(connectionRouteId(lease.prepared.target)));
-    return yield* connectBeside(lease, plan.entry, plan.options, setup.record);
+    return yield* connectBeside(
+      lease,
+      plan.entry,
+      plan.options,
+      (next) =>
+        setup.record(next).pipe(Effect.andThen(SubscriptionRef.set(progress, Option.some(next)))),
+      adopted,
+    );
+  });
+  const makeReplacementReports = Effect.gen(function* () {
+    const progress = yield* SubscriptionRef.make(
+      Option.none<ConnectionDriver.ConnectionDriverProgress>(),
+    );
+    const adopted = yield* Deferred.make<void>();
+    return { setup: new EstablishmentProgress(), progress, adopted };
   });
   // Uninterruptible: an interrupt between taking the fiber and closing its
   // scope would leave a connected session that nothing owns.
@@ -1161,7 +1188,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const losing = replacement;
     if (losing === undefined || upgradeConnected()) return;
     replacement = undefined;
-    yield* closeReplacement(losing).pipe(
+    yield* closeReplacement(losing.fiber).pipe(
       Effect.forkScoped({ startImmediately: true, uninterruptible: true }),
     );
   }).pipe(Effect.uninterruptible);
@@ -1174,7 +1201,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const kept = replacementReady;
     replacement = undefined;
     replacementReady = false;
-    return (running === undefined ? Effect.void : closeReplacement(running)).pipe(
+    return (running === undefined ? Effect.void : closeReplacement(running.fiber)).pipe(
       Effect.andThen(kept ? clearLease : Effect.void),
     );
   }).pipe(Effect.uninterruptible);
@@ -1212,7 +1239,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         const connected = exit !== undefined && Exit.isSuccess(exit);
         // A resume already replacing this session keeps its own replacement.
         if (live && connected && replacement === undefined) {
-          replacement = dial;
+          replacement = { fiber: dial, ...(yield* makeReplacementReports) };
           return yield* signal({ _tag: "BetterRouteAvailable", routeId });
         }
         yield* closeReplacement(dial);
@@ -1220,7 +1247,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       }),
     );
   const upgradeConnected = () => {
-    const exit = replacement?.pollUnsafe();
+    const exit = replacement?.fiber.pollUnsafe();
     return exit !== undefined && Exit.isSuccess(exit) && exit.value.upgraded === true;
   };
 
@@ -1541,7 +1568,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
             Effect.as({ _tag: "ReplacementDue" as const }),
           ),
           // A replacement that fails decides nothing: the probe still does.
-          (replacement ? Fiber.await(replacement) : Effect.never).pipe(
+          (replacement ? Fiber.await(replacement.fiber) : Effect.never).pipe(
             Effect.flatMap((exit) =>
               Exit.isSuccess(exit)
                 ? Effect.succeed({ _tag: "ReplacementReady" as const })
@@ -1554,13 +1581,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           // A better route connected meanwhile and takes over instead.
           if (replacement !== undefined) continue;
           // bottega: Coordinate resume replacement with any active make-before-break better-route upgrade.
-          const startResume = Effect.suspend(() => {
-            replacementProgress = new EstablishmentProgress();
-            return connectReplacement(lease, replacementProgress).pipe(
+          const startResume = Effect.gen(function* () {
+            const reports = yield* makeReplacementReports;
+            const fiber = yield* connectReplacement(lease, reports).pipe(
               Effect.forkIn(supervisorScope),
-              Effect.tap((fiber) => Effect.sync(() => (replacement = fiber))),
-              Effect.asVoid,
             );
+            replacement = { fiber, ...reports };
           });
           yield* activeBetterRouteUpgrade
             ? activeBetterRouteUpgrade.requestResumeReplacement(startResume)
@@ -1662,28 +1688,29 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const pending = replacement;
     const seamless = replacementReady;
     if (pending !== undefined) {
-      yield* Effect.addFinalizer(() => closeReplacement(pending));
+      yield* Effect.addFinalizer(() => closeReplacement(pending.fiber));
       replacement = undefined;
       replacementReady = false;
     }
     // One that already failed decides nothing, so this attempt connects afresh.
-    const pendingExit = pending?.pollUnsafe();
+    const pendingExit = pending?.fiber.pollUnsafe();
     // bottega: Seamless make-before-break replacements adopt directly; lastRouteId updates on connect.
     const adopting = pendingExit !== undefined && Exit.isFailure(pendingExit) ? undefined : pending;
     if (!seamless) {
       yield* setLease(prepared, Option.none());
       if (adopting !== undefined) {
+        // bottega: The live lease has ended; drop any read-only handoff barrier on the adopted replacement.
+        yield* Deferred.succeed(adopting.adopted, undefined);
         yield* setState(
           connectingState(yield* Ref.get(intent), nextGeneration, attempt, lastFailure),
         );
       }
     }
-    const setupProgress =
-      adopting !== undefined ? replacementProgress : new EstablishmentProgress();
+    const setupProgress = adopting?.setup ?? new EstablishmentProgress();
     const establishment = yield* Effect.raceAllFirst([
       Effect.exit(
         adopting !== undefined
-          ? Fiber.join(adopting)
+          ? Fiber.join(adopting.fiber)
           : establishTracedConnection(
               attempt,
               nextGeneration,
@@ -1703,6 +1730,17 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           resetRetry,
         })),
       ),
+      // Ends with the race, so a late update cannot overwrite what follows it.
+      adopting !== undefined && !seamless
+        ? SubscriptionRef.changes(adopting.progress).pipe(
+            Stream.runForEach((progress) =>
+              Option.isSome(progress)
+                ? reportProgress(attempt, nextGeneration, lastFailure, progress.value)
+                : Effect.void,
+            ),
+            Effect.andThen(Effect.never),
+          )
+        : Effect.never,
       // Each route may use the full setup time before the next is tried, and
       // each route that reaches synchronizing adds its own snapshot budget, so
       // a route that fails late does not eat the next route's time.
@@ -1756,6 +1794,15 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       } satisfies AttemptOutcome;
     }
     if (establishment._tag === "TimedOut") {
+      // A learned direct route needs Bottega Connect only to sign in, before its socket opens.
+      const waitedOnConnect =
+        preparing === undefined
+          ? setupProgress.preparedTarget?._tag === "RelayConnectionTarget"
+          : signsInThroughConnect(
+              (yield* currentRoutes).find(
+                (route) => connectionRouteId(route.target) === connectionRouteId(preparing),
+              ),
+            );
       return {
         _tag: "Failure",
         established: false,
@@ -1763,7 +1810,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         failure: {
           error: new ConnectionTransientError({
             reason: "timeout",
-            ...setupTimeoutDetail,
+            ...(waitedOnConnect
+              ? translatableDetail(setupTimeout, RELAY_TIMEOUT_HINT)
+              : translatableDetail(setupTimeout)),
           }),
           attemptSpan: Option.none(),
         },
@@ -1856,19 +1905,20 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       activeRouteId,
       checkReplacement: () => handoff.prepare(connectedLease.prepared),
       getEntry: () => Ref.get(currentEntry),
-      getReplacement: () => replacement,
+      getReplacement: () => replacement?.fiber,
       adoptUpgrade: (routeId, fiber) =>
         dropReplacement.pipe(
-          Effect.andThen(
+          Effect.andThen(makeReplacementReports),
+          Effect.andThen((reports) =>
             Effect.sync(() => {
-              replacement = fiber;
+              replacement = { fiber, ...reports };
               replacementReady = true;
             }),
           ),
           Effect.andThen(Ref.set(lastRouteId, Option.some(routeId))),
         ),
       markReplacementReady: (fiber) => {
-        if (replacement !== fiber) return false;
+        if (replacement?.fiber !== fiber) return false;
         replacementReady = true;
         return true;
       },
@@ -1877,7 +1927,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       establishmentTimeout,
       synchronizationTimeout,
       timeoutError: () =>
-        new ConnectionTransientError({ reason: "timeout", ...setupTimeoutDetail }),
+        // bottega: Better-route upgrades dial direct routes, never blaming Connect on setup timeout.
+        new ConnectionTransientError({ reason: "timeout", ...translatableDetail(setupTimeout) }),
       trace: (dial) =>
         traceEstablishment(dial, 1, connectedLease.generation + 1, Option.none()).pipe(
           Effect.map((established) => ({ ...established, upgraded: true })),

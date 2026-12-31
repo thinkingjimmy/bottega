@@ -10,7 +10,7 @@ import type { en } from "./en.ts";
 
 export const zhCN = {
   meta: {
-    siteTitle: "Bottega — AI Agent 桌面工作台",
+    siteTitle: "Bottega — Claude Code 与 Codex 本地 AI 工作台",
     siteDescription:
       "在一个桌面工作台里同时使用 Codex、Claude Code、Kimi Code 和 OpenCode。沿用你已有的订阅，构建应用，所有数据留在本地。",
     socialImageAlt: "Bottega：统一使用 Codex、Claude Code、Kimi Code 和 OpenCode 的桌面工作台",
@@ -52,19 +52,11 @@ export const zhCN = {
       sliderLabel: "切换推理强度档位",
       coversLabel: "展开或收起两张封面",
       filterLabel: "按产品区域筛选设计细节",
-      scrollLeft: "查看前面的分类",
-      scrollRight: "查看更多分类",
-      cards: {
-        effort: "推理强度",
-        high: "高",
-        shortQuestion: "用哪张封面？",
-        shortFollowup: "标题放左上角",
-      },
     },
     categories: {
       all: "全部",
-      composer: "输入与操控",
-      reading: "对话与阅读",
+      composer: { label: "输入与操控", short: "输入" },
+      reading: { label: "对话与阅读", short: "对话" },
     },
     modelPicker: {
       label: "模型选择",
@@ -791,7 +783,7 @@ export const zhCN = {
     readPost: "阅读全文",
     leadSectionLabel: "精选导读",
     morePostsLabel: "更多文章",
-    outlineLabel: "文章脉络",
+    outlineLabel: "本文目录",
     pinnedLabel: "置顶",
     topicNavLabel: "博客分类",
     allTopics: "全部",
@@ -1189,17 +1181,17 @@ export const zhCN = {
     onThisPage: "本页内容",
     sidebarNavigation: "功能文档",
     "why-all-in-one": {
-      metaTitle: "All-in-one — 写需求、做设计到上线验收的一站式 AI 工作台",
+      metaTitle: "Claude Code 与 Codex 一站式本地工作台 — 从写需求到上线验收",
       metaDescription:
-        "在 Bottega 里和 Agent 一起设计、开发并发布徒步应用。修改文档、试用原型、检查代码、分析下载数据，再剪一段发布视频。",
+        "在一个本地工作台里同时使用 Claude Code、Codex、OpenCode 与 Kimi Code，配合文档、画布、真机模拟器、表格和 Base，从需求到上线全流程完成。",
       label: "All-in-one",
       menuCopy: "从初稿到发布，和 Agent 一起做完一个项目。",
       deck: "聊天旁边自带文档、白板、画布、真机模拟器、表格和视频剪辑工具。",
     },
     "remote-control": {
-      metaTitle: "远程控制 — 手机与多设备操控本机 Agent",
+      metaTitle: "手机远程控制 Claude Code 与 Codex — 随时操控本机 Agent",
       metaDescription:
-        "登录同一个 Bottega 账号即可自动互联。用手机派活、批准本机命令、双端同步查看 Canvas 画布与真机模拟器，文件与执行始终留在本机。",
+        "用手机（iOS、Android 与折叠屏）随时远程操控电脑上的 Claude Code、Codex、OpenCode 与 Kimi Code：批准命令、同步看画布与模拟器，代码和文件始终留在本机。",
       label: "远程控制",
       menuCopy: "让 Mac 继续工作，随时用手机或平板查看进度。",
       title: "用 6 月回顾演示文稿体验远程控制",

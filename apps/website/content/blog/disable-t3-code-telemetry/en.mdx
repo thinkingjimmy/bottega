@@ -1,0 +1,107 @@
+---
+title: How to Disable T3 Code Telemetry
+metaTitle: Disable T3 Code Telemetry (or Zero-Telemetry Fork)
+description: How to opt out of telemetry in upstream T3 Code across desktop Settings, mobile Diagnostics, environment variables, and policy.json—and why Bottega deletes analytics, connection traces, and mobile crash reporting from the codebase instead.
+summary: Where to turn off telemetry in T3 Code, and when Bottega still makes network requests.
+metaDescription: How to turn off T3 Code telemetry in Settings, mobile Diagnostics, env vars, and policy.json—plus how Bottega deletes tracking code altogether.
+date: 2026-12-31
+category: Privacy
+topic: philosophy
+author: Jimmy
+readingTime: 5 min read
+---
+
+## Turning off telemetry in upstream T3 Code {/* toc: Turn off telemetry */}
+
+If you already run upstream [T3 Code](https://github.com/pingdotgg/t3code) and want to keep using it without sending product analytics, connection traces, or crash reports, start with the official opt-out controls documented in [T3 Code’s telemetry guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
+
+Because host telemetry and mobile diagnostics are controlled separately, disabling everything takes more than one switch.
+
+### Option 1: Desktop Settings and mobile Diagnostics
+
+1. **Web and desktop:** Open **Settings → General → Privacy & telemetry** and set the level to **Off**. This stops usage events, automatic error reports, connection diagnostics, and agent feedback delivery for connected, writable hosts (check offline or read-only hosts separately).
+2. **Mobile (iOS and Android):** Host settings do not control mobile diagnostics. On each phone, open **Settings → About T3 Code → Diagnostics** and turn off both **Send crash reports** and **Send connection traces**.
+
+### Option 2: Environment variables
+
+To lock host telemetry off before startup—or on older hosts that predate the three-tier setting—set `T3CODE_TELEMETRY_ENABLED=false` (or `DO_NOT_TRACK=1`) and restart both the desktop app and any background server:
+
+```bash
+export T3CODE_TELEMETRY_ENABLED=false
+export DO_NOT_TRACK=1
+```
+
+One easy trap to miss: GUI apps launched outside a terminal (Spotlight, Dock, Start Menu, or a background service) often do **not** read `~/.zshrc` or `~/.bashrc`. For background services, place the variable in `service.env` and run `t3 service restart`; for WSL, set it in Windows user environment variables; or enforce it machine-wide with a managed policy below.
+
+### Option 3: Machine-level `policy.json`
+
+For a machine-wide lock across every local user, upstream documents [managed policies](https://github.com/pingdotgg/t3code/blob/main/docs/user/managed-policy.md). Supported policy file locations are:
+
+- **macOS:** `/Library/Application Support/T3Code/policy.json`
+- **Windows:** `C:\Program Files\T3Code\policy.json`
+- **Linux:** `/etc/t3code/policy.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "organization": "Local",
+  "limits": {
+    "telemetry": false
+  }
+}
+```
+
+**Important:** Use only **one** policy source per machine. If an organization already deploys a native managed policy (macOS configuration profile or Windows GPO/registry policy), adding a separate `policy.json` file causes T3 Code to refuse to start. Check existing policies first, validate your file with `t3 policy check policy.json`, restart T3 Code (or run `t3 service restart`), and verify with `t3 policy show`. Note that machine policies do not turn off the two mobile Diagnostics switches above.
+
+## Why some teams still want a zero-telemetry fork {/* toc: Why zero telemetry */}
+
+If you want upstream T3 Code features on day one, configuring the Settings toggles, mobile Diagnostics switches, or `policy.json` is the fastest option. We are grateful to the T3 Code team for open-sourcing the foundation under MIT.
+
+That said, opt-out settings still leave a few practical gaps for privacy-sensitive workflows:
+
+- **Configuration drift across devices:** Every new computer, phone, WSL distro, or reinstall needs the same host settings, mobile switches, or policy file re-applied.
+- **Multiple reporting paths:** Host usage analytics, connection traces, and mobile crash/trace diagnostics live under separate controls.
+- **No compile-time guarantee:** As long as the reporting code remains in the binary, a regression, default change, or missing configuration can turn outbound reporting back on quietly.
+
+That is the exact reason we drew a harder line in Bottega.
+
+## Zero telemetry by deletion, not by toggle {/* toc: Removing the code */}
+
+Bottega is an open-source hard fork of T3 Code. Our rule in [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) is simple: **“switched off by default” does not keep the promise.** The reporting code must not exist in the product at all—across the server, desktop, web, mobile clients, and relay—so no environment variable, build flag, or setting can turn it back on.
+
+| Reporting path in upstream                                     | What Bottega did                                                | How it stays enforced                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Product analytics (turn counts, providers, models, hashed IDs) | Deleted `apps/server/src/telemetry/` and `telemetryId`          | Refused automatically by `scripts/bottega-sync.ts` on every upstream sync |
+| Connection & relay traces                                      | Deleted tracing hooks and exporter wiring                       | Blocked from re-entry by sync refusal list and review                     |
+| Mobile crash, error & startup reports                          | Deleted `infra/relay/src/mobileTelemetry/` and client reporting | Verified across mobile and relay packages                                 |
+| Developer build cache reporting                                | Removed upstream cache reporting                                | Never re-introduced in builds                                             |
+
+On top of deleting those paths, Bottega runs an automated browser privacy regression audit (`apps/web/test/privacyNetwork.ts`) that intercepts outbound HTTP and WebSocket requests during tests and fails the build if the client contacts any undocumented external destination.
+
+<Callout title="Product vs. marketing website boundary">
+  The zero-telemetry boundary applies strictly to the Bottega product itself (server, desktop, web,
+  mobile clients, and relay) as well as app-facing utility routes on our website (`/auth/desktop/`,
+  `/purchase/done/`, `/apps/install/`). Our public marketing pages on `www.getbottega.app` may load
+  standard website analytics, which we document openly in our [Privacy Policy](/privacy-policy/) and
+  repository privacy spec.
+</Callout>
+
+## What still leaves your machine in Bottega {/* toc: Network requests */}
+
+Saying “zero telemetry” should never mean hiding normal functional network traffic. In Bottega, nothing reports your usage to us, while functional requests go only to the destinations required by the features you choose to use:
+
+- **Your chosen AI providers:** Prompts and code go directly to the official CLIs and accounts you install and authenticate (Claude Code, Codex, OpenCode, Kimi Code, and more). Bottega does not proxy or mark up tokens.
+- **GitHub release checks:** Desktop checks GitHub Releases for new Bottega versions, and installed open-source templates/apps fetch from allowlisted GitHub repositories when requested.
+- **Optional Bottega Connect:** If you choose to sign in and link a phone or second computer, traffic routes through the Bottega relay to reach your local machine while keeping project files on your disk. If you work locally without signing in, the relay is never used.
+- **Self-hosted trace export (opt-in):** Only when you explicitly configure your own OpenTelemetry receiver—either in Settings or via `T3CODE_OTLP_*_URL` / standard `OTEL_EXPORTER_OTLP_*` environment variables (which override Settings)—does your server export traces, metrics, or logs to that collector.
+
+Every single outbound path is documented line by line in [`docs/bottega/privacy.md`](https://github.com/thinkingjimmy/bottega/blob/main/docs/bottega/privacy.md) so you can audit it directly against the open-source code.
+
+## Should you stay on T3 Code or switch to Bottega? {/* toc: Choosing a workspace */}
+
+Both projects are MIT-licensed at their core and share the same fast local orchestration engine, so the choice comes down to what you value most:
+
+- **Stay on upstream T3 Code** (with host telemetry off via Settings or `policy.json`, plus mobile Diagnostics turned off on each phone) if you want brand-new upstream coding features on the exact day they ship and only want a pure code-and-diff client.
+- **Try Bottega** if you want zero telemetry enforced by code deletion and automated tests, plus built-in visual editors (Canvas, Docs, Slides, Sheets) and a local structured database (**Base**) that persists across Agents and chats.
+
+For a full side-by-side breakdown, see [Bottega vs T3 Code](/compare/t3-code/) or read [Why We Charge for Bottega](/blog/why-we-charge/) for how we fund Bottega without analytics or token markups.

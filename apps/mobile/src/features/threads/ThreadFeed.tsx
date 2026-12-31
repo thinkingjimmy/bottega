@@ -13,6 +13,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useMobileSnoozeTimeline } from "../apps/workspace/useMobileSnoozeTimeline";
 // bottega: Browse prompts from the feed edge without a permanent control.
 import { DirectoryHighlight, ThreadDirectory } from "../apps/workspace/ThreadDirectory";
+import type { AppLinkContext } from "@t3tools/client-runtime/app-links";
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -1444,6 +1445,7 @@ function ThreadMediaVisibility(props: {
 type MarkdownLinkReply = Pick<OrchestrationV2ProjectedTurnItem, "sourceThreadId" | "sourceItemId">;
 
 interface MarkdownLinkHandlers {
+  readonly appLinkContext?: AppLinkContext;
   readonly onLinkPress: (href: string, reply?: MarkdownLinkReply) => void;
   /**
    * `checkpoints` are the latest of the thread that owns `reply` (the feed's own without one), for
@@ -4423,6 +4425,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   });
   const { detailRef } = props;
   const markdownLinkHandlers: MarkdownLinkHandlers = {
+    appLinkContext: { environmentId: props.environmentId, cwd: props.workspaceRoot ?? null },
     fileEmbedLabel: (href, standalone) =>
       markdownFileEmbedLabel(
         href,

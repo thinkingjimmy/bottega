@@ -6,17 +6,14 @@
  */
 
 import { parseOpenArtifactHref } from "@t3tools/contracts/bottega";
-import { absoluteFilePathMatches } from "../markdownLinks.ts";
+import { absoluteFilePathMatches, mayHaveProseFilePath } from "../markdownLinks.ts";
 
 const bareArtifact =
   /(?<![\w./:=@?#&%+-])open-artifacts?:\/\/artifact\/art_[0-9a-z]+(?=$|[\s,;:!'")\]}，。；：、！？…）】」』]|\.(?![\w./]))/gu;
 
 // Emphasis and other markup can touch the URL until the parser separates the text nodes.
 export function mayHaveProseLinks(markdown: string, windowsDrivePaths: boolean) {
-  return (
-    markdown.includes("open-artifact") ||
-    absoluteFilePathMatches(markdown, windowsDrivePaths, true).length > 0
-  );
+  return markdown.includes("open-artifact") || mayHaveProseFilePath(markdown, windowsDrivePaths);
 }
 
 export function proseLinkMatches(text: string, windowsDrivePaths?: boolean) {

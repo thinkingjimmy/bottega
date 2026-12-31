@@ -1,3 +1,6 @@
+// bottega: Verify the adapter before opening or reusing a session.
+import { mobileGenerationFailure, type ApprovedAi } from "@t3tools/contracts/bottega";
+import { permitsDelivery, type DeliverySource } from "../bottega/mobileAiDelivery.ts";
 import * as NodeUtil from "node:util";
 import { AgentScope } from "@t3tools/shared/AgentScope";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
@@ -151,6 +154,8 @@ type ProviderRetryItem = ProviderErrorItem & {
 };
 /** Suggestions outlive their sessions, so keep only the most recently updated threads. */
 const MAX_PROMPT_SUGGESTIONS = 256;
+/** Per provider thread, counting ended tasks; tasks still listed are kept beyond it. */
+const MAX_BACKGROUND_TASK_OWNERS = 256;
 const EXTENSION_STATUS_PERSIST_INTERVAL_MS = 1_000;
 const sameSessionExceptExtensionStatuses = (
   a: OrchestrationV2ProviderSession,
@@ -301,7 +306,9 @@ export type ProviderSessionManagerV2Error = typeof ProviderSessionManagerV2Error
 
 export interface ProviderSessionManagerV2Shape {
   readonly shutdown: Effect.Effect<void>;
+  // bottega: This limit applies only to the operation opening the session.
   readonly open: (input: {
+    readonly approvedAi?: ApprovedAi | undefined;
     readonly threadId: ThreadId;
     readonly providerSessionId: ProviderSessionId;
     readonly modelSelection: ModelSelection;
@@ -330,7 +337,8 @@ export interface ProviderSessionManagerV2Shape {
     providerSessionId: ProviderSessionId,
     options?: { readonly touchActivity?: boolean },
   ) => Effect.Effect<
-    Option.Option<ProviderAdapter.ProviderAdapterSessionRuntime>,
+    // bottega: A steer checks the session it will use.
+    Option.Option<ProviderAdapter.ProviderAdapterSessionRuntime & DeliverySource>,
     ProviderSessionManagerV2Error
   >;
   readonly isLive: (providerSessionId: ProviderSessionId) => Effect.Effect<boolean>;
@@ -420,7 +428,8 @@ interface LiveSessionEntry {
   readonly supportsMultipleProviderThreads: boolean;
   readonly viewedIdlePolicy: ProviderAdapter.ViewedIdlePolicy | undefined;
   readonly runtime: ProviderAdapter.ProviderAdapterSessionRuntime;
-  readonly exposedRuntime: ProviderAdapter.ProviderAdapterSessionRuntime;
+  // bottega: Keep verification with the session through reuse.
+  readonly exposedRuntime: ProviderAdapter.ProviderAdapterSessionRuntime & DeliverySource;
   readonly eventSubscribers: Ref.Ref<ReadonlyMap<number, SessionSubscriber>>;
   readonly preparingCompactions: Ref.Ref<number>;
   /** Native ids of prepared copies not yet applied or discarded. */
@@ -438,6 +447,7 @@ interface LiveSessionEntry {
   readonly idleThreadUnloads: ReadonlyMap<ProviderThreadId, IdleThreadUnload>;
   /** The machine's address each thread's connection was opened from, to notice that it is dead. */
   readonly internetAddressByThread: Map<ThreadId, string | undefined>;
+  readonly backgroundTaskRuns: ReturnType<typeof makeBackgroundTaskRuns>;
   /** Scopes of the starts and rollbacks using this session, which do not count as busy turns. */
   readonly openScopes: Set<Scope.Scope>;
 }
@@ -507,6 +517,36 @@ function sessionScopedArtifactThreadId(
     default:
       return undefined;
   }
+}
+
+/**
+ * The run each background task first appeared under. Adapters report lost work without its run,
+ * often after clearing the stored roster that had it.
+ */
+function makeBackgroundTaskRuns() {
+  const ordinalsByThread = new Map<ProviderThreadId, Map<string, number>>();
+  return {
+    remember: (providerThread: OrchestrationV2ProviderThread) => {
+      const tasks = providerThread.pendingBackgroundTasks ?? [];
+      if (tasks.length === 0) return;
+      const ordinals = ordinalsByThread.get(providerThread.id) ?? new Map<string, number>();
+      ordinalsByThread.set(providerThread.id, ordinals);
+      for (const { taskId } of tasks) {
+        const ordinal = ordinals.get(taskId) ?? providerThread.lastRunOrdinal;
+        if (ordinal === null) continue;
+        // Reinserting keeps listed tasks newest, so the cap drops only ended ones.
+        ordinals.delete(taskId);
+        ordinals.set(taskId, ordinal);
+      }
+      const limit = Math.max(MAX_BACKGROUND_TASK_OWNERS, tasks.length);
+      for (const taskId of ordinals.keys()) {
+        if (ordinals.size <= limit) break;
+        ordinals.delete(taskId);
+      }
+    },
+    ordinalOf: (providerThreadId: ProviderThreadId, taskId: string) =>
+      ordinalsByThread.get(providerThreadId)?.get(taskId),
+  };
 }
 
 function providerThreadRuntimeKey(
@@ -1877,14 +1917,21 @@ export const layerWithOptions = (
             ReleasedProviderThread,
             "threadId" | "providerSessionId" | "providerThreadId" | "lostTasks" | "lostItems"
           >,
+          runOrdinalOfTask?: (taskId: string) => number | undefined,
         ) {
-          const { threadId, providerSessionId, lostTasks, lostItems } = released;
-          if (lostTasks.length === 0 && lostItems.length === 0) return;
+          const { threadId, providerSessionId, lostItems } = released;
+          if (released.lostTasks.length === 0 && lostItems.length === 0) return;
           const { runs, turnItems } = yield* projectionStore.getThreadRecords(
             threadId,
             ["runs", "turnItems"],
             { turnItemTypes: lostWorkItemTypes, turnItemStatuses: lostTurnItemStatuses },
           );
+          const lostTasks = released.lostTasks.map((task) => {
+            const ordinal = task.runId === undefined ? runOrdinalOfTask?.(task.taskId) : undefined;
+            const owner =
+              ordinal === undefined ? undefined : runs.find((run) => run.ordinal === ordinal);
+            return owner === undefined ? task : { ...task, runId: owner.id };
+          });
           // Either this release or the run's consumer ended it; a late completion means it finished.
           const lostItemIds = new Set(lostItems.map((item) => item.id));
           const coveredTasks = new Set<OrchestrationV2PendingBackgroundTask>();
@@ -3212,12 +3259,14 @@ export const layerWithOptions = (
         },
       );
 
+      // bottega: Retain the actual adapter's snapshot on the exposed session.
       const decorateRuntime = (
+        source: DeliverySource,
         runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
         eventSubscribers: LiveSessionEntry["eventSubscribers"],
         preparingCompactions: LiveSessionEntry["preparingCompactions"],
         readyCompactions: LiveSessionEntry["readyCompactions"],
-      ): ProviderAdapter.ProviderAdapterSessionRuntime => {
+      ): ProviderAdapter.ProviderAdapterSessionRuntime & DeliverySource => {
         const providerSessionId = runtime.providerSessionId;
         const prepareCompaction = runtime.prepareCompaction;
         const applyPreparedCompaction = runtime.applyPreparedCompaction;
@@ -3323,6 +3372,8 @@ export const layerWithOptions = (
           );
         return {
           ...runtime,
+          // bottega: Never resolve this again through a mutable registry.
+          recipientSnapshot: source.recipientSnapshot,
           // Pi replaces its session snapshot as metadata changes.
           get providerSession() {
             return runtime.providerSession;
@@ -3892,13 +3943,17 @@ export const layerWithOptions = (
             }
             // A query process can exit under a live session, after the run's last event.
             if (nativeEvent.type === "background_work.lost") {
-              return writeReleasedWorkNote({
-                threadId: nativeEvent.threadId,
-                providerSessionId: entry.runtime.providerSessionId,
-                providerThreadId: nativeEvent.providerThreadId,
-                lostTasks: nativeEvent.tasks,
-                lostItems: [],
-              }).pipe(
+              return writeReleasedWorkNote(
+                {
+                  threadId: nativeEvent.threadId,
+                  providerSessionId: entry.runtime.providerSessionId,
+                  providerThreadId: nativeEvent.providerThreadId,
+                  lostTasks: nativeEvent.tasks,
+                  lostItems: [],
+                },
+                (taskId) =>
+                  entry.backgroundTaskRuns.ordinalOf(nativeEvent.providerThreadId, taskId),
+              ).pipe(
                 Effect.mapError(
                   (cause) =>
                     new ProviderAdapter.ProviderAdapterEventStreamError({
@@ -3909,6 +3964,9 @@ export const layerWithOptions = (
                     }),
                 ),
               );
+            }
+            if (nativeEvent.type === "provider_thread.updated") {
+              entry.backgroundTaskRuns.remember(nativeEvent.providerThread);
             }
             if (nativeEvent.type === "prompt_suggestion.updated") {
               return SubscriptionRef.update(promptSuggestionStore, (current) => {
@@ -4272,7 +4330,17 @@ export const layerWithOptions = (
                   });
                 }
               }
+              // bottega: Refuse a different recipient before attaching project context.
+              const checkRecipient = Effect.fnUntraced(function* (source: DeliverySource) {
+                if (!(yield* permitsDelivery(source, input.approvedAi, input.modelSelection))) {
+                  return yield* new ProviderSessionOpenError({
+                    ...target,
+                    cause: mobileGenerationFailure.unavailable,
+                  });
+                }
+              });
               if (existing !== undefined) {
+                yield* checkRecipient(existing.exposedRuntime);
                 const attached = existing.attachedThreadIds.has(input.threadId);
                 if (!attached && !existing.supportsMultipleProviderThreads) {
                   return yield* new ProviderSessionOpenError({
@@ -4300,6 +4368,8 @@ export const layerWithOptions = (
               }
 
               const adapter = yield* lookupAdapter(target);
+              // bottega: Verify the same adapter that will receive this request.
+              yield* checkRecipient(adapter);
               yield* checkDriver(target, adapter.driver);
               const prepared = yield* prepareMcpSession(
                 input.threadId,
@@ -4407,7 +4477,9 @@ export const layerWithOptions = (
               );
               const preparingCompactions = yield* Ref.make(0);
               const readyCompactions = yield* Ref.make<ReadonlySet<string>>(new Set());
+              // bottega: Preserve this adapter for steering checks.
               const exposedRuntime = decorateRuntime(
+                adapter,
                 runtime,
                 eventSubscribers,
                 preparingCompactions,
@@ -4441,6 +4513,7 @@ export const layerWithOptions = (
                 pinnedSinceMs: null,
                 idleThreadUnloads: new Map(),
                 internetAddressByThread: new Map(),
+                backgroundTaskRuns: makeBackgroundTaskRuns(),
                 openScopes: new Set(),
               };
               // Publish the entry and its generation in one step, so an interruption cannot leave a

@@ -7,7 +7,7 @@
 
 export const en = {
   meta: {
-    siteTitle: "Bottega — AI Agent Workspace",
+    siteTitle: "Bottega — Local Workspace for Claude Code & Codex",
     siteDescription:
       "Run Codex, Claude Code, Kimi Code, and OpenCode in one desktop workspace. Keep your own subscriptions, build apps, and keep all your data local.",
     socialImageAlt: "Bottega, a desktop workspace for Codex, Claude Code, Kimi Code, and OpenCode",
@@ -52,19 +52,11 @@ export const en = {
       sliderLabel: "Cycle reasoning effort level",
       coversLabel: "Fan or stack the two covers",
       filterLabel: "Filter design details by area",
-      scrollLeft: "Show previous categories",
-      scrollRight: "Show more categories",
-      cards: {
-        effort: "Reasoning effort",
-        high: "High",
-        shortQuestion: "Which cover?",
-        shortFollowup: "Top-left title",
-      },
     },
     categories: {
       all: "All",
-      composer: "Composer & controls",
-      reading: "Threads & reading",
+      composer: { label: "Composer & controls", short: "Composer" },
+      reading: { label: "Threads & reading", short: "Threads" },
     },
     modelPicker: {
       label: "Model picker",
@@ -1245,17 +1237,17 @@ export const en = {
     onThisPage: "On this page",
     sidebarNavigation: "Feature documentation",
     "why-all-in-one": {
-      metaTitle: "All-in-one — Multi-Agent Workspace from Spec to Launch",
+      metaTitle: "All-in-One Workspace for Claude Code & Codex",
       metaDescription:
-        "Design, build, and launch a hiking app in Bottega. Edit a document, test a prototype, review code, analyze downloads, and make a video alongside your Agent.",
+        "Use Claude Code, Codex, OpenCode, and Kimi Code in one local workspace with Docs, Design Canvas, Simulator, Sheets, and Base—from spec to launch.",
       label: "All-in-one",
       menuCopy: "Take a project from first draft to launch.",
       deck: "Docs, Whiteboard, Design Canvas, Simulator, Sheets, and Motion sit right beside your chat.",
     },
     "remote-control": {
-      metaTitle: "Remote Control — Steer Local Agents from Phone",
+      metaTitle: "Control Claude Code & Codex from Your Phone",
       metaDescription:
-        "Sign in with your Bottega account to reach your computer from phone or web—approve commands, view synced Canvas and Device previews, and keep files local.",
+        "Run and control Claude Code, Codex, OpenCode, and Kimi Code on your Mac, Windows, or Linux PC from iOS, Android, or foldables—while files stay local.",
       label: "Remote Control",
       menuCopy: "Check in from your phone or tablet while your Mac works.",
       title: "Try Remote Control with the June review slides",

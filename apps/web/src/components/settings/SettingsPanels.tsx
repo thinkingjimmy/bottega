@@ -10,6 +10,8 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AgentFeedbackSetting } from "~/bottega/feedback/AgentFeedbackSetting";
 import { TextGenerationModelSetting } from "~/bottega/settings/TextGenerationModelSetting";
 // bottega: Share manual check feedback and silent offer refresh with the update center.
+// bottega: Keep the Settings update button an action verb and move up-to-date status into the row description.
+import { resolveAboutVersionUpdatePresentation } from "~/bottega/settings/aboutVersionUpdate.logic";
 import {
   checkForDesktopUpdate,
   useRefreshOfferedDesktopUpdate,
@@ -56,7 +58,6 @@ import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
 import {
   canCheckForUpdate,
-  getDesktopUpdateButtonTooltip,
   getDesktopUpdateDisabledReason,
   isDesktopUpdateButtonDisabled,
   manualUpdateGuidance,
@@ -240,26 +241,19 @@ function AboutVersionSection() {
 
   const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
   const disabledReason = getDesktopUpdateDisabledReason(updateState, updatesDenial, messages);
-  const buttonTooltip =
-    action === "none" && disabledReason !== null
-      ? null
-      : updateState
-        ? getDesktopUpdateButtonTooltip(updateState, messages)
-        : null;
   const buttonDisabled =
     action === "none"
       ? !canCheckForUpdate(updateState)
       : isDesktopUpdateButtonDisabled(updateState);
 
-  const actionLabel: Record<string, string> = { download: gt`Download`, install: gt`Install` };
-  const statusLabel: Record<string, string> = {
-    checking: gt`Checking…`,
-    downloading: gt`Downloading…`,
-    // Off its track, "up to date" only means no switch is pending; Review moves it.
-    ...(appOffTrack ? {} : { "up-to-date": gt`Up to Date` }),
-  };
-  const buttonLabel =
-    actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt`Check for Updates`;
+  // bottega: Keep the Settings update button an action verb and move up-to-date status into the row description.
+  const { buttonLabel, buttonTooltip, statusDescription } = resolveAboutVersionUpdatePresentation({
+    updateState,
+    action,
+    appOffTrack,
+    disabledReason,
+    resolve: messages,
+  });
   const description =
     // bottega: Hide extracted-AppImage manual update notices behind BOTTEGA_HIDDEN_FEATURES.
     !isHidden("desktop-manual-update-notice") &&
@@ -283,10 +277,8 @@ function AboutVersionSection() {
       updateState?.enabled === false &&
       disabledReason === null ? (
       messages(manualUpdateGuidance)
-    ) : action === "download" || action === "install" ? (
-      gt`Update available.`
     ) : (
-      (disabledReason ?? gt`Current version of the application.`)
+      statusDescription
     );
 
   return (

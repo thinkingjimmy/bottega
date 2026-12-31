@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // bottega: Flatten authored drawings at the same boundary as uploaded images.
+// bottega: Bind this request to the AI services approved on the device.
+import { protectApprovedService } from "./bottega/mobileTextGeneration.ts";
 import { persistImage } from "./apps/sketch/attachment.ts";
 import { AgentToolsListError } from "@t3tools/contracts/agentTools";
 import { GitCommandError } from "@t3tools/contracts/git";
@@ -2300,6 +2302,8 @@ export const runGitStackedActionStream = (
         beforeCheckout: deps.beforeCheckout,
       })
       .pipe(
+        // bottega: Cover both commit and PR generation, including their retries.
+        protectApprovedService(false, input.approvedAi),
         Effect.tap(deps.onSuccess),
         // A branch or commit can land before a later step fails or the client stops the stream.
         Effect.ensuring(deps.refreshStatus(input.cwd)),
@@ -2486,6 +2490,8 @@ export const layerServerConfigWsRpc = (options: {
           shellThreadFamilies: true,
           // bottega: Clients can promote their device-local stash to this host.
           promptStash: true,
+          // bottega: The host enforces per-operation AI recipients.
+          aiSharingLimits: true,
           threadLinkMetadata: true,
           shellOlderSettled: true,
           threadResumeCompletionMarker: true,
@@ -3956,6 +3962,10 @@ const layerWsRpc = (
                                   ? {}
                                   : { messageId: input.initialMessage.messageId }),
                                 text: input.initialMessage.text,
+                                // bottega: Pass the approved recipients into durable work.
+                                ...(input.initialMessage.approvedAi && {
+                                  approvedAi: input.initialMessage.approvedAi,
+                                }),
                                 attachments: input.initialMessage.attachments,
                                 ...(input.initialMessage.context === undefined
                                   ? {}
@@ -4786,6 +4796,9 @@ const layerWsRpc = (
           // bottega: Resolve targets without sending input to a model.
           [WS_METHODS.appsResolveAiSelections]: (input) => appAi.resolve(input).pipe(withAppClient),
           [WS_METHODS.appsAiCall]: (input) => appAi.call(input).pipe(withAppClient),
+          // bottega: Use the same permissions and resolver as the final launch.
+          [WS_METHODS.appsResolveAgent]: (input) =>
+            appAgent.resolveTarget(input).pipe(withAppClient),
           [WS_METHODS.appsAgentRun]: (input) => appAgent.run(input).pipe(withAppClient),
           [WS_METHODS.appsGetSettings]: (input) => appAi.getSettings(input).pipe(withAppClient),
           [WS_METHODS.appsSetSettings]: (input) => appAi.setSettings(input).pipe(withAppClient),

@@ -1029,6 +1029,19 @@
   ],
   "10de548c96c85de5": "Touche Retour",
   "10f5f1cd2604f6b7": "Test",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification dans la pile",
+        "mr": "Merge requests dans la pile",
+        "other": "Pull requests dans la pile"
+      }
+    ],
+    " : ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Autoriser les commentaires, fusions et autres actions sur les PR",
   "111753b9d199c017": [
     [
@@ -1175,6 +1188,19 @@
   "13e193600720c760": "Discussion annexe non démarrée",
   "13f7bdd4cffdd47c": "Modèle indisponible. Ouvrez les paramètres du modèle.",
   "140118abcfb24271": "Enregistrement vidéo en cours",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    " : ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Utiliser l’environnement",
   "142615b813f083e3": "Statut HTTP",
   "142d07ac24cf9c1d": "Impossible de charger les appareils",
@@ -2103,6 +2129,10 @@
   "2096b2b2f4610221": "Aucun ordinateur n’a été averti. Rouvrez Bottega sur cet appareil une fois en ligne.",
   "20973d6691a119af": "Nouvelle tentative de connexion…",
   "20a26851a7d52523": "Supprimer",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " envoie vos commentaires, les fichiers pertinents du projet et le contexte de la discussion à ce service pour mettre à jour la création."
+  ],
   "20bcb51b72f81d18": "Charger quand même",
   "20c5f881388e0d08": "Impossible de terminer l’activation des notifications",
   "20de429f218cecde": [["name"], " est surchargé"],
@@ -2970,6 +3000,7 @@
     "."
   ],
   "2ea75752b27ee653": ["Ouvrir la discussion non résolue dans ", ["path"]],
+  "2ecc9d24e7f62de7": "Cette entrée n’est pas un raccourci clavier valide.",
   "2ed828f101ee52bf": "Filtrer par libellé",
   "2ee673f4bfdda8d7": [
     [
@@ -5528,6 +5559,7 @@
     ["environment"],
     ". Votre destination de dictée reste la même."
   ],
+  "579b0da24c1396aa": "Cette combinaison de touches n’est pas valide.",
   "57a1575cbe5059e2": "Impossible de déplacer le dossier. Réessayez.",
   "57a2b2f0a8bbe64e": [
     "Le relais a rejeté la preuve de publication d’activité d’agent (",
@@ -6421,6 +6453,7 @@
   "675ace56292fd9f2": "Filtrer par projet",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Les agents d’ici pourront alors y lancer des fils, leur écrire et les attendre. Elle apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
+  "6780c7239bab64c1": "Mettez à jour Bottega sur votre ordinateur pour vérifier le service d’IA avant l’envoi.",
   "6788f89a9d8b676d": [
     "demandé ",
     [
@@ -6459,6 +6492,7 @@
   "67e986f069cdaa44": "Ouvrir dans Safari",
   "67f0f24add51966c": "Suivez et contrôlez les appareils ouverts dans ce fil",
   "67f3bf55b1e3c2b9": "Impossible de restaurer les brouillons de revue. Rouvrez cet écran pour réessayer.",
+  "67f54f9cebcddff3": "Cette version de Bottega n’a aucune commande portant ce nom.",
   "67f96a9db7400aa3": "Retirer du brouillon",
   "67fcf7c0cfe9aba4": "Limites d’utilisation indisponibles",
   "67fd501fd7aa6a46": "Le code QR scanné n’a pas été reconnu.",
@@ -6802,6 +6836,7 @@
       }
     ]
   ],
+  "6c47d9a3dfce171c": "Vérifiez le service d’IA avant de réactiver cette tâche.",
   "6c49a7f003b216bf": "Aucune vérification en échec à relancer",
   "6c4bb78722352f63": "Maintient la branche par défaut à jour quand il n’y a pas de modifications locales.",
   "6c4de4cc13b94301": "Passer à la vue cartes",
@@ -8335,6 +8370,7 @@
   "83a00a8b00f571db": "Checkout actuel",
   "83a7ec0c25191300": ["Option ", ["position"], " : l’ID « ", ["id"], " » est utilisé deux fois."],
   "83a931e05f64c696": ["Associer plusieurs machines à ", ["environment"], "…"],
+  "83ade41ede061adb": "La file d’attente ou le service d’IA a changé. Vérifiez les messages avant de les renvoyer.",
   "83af7104b683b346": "Racine du dépôt",
   "83afa97c0af23107": [
     [
@@ -9743,6 +9779,10 @@
   "95b073613e3f05cc": "Session sans titre",
   "95be9183d2878d55": "Arrêter l’aperçu",
   "95e2dbc011342486": ["Diminuer ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " envoie les modifications du code et le contexte pertinent de la discussion à ce service pour rédiger les messages de commit et les descriptions des pull requests."
+  ],
   "95f6e6eb39eb739a": "La remise n’est pas confirmée. Le message d’origine peut encore arriver.",
   "95f83c7a8fca3def": "Fusionner dans la source",
   "96049c45cbd5f0e5": "Impossible de charger les tours précédents. Réessayez.",
@@ -11041,6 +11081,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " utilise une ancienne version de Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ non résolues"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " envoie la tâche de cette app, les fichiers pertinents du projet et les résultats des outils à ce service pour exécuter la tâche."
+  ],
   "a6fa2e924e9b2ab2": "Reprendre à la réinitialisation",
   "a6fb12d3c1a0859c": "Réessayer la mise à jour",
   "a70213a92747bc79": [["count"], " en cours"],
@@ -11961,6 +12005,7 @@
   "b5eb24cc6aeb6393": ["Éditeur : ", ["editor"]],
   "b5efabf5bfae6161": "En attente du chargement de la connexion Bottega Connect.",
   "b5f2037327e4dd8b": "Votre revue",
+  "b5fa95a459dfe3be": "Le fichier n’est pas une liste JSON valide, les raccourcis par défaut sont donc utilisés.",
   "b6131c15e4f95d82": "Le fil n’a pas pu être renommé.",
   "b614bcadc63db44f": [
     "Non authentifié sur ce serveur. Connectez-vous avec l’outil ",
@@ -14080,6 +14125,7 @@
   "d75da1327d7c4b27": "Ajouter la copie propre aux agents",
   "d7607321ec3bd1a8": "Enregistrer",
   "d76439d85a38e5fe": "Objectif en cours",
+  "d76d3850d22344f5": "Un raccourci clavier nécessite une touche et une commande.",
   "d771ac9f7be68c82": "Assistants IA",
   "d775066d1e25943a": "Impossible de restaurer le brouillon",
   "d78cfeb7477ba03b": "Cette connexion ne peut pas lire les fichiers de l’hôte.",
@@ -14423,6 +14469,10 @@
   "db538e2eba4af9d6": "Développement",
   "db5c97ba37b447fc": "Voir le relais",
   "db6a463e0ab588d4": ["Extraction de ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " envoie des extraits de la discussion et les pièces jointes pertinentes à ce service pour créer un titre."
+  ],
   "db6e935f737ae3c0": "Les messages, libellés et titres s’adaptent à cette taille.",
   "db714e2e3e4ef7a4": ["Impossible de charger les environnements ", ["product"]],
   "db75c621532c2eac": "État",
@@ -15632,6 +15682,7 @@
   "ebae9b409a1fa046": "Open VSX a renvoyé un manifeste anormalement volumineux.",
   "ebb18a7a7d62c401": "Approuvée",
   "ebb735b9586017cf": "Obtenez une visite de la modification, avec des extraits de code et des notes sur ce qui mérite un examen attentif.",
+  "ebc3309f59fae7d9": "La condition « when » n’est pas valide.",
   "ebd4ab6ce2d5cbed": "Utiliser les paramètres de modèle du fil",
   "ebd6825142d780bb": "Afficher le code de l’appareil",
   "ebdbdde697bb064d": "La passerelle MCP est désactivée, les agents n'utilisent donc pas ces connexions.",

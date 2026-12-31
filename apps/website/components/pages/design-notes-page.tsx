@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Localized design details, the homepage sky and DownloadSection, hero showcase, and picker, prompt stash, image, and thread comparisons.
+ * [INPUT]: Localized design details, the shared hero background and download actions, category filters, and picker, prompt stash, image, and thread comparisons.
  * [OUTPUT]: Provides metadata and numbered comparisons with a mobile product switcher for every website locale.
  * [POS]: Server-rendered content shared by the English and localized design notes routes.
  * [PROTOCOL]: Update this header when making changes.
@@ -45,14 +45,7 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
     imageStack,
     threadDirectory,
   } = catalog.designNotes;
-  const days = directoryDays(locale, catalog.designNotes);
-  const wednesday = days[1];
-  const wednesdayTurns = threadDirectory.demo.turns.replace(
-    "{count}",
-    String(wednesday.turns.length),
-  );
-
-  const snapshot = directorySnapshot(days);
+  const snapshot = directorySnapshot(directoryDays(locale, catalog.designNotes));
   const marks = (count: number) => threadDirectory.demo.marks.replace("{count}", String(count));
   const sections = {
     "model-picker": {
@@ -117,16 +110,10 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
         currentPath={logicalPath}
       />
       <main>
-        <div id="top" className="site-hero">
-          <div className="hero-atelier-sky" aria-hidden="true" />
+        <div id="top" className="site-hero design-notes">
+          <div className="hero-atelier-sky hero-atelier-dots" aria-hidden="true" />
           <DesignNotesShowcase
-            copy={{
-              hero,
-              introduction,
-              categories,
-              directoryDate: wednesday.weekdayDate,
-              directoryTurns: wednesdayTurns,
-            }}
+            copy={{ hero, introduction, categories }}
             action={<DownloadButton copy={catalog.download} variant="hero" />}
             notes={notes}
           />

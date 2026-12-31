@@ -1855,6 +1855,19 @@
   "10ef14f13785260e": "Courte description (facultatif)",
   "10f133661b6c6ca9": "Copier le lien : Panneau droit ou fil",
   "10f20fe7ed18a8e2": "Annuler la réponse",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification dans la pile",
+        "mr": "Merge requests dans la pile",
+        "other": "Pull requests dans la pile"
+      }
+    ],
+    " : ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "machine glyphe barre latérale mac mini studio portable bureau serveur cloud vm",
   "1108860eb12b1a2c": "Ouvrir proactivement les panneaux des sous-agents, des pull requests et des modifications",
   "111753b9d199c017": [
@@ -2097,6 +2110,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    " : ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Ln ",
@@ -2368,6 +2394,7 @@
   "160d93ef2683463c": "Tous les ordinateurs",
   "16145d56041713d5": "Gomme",
   "162c2231ff3c1679": "Recherche des fichiers de l’espace de travail...",
+  "162c82a0ade7946a": "Bottega ignore ces entrées de keybindings.json jusqu’à ce qu’elles soient corrigées ou supprimées.",
   "163aa3184d15d881": "Jours de conservation",
   "163de303cac06994": "Dans la barre latérale, choisissez « Ajouter à un groupe… » ou « Déplacer vers un groupe… » (sous « Organiser » si présent). Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "1643933e3ad3ea2c": "Charger les nouveaux commits",
@@ -2476,16 +2503,6 @@
   ],
   "16cb762620e33d30": "Le manifeste des licences open source a un format non pris en charge.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " lu sur ", ["total"]],
-        "other": [["reviewed"], " lus sur ", ["total"]]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " ne peut pas s’associer en retour : Environnements associés y est désactivé."
@@ -4968,6 +4985,7 @@
   "2ec0d5108fd6cebe": "Aucun workflow pour l’instant. Créez le premier fichier ici ou demandez à un agent d’en écrire un dans ce dossier.",
   "2ec3448d40aa5a90": "Impossible d’ajouter le projet",
   "2ecc2a03a970aa21": "Impossible d’ouvrir le fichier",
+  "2ecc9d24e7f62de7": "Cette entrée n’est pas un raccourci clavier valide.",
   "2ecca76dafee06b1": "Lecture des environnements d’exécution connectés.",
   "2ece3d2e0fae668d": [
     "Impossible d’importer depuis ",
@@ -5207,6 +5225,7 @@
   "3077560fdab78024": "Gérer les tâches planifiées",
   "3086508951da85a5": "Extraire les fichiers",
   "3086b6040d9dca6a": "Que peut faire l’app ?",
+  "308d63ff319ecd7c": [["shortcut"], " pour ajouter au brouillon"],
   "308e55392bd026ba": [
     "Ouvrir la pièce jointe sur",
     " ",
@@ -5937,6 +5956,15 @@
   "36fc40a8ba388600": "Votre session a expiré",
   "3701c1824a7a9640": "Le flux de l’appareil est bloqué. Reconnexion…",
   "3706b4712aa54731": "Connectez-vous à cet environnement avant de l’associer directement.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " sur ", ["total"], " en échec"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Cet ordinateur exécute une ancienne version de Bottega",
   "370ab0d10ab2b0a8": ["Téléchargement : ", ["downloaded"], " Mo sur ", ["total"], "."],
   "3711f35d0ee40449": "Ajout du contexte joint à ce message en cours.",
@@ -6594,6 +6622,7 @@
   "3bf1007d65221692": "Utiliser un modèle de rédaction distinct pour la gestion de versions",
   "3bf1ba2ab26827d9": "Seule une personne disposant d'un accès en écriture sur cet ordinateur peut confirmer ou refuser.",
   "3bf9b2cb312e39fe": "Saisissez le code d’association affiché",
+  "3bfbac24e037f28e": ["Entrée ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " exécute Bottega ",
@@ -6798,7 +6827,6 @@
   "3d9761e81798fcd8": "Reprendre",
   "3d9a2f6b9c114039": "Fournisseurs",
   "3d9febf0b185622d": "Portées du client",
-  "3da1c6c4ef6f1238": [["failed"], " sur ", ["total"], " en échec"],
   "3da624da55ad2e4d": "Fusion non autorisée",
   "3da73251e71a30f9": "Archives",
   "3da7bd7eaf07f4f9": "Impossible de charger le manifeste des licences.",
@@ -8056,7 +8084,6 @@
   "477d4252dc7c3df4": "Chemin du dossier",
   "478049513e5dde48": "Archiver un fil",
   "47858a23ae75e538": "Checkout changé, mais le fil n’a pas pu être mis à jour",
-  "4785cb44c3a35f8c": "À jour",
   "4789486105d5b4aa": "modèle api clé d’api openai openrouter anthropic ollama lm studio point de terminaison personnalisé url de base titres de fils messages de commit",
   "479375e8d537cea3": [
     [
@@ -8733,6 +8760,7 @@
   "4d6851557ad60082": "Modifications non commitées",
   "4d6e99a8f2d89906": "Ouvrir les paramètres des fournisseurs",
   "4d6f7abb7c73b034": "Pile",
+  "4d76c55c33a91e34": [["count"], " de plus"],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Choisissez l’ordinateur à garder",
   "4d8e39af5dac3ee2": "Toutes les langues",
@@ -9254,6 +9282,13 @@
     ["host"],
     " vérifie leurs règles avant de les fusionner ou de les mettre en file d’attente, puis fait le rebase du reste de la pile après la fusion."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de plus. Continuez à taper pour affiner la liste."
+  ],
   "522d9cf03359e241": "En attente",
   "5244241e89e12045": ["Proposer ", ["label"], " lors de l’ajout ou de la publication d’un projet"],
   "5247616dc4bf5c38": "Désactivé",
@@ -9428,7 +9463,6 @@
       }
     ]
   ],
-  "53893f6abff70b43": "bêta rapide worktree extraction clone apfs copie sur écriture cache macos vitesse",
   "539330158a819beb": [
     "Associez Bottega account Pro pour jusqu’à ",
     ["pro"],
@@ -9902,6 +9936,7 @@
   "5795a0816a769bb2": "Afficher la source HTML",
   "5795cd10781afc7a": "Code ou lien de jumelage",
   "579a261154e2db62": "Copier l’URL MCP",
+  "579b0da24c1396aa": "Cette combinaison de touches n’est pas valide.",
   "57a1ed5a183f619f": [["reason"], " Retirez la puce ou joignez à nouveau le fichier."],
   "57a2b2f0a8bbe64e": [
     "Le relais a rejeté la preuve de publication d’activité d’agent (",
@@ -10214,6 +10249,7 @@
   "5a8eb023f363e0d8": "Connectez un environnement pour gérer les tâches planifiées.",
   "5a9071da109c45cb": "Ce fichier de thème n’est pas un JSON valide.",
   "5a91caa9e89d9378": "Définitions",
+  "5aa493a690b9b832": "Certains raccourcis clavier ont été ignorés",
   "5aaf480417b0d0a1": "Processus",
   "5ab1f686fa08b0b2": "Le forfait fixe le nombre d’ordinateurs dont le contrôle à distance peut être activé. Les téléphones, tablettes et ordinateurs depuis lesquels vous les utilisez sont gratuits.",
   "5ab46cb99970414f": "Sortie du terminal capturée",
@@ -10365,6 +10401,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continuer sur une autre machine",
+  "5c23379d2645fdf4": [["shortcut"], " pour ajouter à la revue"],
   "5c23d2d657239075": "Impossible d’utiliser la racine du système de fichiers comme répertoire AVD.",
   "5c2603b05a2d3421": ["Télécharger ", ["label"]],
   "5c2718d4f7ef8bb4": "Échec de l’authentification.",
@@ -11632,6 +11669,7 @@
     ["number"],
     " - Ouverte"
   ],
+  "67f54f9cebcddff3": "Cette version de Bottega n’a aucune commande portant ce nom.",
   "67f766e89d72d0c8": "Dissocier les fils",
   "67f96a9db7400aa3": "Retirer du brouillon",
   "67fd0f2e7d873a41": "Le backend WSL va s’arrêter. Les fils et projets ouverts dans WSL restent en sécurité dans la distribution, mais ils seront indisponibles dans Bottega jusqu’à ce que vous réactiviez WSL.",
@@ -15722,6 +15760,7 @@
   "8a52f98a7c002b34": "Les commentaires de ligne portent sur l’ensemble de la modification",
   "8a629e6cec308b24": "Démarrage du service local d'appareils…",
   "8a645e035132d01d": "Basculer sur cet ordinateur ?",
+  "8a659046b81efb3c": "rapide worktree extraction clone apfs copie sur écriture cache macos vitesse",
   "8a671ec441369708": "Échec de l’actualisation. Réessayer",
   "8a68d7e4d75cdb7b": "L’adresse à laquelle vous ouvrez Bitbucket, y compris tout chemin après l’hôte.",
   "8a6cfec677d0bf81": [["_gt_1"], " désinstallée"],
@@ -17146,6 +17185,7 @@
   "99020a2649fd8ba8": "Donnez-nous une étoile sur GitHub pour nous le faire savoir !",
   "99054ade1160b33f": "Agents de l’ACP Registry, une liste ouverte d’agents de code.",
   "9906104070d69f39": "Diagnostics des traces",
+  "9907cee303e52631": "Impossible de lire vos raccourcis clavier",
   "99143ca58211f28b": "Masquer les réussis",
   "9915572f1f5d2fac": [["timeLeft"], " % restant à ce stade"],
   "9918143fb25b59c9": "Sections des paramètres",
@@ -20463,6 +20503,7 @@
   "b5efabf5bfae6161": "En attente du chargement de la connexion Bottega Connect.",
   "b5efb85b6c107222": "Annuler le nouveau raccourci clavier",
   "b5f3ce16ca9e62f8": "Autorisations du raccourci",
+  "b5fa95a459dfe3be": "Le fichier n’est pas une liste JSON valide, les raccourcis par défaut sont donc utilisés.",
   "b5fcf7e670a2760b": "Tous les checkouts",
   "b61178c878fa19de": "Actions",
   "b614bcadc63db44f": [
@@ -20605,6 +20646,7 @@
     ["count"],
     " tentatives."
   ],
+  "b7a65aa632e54eb0": "Afficher dans les paramètres",
   "b7a7f16b7321aaf2": "pardon",
   "b7aabade6ad73139": "Supprimer la ligne",
   "b7ad414eeeaf5de6": "Impossible d’annuler ce déplacement pour le moment.",
@@ -21379,7 +21421,6 @@
     },
     ". L’agent peut utiliser ce lien tel quel ; modifiez ses autorisations dans Réglages → Connexion."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " pour envoyer"],
   "be81ceabbb653b72": ["Modification de ", ["label"]],
   "be82bbfef472ab44": "Aucun paramètre trouvé",
   "be82c3e203203181": "Tout le monde",
@@ -23578,6 +23619,16 @@
   "d20f79d41609a48e": "Bloc de code de la discussion",
   "d2163c2201ff8bd5": "Batterie",
   "d2186474e9a34805": "Serveur",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " lu sur ", ["total"]],
+        "other": [["reviewed"], " lus sur ", ["total"]]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Résolvez toutes les discussions avant de fusionner",
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d239ed7c6e542da6": "WSL uniquement",
@@ -24244,6 +24295,7 @@
   "d76787f796274a3c": ["Désépingler le fil « ", ["title"], " » ?"],
   "d76b0cdb99764c73": "Import",
   "d76cb55304e8b30c": "Impossible de copier l’ID du fil de feedback Codex dans le presse-papiers.",
+  "d76d3850d22344f5": "Un raccourci clavier nécessite une touche et une commande.",
   "d76d3bb57c9694be": "Impossible de supprimer bottega",
   "d780d43aa8c7b11b": [
     "Comme ",
@@ -26023,7 +26075,6 @@
     "Impossible de lire l’état de l’association cloud de l’environnement : ",
     ["detail"]
   ],
-  "e7f16bdbdf14c95c": "Configuration des raccourcis clavier non valide",
   "e7f34f4a3a1ad8ad": "Arrêter le sous-agent",
   "e7f7a1847aaf1a15": "Aucun micro trouvé",
   "e7fa4b36cd271dda": "Répartition automatique",
@@ -26502,6 +26553,7 @@
       }
     ]
   ],
+  "ebc3309f59fae7d9": "La condition « when » n’est pas valide.",
   "ebca1b949acd0b6f": [
     "Suivante : ",
     {

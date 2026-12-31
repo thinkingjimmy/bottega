@@ -1,0 +1,83 @@
+---
+title: Comment utiliser Claude Code et Codex ensemble
+metaTitle: Utiliser Claude Code et Codex ensemble dans un seul espace
+description: Méthode concrète pour associer Claude Code et OpenAI Codex sur le même dépôt : répartir interface, débogage et revue de code sans copier-coller votre contexte entre plusieurs terminaux.
+summary: Partager le travail et confier la revue du code à un autre modèle.
+metaDescription: Workflow pratique pour utiliser Claude Code et Codex ensemble sur un dépôt : partage des tâches, bascule en cours de fil, worktrees parallèles et revue croisée.
+date: 2026-12-30
+category: Workflow
+topic: workflow
+author: Jimmy
+readingTime: 5 min de lecture
+---
+
+## Pourquoi associer Claude Code et Codex plutôt que choisir un seul outil {/* toc: Pourquoi les associer */}
+
+Pour quiconque livre du code chaque jour avec des Agents, la question n’est plus vraiment « Claude Code ou Codex ? ». Chaque outil excelle sur une moitié différente du travail :
+
+- **Claude Code** brille pour concevoir des interfaces soignées, restructurer plusieurs fichiers et explorer des spécifications ouvertes.
+- **Codex** se distingue pour remonter les chaînes d’appels, déboguer dans le terminal, mener des migrations et produire des revues pré-PR sobres et précises.
+- **Ensemble, ils évitent les blocages de quota :** lorsqu’un abonnement atteint sa limite glissante sur 5 heures ou sa limite hebdomadaire, l’autre prend le relais sur la même tâche sans attente.
+
+La vraie friction n’est pas le prix de deux abonnements, mais la perte de contexte lorsqu’on jongle entre deux terminaux séparés.
+
+## Les limites de deux CLI dans des terminaux séparés {/* toc: Deux terminaux */}
+
+Lancer `claude` dans un onglet et `codex` dans un autre sur le même dépôt fait vite apparaître trois problèmes :
+
+1. **Collisions de fichiers :** deux Agents qui modifient la même copie locale s’écrasent mutuellement et rendent `git status` illisible.
+2. **Coût de reprise à zéro :** quand Claude Code a posé l’interface mais bloque sur un test complexe que vous voulez confier à Codex, changer de fenêtre oblige à résumer dix tours de discussion à la main.
+3. **Spécifications et quotas dispersés :** les plans restent dans un historique, les diffs dans un autre, et les quotas restants dans des tableaux de bord séparés.
+
+## Trois workflows quotidiens qui fonctionnent vraiment {/* toc: Trois façons de travailler */}
+
+Dans Bottega, vos CLI officielles (`claude`, `codex`, mais aussi OpenCode et Kimi Code) tournent dans un seul espace local avec vos abonnements existants, sans proxy ni marge. Trois schémas couvrent presque tous les besoins.
+
+### 1. Relais en cours de fil dans la même conversation
+
+Démarrez une fonctionnalité dans Claude Code pour concevoir l’écran et poser la première version. Si un bug délicat, un test récalcitrant ou un plafond d’utilisation survient, ouvrez le sélecteur de modèle dans la même zone de saisie, passez à Codex et continuez.
+
+<BlogDemo
+  figure="agent-plans"
+  caption="Basculez entre Claude Code et Codex directement dans la zone de saisie. Bottega insère un séparateur de relais et transmet le contexte utile."
+/>
+
+Parce que Bottega dissocie le fil de conversation de la session native de chaque CLI, Codex démarre avec un relais concis des décisions et résultats d’outils précédents. Si vous revenez vers Claude Code quelques tours plus tard, Bottega reprend sa session native en n’injectant que les tours manqués.
+
+### 2. Worktrees Git parallèles sans collision
+
+Lorsque vous voulez faire avancer deux chantiers en parallèle — par exemple Claude Code sur un écran de réglages et Codex sur une refonte client API — attribuez un worktree Git isolé à chaque fil dans le même projet :
+
+- Les deux fils restent visibles dans la même barre latérale avec leurs diffs en direct.
+- Aucun Agent ne peut écraser les modifications non validées de l’autre.
+- Chaque branche se valide et ouvre sa propre pull request proprement.
+
+### 3. Revue de code croisée avant d’ouvrir une PR
+
+Faire écrire le code par un modèle A et relire le diff par un modèle B détecte bien plus d’erreurs que l’auto-relecture. L’Agent qui vient d’écrire la fonctionnalité conserve ses hypothèses initiales et survole facilement ses propres angles morts.
+
+Avant d’ouvrir une PR :
+
+1. Finalisez l’implémentation et les tests dans votre fil principal (par exemple Claude Code).
+2. Confiez le diff à Codex dans un fil de revue en lecture seule au contexte vierge pour vérifier les appelants et les cas limites.
+3. Vérifiez chaque remarque dans le code source et corrigez les vrais bugs par petits diffs propres.
+
+## Mise en place en 3 minutes {/* toc: Mise en place */}
+
+Bottega pilote directement les CLI officielles installées sur votre poste, sans revendre de tokens :
+
+1. **Authentifiez les deux CLI localement** avec vos comptes (`claude auth login` et `codex login`).
+2. **Ouvrez votre dossier de projet dans Bottega** (macOS, Windows et Linux). Les CLI installées sont détectées automatiquement et les anneaux de quota restant apparaissent côte à côte dans la barre latérale.
+3. **Gardez la vérité partagée hors du chat :** placez vos specs, maquettes et données structurées dans vos fichiers locaux, les éditeurs Open Artifact ou **Base**, afin que Claude Code et Codex lisent et mettent à jour la même source.
+
+| Besoin                       | Deux terminaux séparés                       | Les deux CLI dans Bottega                                     |
+| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| Bascule en cours de tâche    | Copier-coller un résumé dans un nouveau chat | Changement de modèle dans le même fil avec relais de contexte |
+| Travail en parallèle         | Commandes `git worktree` manuelles           | Worktrees isolés par fil dans le même projet                  |
+| Suivi des quotas             | Consulter chaque fournisseur à part          | Anneaux d’utilisation côte à côte dans la barre latérale      |
+| Documents & données partagés | Dispersés dans des historiques séparés       | Docs, Canvas, Tableur et Base locaux partagés entre Agents    |
+| Coût et confidentialité      | Abonnements officiels                        | App bureau locale gratuite, cœur MIT, zéro télémétrie         |
+
+## Ressources utiles
+
+Pour voir comment fonctionne le relais de contexte sous le capot, lisez [Pourquoi changer d’Agent en cours de fil est utile](/fr/blog/why-switching-agents-matters/) et [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/). Vous pouvez aussi comparer Bottega aux clients propriétaires sur [Bottega vs Codex App](/fr/compare/codex-app/), [Bottega vs Claude Desktop](/fr/compare/claude-desktop/) et [All-in-one](/fr/features/why-all-in-one/).

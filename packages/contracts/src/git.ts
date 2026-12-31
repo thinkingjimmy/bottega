@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { approvedAiFields } from "./bottegaAiSharing.ts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import {
@@ -136,6 +138,8 @@ export const VcsPullInput = Schema.Struct({
 export type VcsPullInput = typeof VcsPullInput.Type;
 
 export const GitRunStackedActionInput = Schema.Struct({
+  // bottega: Only generated messages and PR descriptions need a destination.
+  ...approvedAiFields,
   actionId: TrimmedNonEmptyStringSchema,
   cwd: NonBlankString,
   action: GitStackedAction,

@@ -22,6 +22,7 @@ const lucideIconsDirectory = NodePath.join(
 );
 
 const lucideIcons = [
+  "app-window",
   // bottega: Inline artifact links use the same type icons as the conversation.
   "boxes",
   "chart-bar",

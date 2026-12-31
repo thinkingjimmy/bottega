@@ -1,6 +1,7 @@
 ---
 title: Cómo desarrollo productos con Bottega
 description: Desde definir requisitos con un Agente en un documento Artifact, comparar propuestas de interfaz en Design o revisar demos rápidas en el propio mensaje, hasta comprobar flujos complejos con Review UI y pasar varias rondas de revisión con Astra antes de abrir un PR.
+summary: Desde los requisitos hasta la última revisión de código.
 metaDescription: Mi flujo diario en Bottega: requisitos en Artifact Docs, comparativas de UI en Design, validación con Review UI y revisión previa al PR con Astra.
 date: 2026-12-18
 category: Flujo de trabajo
@@ -8,7 +9,7 @@ author: Jimmy
 readingTime: 5 min de lectura
 ---
 
-## Cuatro puntos de control en un mismo espacio
+## Cuatro puntos de control en un mismo espacio {/* toc: Cuatro etapas */}
 
 A menudo me preguntan cómo uso Bottega en el día a día para construir productos, incluido el desarrollo del propio Bottega.
 
@@ -23,7 +24,7 @@ Mi flujo diario se ha asentado en cuatro fases, todas dentro del mismo espacio d
 
 Así es como funciona cada paso en la práctica.
 
-## Paso 1: conversar la solución y fijarla en un documento Artifact
+## Paso 1: conversar la solución y fijarla en un documento Artifact {/* toc: Documentar el plan */}
 
 Cuando surge una idea nueva, no pido al Agente que modifique código todavía. Abro un hilo en Bottega y discutimos el planteamiento:
 
@@ -39,7 +40,7 @@ Pasar el plan a un documento Artifact tiene dos ventajas:
 - **Lectura directa y ajustes precisos**: el documento se abre junto al chat en lugar de perderse en el historial. Si una regla queda ambigua o falta un caso borde, selecciono ese fragmento, dejo un comentario en el documento y el Agente corrige justo esa parte sin que tenga que repetir todo el contexto.
 - **Una única referencia para los pasos siguientes**: el documento cerrado se queda en el espacio del proyecto. El diseño, la implementación y la revisión de interfaz leen de las mismas decisiones escritas en vez de depender de un resumen de memoria.
 
-## Paso 2: confirmar la interfaz antes del código — Design para cambios grandes y demos en el mensaje para ajustes pequeños
+## Paso 2: confirmar la interfaz antes del código — Design para cambios grandes y demos en el mensaje para ajustes pequeños {/* toc: Validar la interfaz */}
 
 Incluso con los requisitos claros, sigo sin tocar el repositorio si el cambio tiene interfaz visible. Describir jerarquía, espaciado e interacciones solo con texto deja demasiado margen para que mi idea y la del Agente diverjan.
 
@@ -59,7 +60,7 @@ En esos casos le pido al Agente que construya una **demo** interactiva rápida y
 
 La regla detrás de ambos caminos es la misma: **ajustar el peso de la vista previa al tamaño del cambio, pero ver la interfaz antes de programar.**
 
-## Paso 3: comprobar funciones complejas con Review UI
+## Paso 3: comprobar funciones complejas con Review UI {/* toc: Probar con Review UI */}
 
 Que los tests unitarios y la comprobación de tipos estén en verde demuestra que el código compila y la lógica aislada funciona, no que la interfaz real responda bien en todos sus estados.
 
@@ -71,9 +72,9 @@ En lugar de confiar en que el Agente diga «ya funciona», Review UI maneja la a
 - **Genera un mapa interactivo de recorrido UI sin conexión**: organiza todas las capturas reales en un lienzo local con zoom, para revisar toda la experiencia de un vistazo sin adivinarla leyendo diffs.
 - **Mantiene un registro honesto de evidencias**: los estados rotos se capturan tal cual en lugar de ocultarse, y cualquier ruta que no se pudo probar por límites del entorno queda marcada explícitamente como no verificada.
 
-Cuando Review UI detecta un solapamiento, un problema de espaciado o un estado olvidado, señalo ese paso en el chat, el Agente lo corrige y volvemos a comprobarlo.
+Cuando Review UI detecta un solapamiento, un problema de espaciado o un estado olvidado, señalo ese paso en el chat, el Agente lo corrige y volvemos a comprobarlo. Para una guía dedicada al navegador integrado, los simuladores móviles y los mapas UI Journey, consulta [Revisión visual de UI para Claude Code y Codex](/es/blog/claude-code-visual-ui-review/).
 
-## Paso 4: varias rondas de revisión con otro modelo antes de abrir el PR
+## Paso 4: varias rondas de revisión con otro modelo antes de abrir el PR {/* toc: Revisar antes del PR */}
 
 Aunque la interfaz se vea bien y las comprobaciones locales pasen, no abro el pull request al instante. El Agente que escribió el código arrastra la inercia de su propia sesión: recuerda lo que _pretendía_ hacer, y por eso es fácil que pase por alto llamadas rotas, errores sutiles de borde, código defensivo innecesario o incumplimientos menores de las reglas del repositorio.
 
@@ -87,7 +88,7 @@ Unas pocas reglas mantienen la revisión enfocada sin caer en discusiones estér
 
 Cuando por fin abro el pull request, la mayoría de las regresiones sutiles y el exceso de alcance ya se han detectado y limpiado en local. El PR llega más pequeño, más limpio y mucho más seguro de fusionar.
 
-## Lo que de verdad ahorra este flujo es rehacer trabajo
+## Lo que de verdad ahorra este flujo es rehacer trabajo {/* toc: Evitar repetir trabajo */}
 
 Si miro las cuatro fases en conjunto, la clave no es pedirle a la IA que lo resuelva todo de un tirón, sino colocar un punto de control ligero justo antes de que los errores se vuelvan caros:
 

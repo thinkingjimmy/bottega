@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnChatColumn/Header components, real useRightPanelStore, and zero-mock AtomRegistry snapshots.
- * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, resize and per-thread tools.
+ * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, pinned controls, resize, per-thread tools and closed canvases.
  * [POS]: Zero-mock browser test coverage for Multi-column × Thread Groups workspace engine.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,9 +20,19 @@ import {
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { AuthStandardClientScopes, type AuthSessionState } from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import {
+  EnvironmentId,
+  ProjectId,
+  RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
 import { OpenArtifactId, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
-import type { OrchestrationV2ThreadShell, ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2ThreadShell,
+  ThreadGroup,
+} from "@t3tools/contracts/orchestrationV2";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -61,6 +71,7 @@ import { serverEnvironment } from "~/state/server";
 import { environmentSession, environmentSessionStatesAtom } from "~/state/session";
 import { environmentShell } from "~/state/shell";
 import { environmentThreadDetails, environmentThreadShells } from "~/state/threads";
+import { makeStreamingTimelineFixture } from "~/test-fixtures";
 import { render } from "../../../test/render";
 
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
@@ -185,7 +196,10 @@ function makeThreadShell(input: TestThreadInput): EnvironmentThreadShell {
 
 function createGroupTestRegistry(
   threads: readonly EnvironmentThreadShell[],
-  options?: { readonly openArtifacts?: readonly OpenArtifactSummary[] | undefined },
+  options?: {
+    readonly openArtifacts?: readonly OpenArtifactSummary[] | undefined;
+    readonly timeline?: readonly OrchestrationV2ProjectedTurnItem[];
+  },
 ) {
   const atoms: Array<Atom.Atom<unknown>> = [];
   const seed = <A,>(atom: Atom.Atom<A>, value: A) => {
@@ -217,7 +231,10 @@ function createGroupTestRegistry(
         return [
           seed(environmentThreadShells.quietThreadShellAtom(ref), thread),
           seed(environmentThreadShells.sideChatsAtom(ref), []),
-          seed(environmentThreadDetails.timelineVisibleTurnItemsAtom(ref), []),
+          seed(
+            environmentThreadDetails.timelineVisibleTurnItemsAtom(ref),
+            options?.timeline?.filter((row) => row.item.threadId === thread.id) ?? [],
+          ),
         ];
       }),
       seed(environmentProjects.projectsAtom, [PROJECT]),
@@ -396,6 +413,17 @@ function GroupWorkspaceHarness({
 const a = makeThreadShell({ id: "alpha", title: "Alpha", group: GROUP_ONE });
 const b = makeThreadShell({ id: "bravo", title: "Bravo", group: GROUP_ONE });
 const c = makeThreadShell({ id: "charlie", title: "Charlie", group: GROUP_ONE });
+const runningAlpha: EnvironmentThreadShell = {
+  ...a,
+  runtime: {
+    status: "running",
+    activeRunId: RunId.make("run-alpha"),
+    providerInstanceId: ProviderInstanceId.make("codex"),
+    providerName: "codex",
+    lastError: null,
+    updatedAt: a.updatedAt,
+  },
+};
 const ref = (thread: EnvironmentThreadShell) => scopeThreadRef(ENV_ID, thread.id);
 const id = (thread: EnvironmentThreadShell) => groupThreadColumnKey(ref(thread));
 const column = (thread: EnvironmentThreadShell) => page.getByTestId(id(thread));
@@ -490,6 +518,36 @@ it("retains reordered drafts through hiding, maximizing, reopening and removing 
   }
 });
 
+it("keeps Running beside Closed when the focused thread has collapsed tools", async () => {
+  await page.viewport(1440, 900);
+  resetStores();
+  const members = [runningAlpha, b];
+  const registry = createGroupTestRegistry(members);
+  try {
+    await using screen = await render(<View registry={registry} members={members} />);
+    await userEvent.click(column(a).getByRole("button", { name: "Hide Alpha" }));
+    const store = useRightPanelStore.getState();
+    store.open(ref(b), "files");
+    await expect.element(screen.getByTestId("card-input-files")).toBeVisible();
+    store.close(ref(b));
+    const restore = screen.getByRole("button", { name: /Restore cards/ });
+    await expect.element(restore).toBeVisible();
+    const running = screen.getByRole("button", { name: /Running.*1/ });
+    const closed = screen.getByRole("button", { name: /Closed cards/ });
+    await vi.waitFor(() => {
+      const runningBox = running.element().getBoundingClientRect();
+      expect(runningBox.left).toBeGreaterThanOrEqual(
+        restore.element().getBoundingClientRect().right,
+      );
+      expect(runningBox.right).toBeLessThanOrEqual(closed.element().getBoundingClientRect().left);
+    });
+    await userEvent.click(restore);
+    await expect.element(screen.getByTestId("card-input-files")).toBeVisible();
+  } finally {
+    registry.dispose();
+  }
+});
+
 it("moves the actual conversation to its chip and restores it without shifting the far edge", async () => {
   await page.viewport(1440, 900);
   resetStores();
@@ -536,6 +594,25 @@ it("moves the actual conversation to its chip and restores it without shifting t
     for (const animation of animations()) animation.finish();
     await vi.waitFor(() => expect(left.hasAttribute("data-shelf-flight")).toBe(false));
     expect(left.getBoundingClientRect().width).toBeCloseTo(start.width, 0);
+
+    // Completion replaces the pinned trigger with a chip without changing the grid.
+    await screen.rerender(<View registry={registry} members={[runningAlpha, b]} />);
+    await userEvent.click(column(a).getByRole("button", { name: "Hide Alpha" }));
+    for (const animation of animations()) animation.finish();
+    await expect.element(column(a)).not.toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Running.*1/ })).toBeVisible();
+    await screen.rerender(<View registry={registry} members={[a, b]} />);
+    const completed = chip
+      .element()
+      .closest<HTMLElement>("[data-multi-column-group-chip]")!
+      .getBoundingClientRect();
+    await userEvent.click(chip);
+    const fromCompletion = seek(0);
+    expect(fromCompletion.left + fromCompletion.width / 2).toBeCloseTo(
+      completed.left + completed.width / 2,
+      0,
+    );
+    for (const animation of animations()) animation.finish();
   } finally {
     registry.dispose();
   }
@@ -773,7 +850,9 @@ it("closes a group conversation via header × into the Closed dropdown without s
     await userEvent.click(page.getByRole("button", { name: "Bravo" }));
     await vi.waitFor(() => {
       expect(visible()).toEqual([id(a), id(b)]);
-      expect(document.querySelector("[data-multi-column-closed-trigger]")).toBeNull();
+      expect(
+        document.querySelector<HTMLButtonElement>("[data-multi-column-closed-trigger]")?.disabled,
+      ).toBe(true);
     });
 
     // Minimizing Bravo to the top shelf and closing its idle chip moves it from top shelf into Closed.
@@ -815,6 +894,53 @@ it("closes a group conversation via header × into the Closed dropdown without s
     });
   } finally {
     useThreadPopoutStore.setState({ popouts: [] });
+    registry.dispose();
+  }
+});
+
+it("shows a canvas closed in a single thread by name when that thread joins a group", async () => {
+  await page.viewport(1800, 900);
+  resetStores();
+  const { base, runId } = makeStreamingTimelineFixture();
+  const notice = base("design", runId, 1);
+  const artifactId = OpenArtifactId.make("art_timelinemock01");
+  useClosedViewStore.getState().remember({
+    kind: "browser",
+    threadRef: ref(b),
+    snapshot: {
+      threadId: b.id,
+      tabId: "design",
+      artifactItemId: notice.id,
+      navStatus: { _tag: "Loading", url: `http://127.0.0.1:4321/a/${artifactId}`, title: "" },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-12-28T00:00:00.000Z",
+    },
+  });
+  const registry = createGroupTestRegistry([a, b], {
+    timeline: [
+      {
+        position: 0,
+        visibility: "local",
+        sourceThreadId: b.id,
+        sourceItemId: notice.id,
+        item: {
+          ...notice,
+          threadId: b.id,
+          type: "system_notice",
+          title: "Timeline concepts",
+          message: "",
+          openArtifactType: "design",
+          openArtifactId: artifactId,
+        },
+      },
+    ],
+  });
+  try {
+    await using screen = await render(<View registry={registry} members={[a, b]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Closed cards/ }));
+    await expect.element(page.getByRole("button", { name: /Timeline concepts/ })).toBeVisible();
+  } finally {
     registry.dispose();
   }
 });

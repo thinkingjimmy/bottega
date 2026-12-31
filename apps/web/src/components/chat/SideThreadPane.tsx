@@ -31,7 +31,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 // bottega: Portal Multi-column side-chat header actions beside the card title.
 import { SideChatCardTitleAction } from "~/bottega/panel/PreviewControlMenu";
-import { useClosedViewStore } from "../../closedViewStore";
+// bottega: Deleting a side chat also invalidates its previews in the parent.
+import { forgetDeletedThreads } from "../../bottega/panel/closedCardLifecycle";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -258,7 +259,8 @@ export default function SideThreadPane(props: {
       releaseComposerDraftUploads(threadRef);
       useComposerDraftStore.getState().clearDraftThread(threadRef);
       useRightPanelStore.getState().closeSurface(parentRef, surface.id);
-      useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: parentRef, surface });
+      // bottega: Remove the chat and its dependent cards only after confirmed deletion.
+      forgetDeletedThreads([threadRef]);
     } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({

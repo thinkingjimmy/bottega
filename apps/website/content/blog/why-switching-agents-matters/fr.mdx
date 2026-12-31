@@ -1,14 +1,16 @@
 ---
 title: Pourquoi changer d’Agent en cours de fil est utile
+metaTitle: Passer de Claude Code à Codex en cours de fil sans perte
 description: Un retour d’utilisateur revient sans cesse sur Bottega : passer d’OpenCode à Claude Code au milieu d’une conversation permet au nouvel Agent de reprendre exactement où le précédent s’est arrêté. Voici les deux raisons concrètes pour lesquelles c’est utile.
-metaDescription: Passer d’OpenCode à Claude Code en plein fil sans perdre le contexte. Pourquoi changer d’Agent en cours de tâche aide à exploiter chaque modèle et contourner les quotas.
+summary: Passer d’OpenCode à Claude Code sans répéter le contexte.
+metaDescription: Passez entre Claude Code, Codex et OpenCode en plein fil sans perdre le contexte. Pourquoi changer d’Agent aide à exploiter chaque modèle et contourner les quotas.
 date: 2026-12-22
 category: Workflow
 author: Jimmy
 readingTime: 4 min de lecture
 ---
 
-## Choisir au départ et changer en route sont deux choses différentes
+## Choisir au départ et changer en route sont deux choses différentes {/* toc: Changer en cours de route */}
 
 En relisant les retours d’utilisateurs récemment, la même remarque revient souvent : « On peut passer d’OpenCode à Claude Code en pleine conversation, et il reprend exactement là où je m’étais arrêté. »
 
@@ -25,7 +27,7 @@ Dans Bottega, vous changez d’Agent et de modèle directement dans la zone de s
 
 Entre les retours reçus et ma propre pratique quotidienne, cette fonction sert surtout pour deux raisons très simples : chaque modèle excelle à une étape différente d’une même tâche, et quand un abonnement atteint sa limite, un autre peut prendre le relais immédiatement.
 
-## Raison 1 : chaque modèle excelle à une étape différente d’une même tâche
+## Raison 1 : chaque modèle excelle à une étape différente d’une même tâche {/* toc: Répartir les tâches */}
 
 Dans [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/), j’expliquais pourquoi un seul modèle couvre rarement toutes les phases du développement. Finition d’interface, refonte multi-fichiers, débogage en terminal et revue de code ne reposent pas sur les mêmes forces.
 
@@ -37,7 +39,7 @@ Ce changement n’est pas un aller simple. Passer d’OpenCode à Claude Code ne
 
 Dans un long fil, ce qui coûte cher, c’est le contexte construit sur les dix premiers échanges : pistes écartées, fichiers modifiés et contraintes découvertes. Changer d’Agent en cours de route permet d’utiliser le modèle adapté à chaque étape sans tout réexpliquer à zéro.
 
-## Raison 2 : quand un abonnement atteint son plafond, un autre prend le relais
+## Raison 2 : quand un abonnement atteint son plafond, un autre prend le relais {/* toc: Limites des abonnements */}
 
 La plupart des abonnements d’Agents de code appliquent des fenêtres glissantes de 5 heures ou des quotas hebdomadaires. La limite tombe rarement proprement en fin de tâche ; elle survient plutôt au milieu d’une refonte, à deux tests en échec de l’objectif ou juste avant une échéance.
 
@@ -47,7 +49,7 @@ Dans Bottega, la suite est beaucoup plus directe. Les anneaux de quota dans la b
 
 Cela évite aussi le gaspillage classique d’abonnements : au lieu de saturer une offre principale chaque semaine pendant qu’une offre de secours se réinitialise à moitié vide, vos abonnements se relaient naturellement.
 
-## Ce que Bottega fait en coulisses lors du changement
+## Ce que Bottega fait en coulisses lors du changement {/* toc: Le passage de relais */}
 
 Vu de l’extérieur, il suffit de choisir un autre modèle et d’envoyer le message suivant. Si le fil ne se rompt pas, c’est parce que Bottega sépare la conversation elle-même de la session native de chaque Agent :
 
@@ -58,7 +60,7 @@ Vu de l’extérieur, il suffit de choisir un autre modèle et d’envoyer le me
 
 Le transfert entre Agents ne téléporte pas le raisonnement interne caché du modèle précédent. Le premier tour après une bascule comporte une brève étape de relais, et les fils très longs sont condensés pour respecter le budget du modèle entrant. Malgré ces limites, le gain de temps et la réduction des reprises par rapport à un copier-coller manuel dans un fil vide sont immédiats.
 
-## Pour aller plus loin
+## Liens et commentaires
 
 Pour comparer plus en détail les forces des différents modèles et l’organisation de plusieurs abonnements, consultez [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/). Pour voir comment ce changement d’Agent s’intègre aux specs, au Canvas, aux aperçus en direct et au contrôle à distance, consultez [All-in-one](/fr/features/why-all-in-one/) et [Pourquoi Bottega fait le choix du tout-en-un](/fr/blog/why-all-in-one/).
 

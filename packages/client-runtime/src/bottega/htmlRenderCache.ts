@@ -71,7 +71,6 @@ interface MemoryEntry {
 interface RemoteMemoryEntry {
   readonly key: string;
   readonly environmentId: EnvironmentId;
-  readonly sessionGeneration: number;
   readonly url: string;
   readonly expiresAt: number;
 }
@@ -79,7 +78,6 @@ interface RemoteMemoryEntry {
 interface InFlightEntry {
   readonly environmentId: EnvironmentId;
   readonly revision: number;
-  readonly sessionGeneration: number;
   readonly promise: Promise<ResolvedHtmlRender | null>;
 }
 
@@ -117,10 +115,11 @@ export function createHtmlRenderCache(options: {
   const remoteMemory = new Map<string, RemoteMemoryEntry>();
   const inFlight = new Map<string, InFlightEntry>();
   const environmentRevisions = new Map<EnvironmentId, number>();
-  const latestSessions = new Map<EnvironmentId, number>();
+  /** The session of the latest request. The numbers can start again, so the object tells two apart. */
+  const sessions = new Map<EnvironmentId, { readonly generation: number }>();
   const clearingByEnvironment = new Map<EnvironmentId, Promise<void>>();
   const pendingWrites = new Set<Promise<void>>();
-  const queuedPrefetches = new Map<string, number>();
+  const queuedPrefetches = new Set<string>();
   const prefetchQueue: Array<{
     readonly target: HtmlRenderCacheTarget;
     readonly loader: HtmlRenderLoader;
@@ -132,23 +131,29 @@ export function createHtmlRenderCache(options: {
   const envRevision = (environmentId: EnvironmentId) =>
     environmentRevisions.get(environmentId) ?? 0;
 
-  const isStaleSession = (environmentId: EnvironmentId, sessionGeneration: number) =>
-    sessionGeneration < (latestSessions.get(environmentId) ?? 0);
+  /** A different session replaces what the last one fetched or waits for. */
+  const noteSession = (environmentId: EnvironmentId, generation: number) => {
+    const current = sessions.get(environmentId);
+    if (current?.generation === generation) return current;
+    const session = { generation };
+    sessions.set(environmentId, session);
+    dropSessionWork(environmentId);
+    return session;
+  };
 
-  const noteSession = (environmentId: EnvironmentId, sessionGeneration: number) => {
-    const latest = latestSessions.get(environmentId) ?? 0;
-    if (sessionGeneration <= latest) return;
-    latestSessions.set(environmentId, sessionGeneration);
+  const dropSessionWork = (environmentId: EnvironmentId) => {
     for (let index = prefetchQueue.length - 1; index >= 0; index -= 1) {
       const item = prefetchQueue[index]!;
-      if (
-        item.target.environmentId === environmentId &&
-        item.sessionGeneration < sessionGeneration
-      ) {
-        const key = htmlRenderCacheKey(item.target);
-        if (queuedPrefetches.get(key) === item.sessionGeneration) queuedPrefetches.delete(key);
+      if (item.target.environmentId === environmentId) {
+        queuedPrefetches.delete(htmlRenderCacheKey(item.target));
         prefetchQueue.splice(index, 1);
       }
+    }
+    for (const [key, entry] of inFlight) {
+      if (entry.environmentId === environmentId) inFlight.delete(key);
+    }
+    for (const [key, entry] of remoteMemory) {
+      if (entry.environmentId === environmentId) remoteMemory.delete(key);
     }
   };
 
@@ -190,16 +195,10 @@ export function createHtmlRenderCache(options: {
     sessionGeneration: number,
   ): Extract<ResolvedHtmlRender, { kind: "remote" }> | null => {
     const entry = remoteMemory.get(key);
-    if (entry === undefined) return null;
+    if (entry === undefined || sessions.get(entry.environmentId)?.generation !== sessionGeneration)
+      return null;
     if (entry.expiresAt - now() <= minRemoteLifeMs) {
       remoteMemory.delete(key);
-      return null;
-    }
-    if (entry.sessionGeneration < sessionGeneration) {
-      remoteMemory.delete(key);
-      return null;
-    }
-    if (entry.sessionGeneration > sessionGeneration) {
       return null;
     }
     remoteMemory.delete(key);
@@ -207,22 +206,13 @@ export function createHtmlRenderCache(options: {
     return { kind: "remote", url: entry.url, expiresAt: entry.expiresAt };
   };
 
-  const putRemote = (
-    target: HtmlRenderCacheTarget,
-    sessionGeneration: number,
-    url: string,
-    expiresAt: number,
-  ) => {
-    if (isStaleSession(target.environmentId, sessionGeneration)) return;
+  const putRemote = (target: HtmlRenderCacheTarget, url: string, expiresAt: number) => {
     if (expiresAt - now() <= minRemoteLifeMs) return;
     const key = htmlRenderCacheKey(target);
-    const existing = remoteMemory.get(key);
-    if (existing !== undefined && existing.sessionGeneration > sessionGeneration) return;
     remoteMemory.delete(key);
     remoteMemory.set(key, {
       key,
       environmentId: target.environmentId,
-      sessionGeneration,
       url,
       expiresAt,
     });
@@ -334,7 +324,7 @@ export function createHtmlRenderCache(options: {
     loader: HtmlRenderLoader,
     sessionGeneration = 0,
   ): Promise<ResolvedHtmlRender | null> => {
-    noteSession(target.environmentId, sessionGeneration);
+    const session = noteSession(target.environmentId, sessionGeneration);
     const key = htmlRenderCacheKey(target);
     const hot = peek(target, sessionGeneration);
     if (hot !== null) {
@@ -346,11 +336,7 @@ export function createHtmlRenderCache(options: {
     const startRevision = envRevision(target.environmentId);
 
     const existing = inFlight.get(key);
-    if (
-      existing !== undefined &&
-      existing.revision === startRevision &&
-      existing.sessionGeneration === sessionGeneration
-    ) {
+    if (existing !== undefined && existing.revision === startRevision) {
       return existing.promise;
     }
 
@@ -379,10 +365,10 @@ export function createHtmlRenderCache(options: {
         return null;
       }
       if (loaded.kind === "remote") {
-        if (isStaleSession(target.environmentId, sessionGeneration)) {
+        if (sessions.get(target.environmentId) !== session) {
           return null;
         }
-        putRemote(target, sessionGeneration, loaded.url, loaded.expiresAt);
+        putRemote(target, loaded.url, loaded.expiresAt);
         return loaded;
       }
       if (!canCacheHtml(loaded.html)) {
@@ -398,35 +384,23 @@ export function createHtmlRenderCache(options: {
     inFlight.set(key, {
       environmentId: target.environmentId,
       revision: startRevision,
-      sessionGeneration,
       promise,
     });
     return promise;
   };
 
-  const hasCurrentInFlight = (
-    key: string,
-    environmentId: EnvironmentId,
-    sessionGeneration: number,
-  ) => {
-    const entry = inFlight.get(key);
-    return (
-      entry !== undefined &&
-      entry.revision === envRevision(environmentId) &&
-      entry.sessionGeneration === sessionGeneration
-    );
-  };
+  const hasCurrentInFlight = (key: string, environmentId: EnvironmentId) =>
+    inFlight.get(key)?.revision === envRevision(environmentId);
 
   const drainPrefetchQueue = () => {
     while (activePrefetches < prefetchConcurrency && prefetchQueue.length > 0) {
       const next = prefetchQueue.shift()!;
       const key = htmlRenderCacheKey(next.target);
-      if (queuedPrefetches.get(key) === next.sessionGeneration) queuedPrefetches.delete(key);
+      queuedPrefetches.delete(key);
       if (
         envRevision(next.target.environmentId) !== next.revision ||
-        isStaleSession(next.target.environmentId, next.sessionGeneration) ||
         peek(next.target, next.sessionGeneration) !== null ||
-        hasCurrentInFlight(key, next.target.environmentId, next.sessionGeneration)
+        hasCurrentInFlight(key, next.target.environmentId)
       ) {
         continue;
       }
@@ -446,17 +420,15 @@ export function createHtmlRenderCache(options: {
     sessionGeneration = 0,
   ): void => {
     noteSession(target.environmentId, sessionGeneration);
-    if (isStaleSession(target.environmentId, sessionGeneration)) return;
     const key = htmlRenderCacheKey(target);
-    const queuedSession = queuedPrefetches.get(key);
     if (
       peek(target, sessionGeneration) !== null ||
-      hasCurrentInFlight(key, target.environmentId, sessionGeneration) ||
-      (queuedSession !== undefined && queuedSession >= sessionGeneration)
+      hasCurrentInFlight(key, target.environmentId) ||
+      queuedPrefetches.has(key)
     ) {
       return;
     }
-    queuedPrefetches.set(key, sessionGeneration);
+    queuedPrefetches.add(key);
     prefetchQueue.push({
       target,
       loader,
@@ -470,21 +442,9 @@ export function createHtmlRenderCache(options: {
     const previousClear = clearingByEnvironment.get(environmentId);
     const nextRevision = envRevision(environmentId) + 1;
     environmentRevisions.set(environmentId, nextRevision);
-    for (let index = prefetchQueue.length - 1; index >= 0; index -= 1) {
-      const item = prefetchQueue[index]!;
-      if (item.target.environmentId === environmentId) {
-        queuedPrefetches.delete(htmlRenderCacheKey(item.target));
-        prefetchQueue.splice(index, 1);
-      }
-    }
-    for (const [key, entry] of inFlight) {
-      if (entry.environmentId === environmentId) inFlight.delete(key);
-    }
+    dropSessionWork(environmentId);
     for (const [key, entry] of memory) {
       if (entry.environmentId === environmentId) memory.delete(key);
-    }
-    for (const [key, entry] of remoteMemory) {
-      if (entry.environmentId === environmentId) remoteMemory.delete(key);
     }
 
     const clearTask = (async () => {

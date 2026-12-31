@@ -787,6 +787,16 @@ it.effect(
         expect(adopted.threadId).not.toBe(archivedThreadId);
         expect(adopted.artifact.threadId).toBe(adopted.threadId);
         expect(adopted.artifact.threadState).toBe("active");
+        // bottega: A replay cannot follow a different owner or omit permission.
+        for (const check of [
+          { feedbackThreadId: archivedThreadId },
+          { pendingRequestId: "pending-req-1" },
+        ]) {
+          const blocked = yield* adapter
+            .resolveChat({ id: archivedArtifactId, mode: "feedback", ...check }, "session-a")
+            .pipe(Effect.exit);
+          expect(blocked._tag).toBe("Failure");
+        }
         const createCmd = dispatched.find((cmd) => cmd.type === "thread.create");
         expect(createCmd).toMatchObject({
           type: "thread.create",

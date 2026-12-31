@@ -1008,6 +1008,19 @@
   ],
   "10de548c96c85de5": "Return key",
   "10f5f1cd2604f6b7": "Test",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests in stack",
+        "mr": "Merge requests in stack",
+        "other": "Pull requests in stack"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Allow commenting, merging, and other PR actions",
   "111753b9d199c017": [
     [
@@ -1154,6 +1167,19 @@
   "13e193600720c760": "Side chat not started",
   "13f7bdd4cffdd47c": "Model unavailable. Open model settings.",
   "140118abcfb24271": "Recording video",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Use environment",
   "142615b813f083e3": "HTTP status",
   "142d07ac24cf9c1d": "Could not load devices",
@@ -2070,6 +2096,10 @@
   "2096b2b2f4610221": "No computer has been notified. Reopen Bottega on this device when online.",
   "20973d6691a119af": "Retrying connection…",
   "20a26851a7d52523": "Remove",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " sends your feedback, relevant project files and chat context to this service to update the artifact."
+  ],
   "20bcb51b72f81d18": "Load anyway",
   "20c5f881388e0d08": "Couldn't finish enabling notifications",
   "20de429f218cecde": [["name"], " is overloaded"],
@@ -2919,6 +2949,7 @@
   "2e6a07a7d9171845": ["Notifications require ", ["product"], " in this app build."],
   "2e7e31ce49484ffa": ["Opens the thread. Swipe left for ", ["actions"], "."],
   "2ea75752b27ee653": ["Open unresolved discussion in ", ["path"]],
+  "2ecc9d24e7f62de7": "This entry is not a valid keybinding.",
   "2ed828f101ee52bf": "Filter by label",
   "2ee673f4bfdda8d7": [
     [
@@ -5439,6 +5470,7 @@
     ["environment"],
     ". Your dictation destination stays the same."
   ],
+  "579b0da24c1396aa": "This is not a valid key combination.",
   "57a1575cbe5059e2": "Could not move folder. Please try again.",
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Attach the file again and retry.",
@@ -6326,6 +6358,7 @@
   "675ace56292fd9f2": "Filter by project",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agents here can then launch, message and wait on threads there. It appears under Connected devices in that machine's Sharing & access, where it can be removed.",
+  "6780c7239bab64c1": "Update Bottega on your computer to verify the AI service before sending.",
   "6788f89a9d8b676d": [
     "asked ",
     [
@@ -6360,6 +6393,7 @@
   "67e986f069cdaa44": "Open in Safari",
   "67f0f24add51966c": "Watch and control devices open in this thread",
   "67f3bf55b1e3c2b9": "Could not restore review drafts. Reopen this screen to retry.",
+  "67f54f9cebcddff3": "This version of Bottega has no command with this name.",
   "67f96a9db7400aa3": "Remove from draft",
   "67fcf7c0cfe9aba4": "Usage limits unavailable",
   "67fd501fd7aa6a46": "Scanned QR code was not recognized.",
@@ -6693,6 +6727,7 @@
       }
     ]
   ],
+  "6c47d9a3dfce171c": "Review the AI service before enabling this task again.",
   "6c49a7f003b216bf": "Found no failed checks to re-run",
   "6c4bb78722352f63": "Keep the default branch current when there are no local changes.",
   "6c4de4cc13b94301": "Switch to card view",
@@ -8195,6 +8230,7 @@
   "83a00a8b00f571db": "Current checkout",
   "83a7ec0c25191300": ["Option ", ["position"], ": id \"", ["id"], "\" is used twice."],
   "83a931e05f64c696": ["Link several machines to ", ["environment"], "…"],
+  "83ade41ede061adb": "The queue or its AI service changed. Review the messages before sending again.",
   "83af7104b683b346": "Repository root",
   "83afa97c0af23107": [
     [
@@ -9587,6 +9623,10 @@
   "95b073613e3f05cc": "Untitled session",
   "95be9183d2878d55": "Stop preview",
   "95e2dbc011342486": ["Decrease ", ["label"]],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " sends code changes and relevant chat context to this service to write commit messages and pull request descriptions."
+  ],
   "95f6e6eb39eb739a": "Delivery is unconfirmed. The original message may still arrive.",
   "95f83c7a8fca3def": "Merge back to source",
   "96049c45cbd5f0e5": "Could not load earlier turns. Try again.",
@@ -10884,6 +10924,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " runs an older Bottega"],
   "a6eb436f1f9033e7": [["count"], "+ unresolved"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " sends this app’s task, relevant project files and tool output to this service to run the task."
+  ],
   "a6fa2e924e9b2ab2": "Resume at reset",
   "a6fb12d3c1a0859c": "Retry update",
   "a70213a92747bc79": [["count"], " working"],
@@ -11775,6 +11819,7 @@
   "b5eb24cc6aeb6393": ["Editor: ", ["editor"]],
   "b5efabf5bfae6161": "Waiting for the Bottega Connect sign-in to load.",
   "b5f2037327e4dd8b": "Your review",
+  "b5fa95a459dfe3be": "The file is not a valid JSON list, so the default shortcuts are in use.",
   "b6131c15e4f95d82": "The thread could not be renamed.",
   "b614bcadc63db44f": [
     "Not authenticated on this server. Sign in with the ",
@@ -13860,6 +13905,7 @@
   "d75da1327d7c4b27": "Add the agents' own copy",
   "d7607321ec3bd1a8": "Save",
   "d76439d85a38e5fe": "Pursuing goal",
+  "d76d3850d22344f5": "A keybinding needs both a key and a command.",
   "d771ac9f7be68c82": "AI helpers",
   "d775066d1e25943a": "Could not restore draft",
   "d78cfeb7477ba03b": "This connection cannot read host files.",
@@ -14188,6 +14234,10 @@
   "db538e2eba4af9d6": "Dev",
   "db5c97ba37b447fc": "View relay",
   "db6a463e0ab588d4": ["Extracting ", ["name"], "."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " sends chat excerpts and relevant attachments to this service to write a title."
+  ],
   "db6e935f737ae3c0": "Messages, labels, and headings scale with this size.",
   "db714e2e3e4ef7a4": ["Could not load ", ["product"], " environments"],
   "db75c621532c2eac": "State",
@@ -15350,6 +15400,7 @@
   "ebae9b409a1fa046": "Open VSX returned an unexpectedly large manifest.",
   "ebb18a7a7d62c401": "Approved",
   "ebb735b9586017cf": "Get a tour of the change, with code excerpts and notes on what needs a closer look.",
+  "ebc3309f59fae7d9": "The “when” condition is not valid.",
   "ebd4ab6ce2d5cbed": "Use thread model settings",
   "ebd6825142d780bb": "Show device code",
   "ebdbdde697bb064d": "The MCP gateway is off, so agents don't use these sign-ins.",

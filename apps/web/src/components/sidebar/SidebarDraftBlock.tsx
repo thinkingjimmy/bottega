@@ -97,11 +97,20 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   const handleKeyDown = (event: ReactKeyboardEvent) => {
     // The touch menu button handles its own keyboard activation.
     if ((event.target as HTMLElement).closest("button")) return;
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    ) {
+      return;
+    }
     if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
       event.preventDefault();
       const rect = event.currentTarget.getBoundingClientRect();
       onContextMenu(draftId, { x: rect.left, y: rect.bottom }, "keyboard");
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if (!event.shiftKey && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       onNavigate(draftId);
     }

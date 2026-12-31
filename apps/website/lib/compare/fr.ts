@@ -20,7 +20,7 @@ export const compareFr = {
   },
   ui: {
     allComparisons: "Toutes les comparaisons",
-    updated: "Mis à jour le 2026-11-29",
+    updated: "Mis à jour le 2026-12-31",
     methodology: "Basé sur la documentation publique et les fonctions livrées dans Bottega.",
     sectionSummary: "En résumé",
     sectionMatrix: "Tableau comparatif",
@@ -91,6 +91,10 @@ export const compareFr = {
           label: "Télémétrie et analytique",
           bottega: "Zéro code de suivi (supprimé sur bureau, web et mobile)",
           other: "Inclut analytique produit, traces de connexion et rapports mobiles",
+          guide: {
+            path: "/blog/disable-t3-code-telemetry/",
+            label: "Lire le guide sur la télémétrie T3 Code et le fork sans suivi",
+          },
         },
         {
           label: "Rythme des mises à jour amont",
@@ -154,6 +158,10 @@ export const compareFr = {
           label: "Passage de relais entre Agents",
           bottega: "Déléguez des sous-tâches à différents Agents dans un même Chat",
           other: "Écosystème mono-fournisseur",
+          guide: {
+            path: "/blog/use-claude-code-and-codex-together/",
+            label: "Lire comment utiliser Claude Code et Codex ensemble",
+          },
         },
         {
           label: "Éditeurs visuels à côté du Chat",
@@ -237,6 +245,10 @@ export const compareFr = {
           label: "Aperçu d’apps et simulateurs",
           bottega: "Canvas, simulateurs iOS/Android et navigateur intégré",
           other: "Non conçu comme espace de développement multi-écrans",
+          guide: {
+            path: "/blog/claude-code-visual-ui-review/",
+            label: "Lire le guide de revue visuelle UI et simulateurs",
+          },
         },
         {
           label: "Synchronisation et contrôle",
@@ -305,6 +317,10 @@ export const compareFr = {
           label: "CLI multi-Agents",
           bottega: "Codex, Claude Code, Kimi, OpenCode, Cursor et ACP",
           other: "Agent et routeur intégrés à Cursor",
+          guide: {
+            path: "/blog/open-source-gui-claude-code-codex/",
+            label: "Lire le guide de l’interface bureau open source",
+          },
         },
         {
           label: "Docs, Diapos, Tableur et Base",

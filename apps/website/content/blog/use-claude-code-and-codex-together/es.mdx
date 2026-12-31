@@ -1,0 +1,83 @@
+---
+title: Cómo usar Claude Code y Codex juntos
+metaTitle: Usar Claude Code y Codex juntos en un solo espacio de trabajo
+description: Un flujo de trabajo práctico para combinar Claude Code y OpenAI Codex en el mismo repositorio: repartir UI, depuración y revisión de código sin copiar contexto entre terminales.
+summary: Reparte el trabajo y pide a otro modelo que revise los cambios en el mismo proyecto.
+metaDescription: Flujo práctico para usar Claude Code y Codex juntos en un mismo repositorio: cambio de modelo a mitad de hilo, worktrees paralelos y revisión cruzada.
+date: 2026-12-30
+category: Flujo de trabajo
+topic: workflow
+author: Jimmy
+readingTime: 5 min de lectura
+---
+
+## Por qué combinar Claude Code y Codex supera elegir solo uno {/* toc: Por qué combinar ambos */}
+
+Para quien desarrolla software a diario con Agentes, el debate ya no es “Claude Code o Codex”. Cada herramienta brilla de verdad en una mitad distinta del trabajo:
+
+- **Claude Code** destaca al diseñar interfaces, cuidar jerarquía visual, refactorizar varios archivos y explorar especificaciones abiertas.
+- **Codex** sobresale al seguir cadenas de llamadas entre archivos, depurar en terminal, ejecutar migraciones y hacer revisiones pre-PR precisas y con poco ruido.
+- **Juntos eliminan bloqueos por cuota:** cuando un plan llega a su límite de 5 horas o semanal en mitad de la tarde, el otro toma el relevo en la misma tarea sin hacerte esperar.
+
+Lo difícil no es pagar dos planes, sino combinarlos sin pasarte el día copiando y pegando contexto entre dos terminales.
+
+## Dónde falla usar dos CLI en terminales separados {/* toc: Dos terminales */}
+
+Abrir `claude` en una pestaña y `codex` en otra sobre el mismo repositorio genera tres roces casi de inmediato:
+
+1. **Colisiones en el mismo árbol de trabajo:** dos Agentes editando la misma carpeta sobrescriben cambios ajenos y ensucian `git status`.
+2. **El impuesto de empezar de cero:** cuando Claude Code termina la UI pero aparece un fallo de pruebas complejo que quieres pasar a Codex, cambiar de ventana te obliga a resumir diez turnos a mano.
+3. **Especificaciones y cuotas dispersas:** el plan queda en un historial, los diffs en otro y el consumo restante en paneles distintos.
+
+## Tres patrones diarios que funcionan de verdad {/* toc: Tres flujos de trabajo */}
+
+En Bottega, las CLI oficiales (`claude`, `codex`, además de OpenCode y Kimi Code) conviven en un mismo espacio local usando las suscripciones que ya pagas, sin proxy ni recargos. En la práctica, tres patrones cubren casi todo.
+
+### 1. Relevo a mitad del mismo hilo
+
+Empieza la funcionalidad en Claude Code para dar forma a la interfaz y cablear la primera versión. Cuando aparezca un error de estado difícil, una suite de tests rebelde o un límite de cuota, abre el selector de modelos en el mismo cuadro de texto, cambia a Codex y sigue adelante.
+
+<BlogDemo
+  figure="agent-plans"
+  caption="Cambia entre Claude Code y Codex en el mismo cuadro de texto. Bottega marca el relevo en la línea de tiempo y traspasa el contexto útil."
+/>
+
+Como Bottega separa el hilo de conversación de la sesión nativa de cada CLI, Codex arranca con un traspaso claro de decisiones y resultados previos. Y si vuelves a Claude Code unos turnos después, Bottega retoma su sesión nativa original inyectando solo los turnos que se perdió.
+
+### 2. Git worktrees en paralelo sin colisiones
+
+Si quieres que Claude Code y Codex avancen al mismo tiempo —por ejemplo, Claude Code en una pantalla de ajustes mientras Codex refactoriza un cliente de API—, asigna a cada hilo su propio Git worktree aislado dentro del mismo proyecto:
+
+- Ambos hilos aparecen en la misma barra lateral con estado y diffs en vivo.
+- Ningún Agente puede pisar archivos sin confirmar del otro.
+- Cada rama hace commit, push y abre su propio PR de forma limpia.
+
+### 3. Revisión cruzada antes de abrir un PR
+
+Escribir código con un modelo A y revisar el diff con un modelo B detecta muchos más fallos que pedirle al mismo modelo que se audite solo. El Agente que acaba de programar recuerda lo que _pretendía_ construir y pasa por alto regresiones sutiles.
+
+Antes de abrir un pull request:
+
+1. Completa la implementación y las pruebas en tu hilo principal (por ejemplo, Claude Code).
+2. Pasa el diff a Codex en un hilo de solo lectura y contexto limpio para rastrear invocaciones y casos límite sin las suposiciones del autor.
+3. Contrasta cada hallazgo con el código fuente: corrige los fallos reales con cambios mínimos y descarta falsos positivos con evidencia.
+
+## Cómo configurarlo en 3 minutos {/* toc: Configuración */}
+
+Bottega ejecuta directamente las CLI oficiales instaladas en tu ordenador, sin revender tokens:
+
+1. **Inicia sesión en ambas CLI en local** con tus cuentas (`claude auth login` y `codex login`).
+2. **Abre tu carpeta de proyecto en Bottega** (disponible en macOS, Windows y Linux). Detecta las CLI automáticamente y muestra los anillos de cuota restante en la barra lateral.
+3. **Guarda el contexto compartido fuera del chat:** conserva specs, diseños y registros en archivos locales, editores de Open Artifact o **Base**, para que tanto Claude Code como Codex trabajen sobre la misma fuente de verdad.
+
+| Necesidad                      | Dos terminales aparte               | Ambas CLI en Bottega                                          |
+| ------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| Cambio a mitad de tarea        | Copiar y pegar resumen en otro chat | Cambiar de modelo en el mismo hilo con traspaso de contexto   |
+| Ediciones en paralelo          | Comandos `git worktree` manuales    | Worktrees aislados por hilo dentro del proyecto               |
+| Control de cuotas              | Revisar cada proveedor por separado | Anillos de cuota lado a lado en la barra lateral              |
+| Documentos y datos compartidos | Perdidos en historiales distintos   | Docs, Canvas, Hojas y Base locales compartidos entre Agentes  |
+| Coste y privacidad             | Suscripciones oficiales             | App de escritorio local gratuita, núcleo MIT, cero telemetría |
+
+## Recursos relacionados
+
+Para ver cómo funciona el relevo de contexto por debajo, lee [Por qué sirve cambiar de Agente a mitad de un hilo](/es/blog/why-switching-agents-matters/) y [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/). También puedes comparar clientes oficiales en [Bottega vs Codex App](/es/compare/codex-app/), [Bottega vs Claude Desktop](/es/compare/claude-desktop/) y ver el flujo completo [All-in-one](/es/features/why-all-in-one/).

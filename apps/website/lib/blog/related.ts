@@ -8,28 +8,52 @@
 import type { BlogPostMeta } from "./posts";
 
 const RELATED_POST_SLUGS: Readonly<Record<string, readonly string[]>> = {
+  "disable-t3-code-telemetry": [
+    "why-i-built-bottega",
+    "why-we-charge",
+    "open-source-gui-claude-code-codex",
+  ],
+  "claude-code-visual-ui-review": [
+    "how-i-build-with-bottega",
+    "use-claude-code-and-codex-together",
+    "open-source-gui-claude-code-codex",
+  ],
+  "use-claude-code-and-codex-together": [
+    "why-switching-agents-matters",
+    "claude-code-visual-ui-review",
+    "why-multiple-ai-subscriptions",
+  ],
+  "open-source-gui-claude-code-codex": [
+    "use-claude-code-and-codex-together",
+    "claude-code-visual-ui-review",
+    "disable-t3-code-telemetry",
+  ],
   "why-switching-agents-matters": [
+    "use-claude-code-and-codex-together",
     "why-multiple-ai-subscriptions",
     "why-all-in-one",
-    "how-i-build-with-bottega",
   ],
   "why-multiple-ai-subscriptions": [
+    "use-claude-code-and-codex-together",
     "why-switching-agents-matters",
-    "why-all-in-one",
     "how-i-build-with-bottega",
   ],
   "how-i-build-with-bottega": [
-    "why-switching-agents-matters",
+    "claude-code-visual-ui-review",
+    "use-claude-code-and-codex-together",
     "why-all-in-one",
-    "why-multiple-ai-subscriptions",
   ],
   "why-all-in-one": [
-    "why-switching-agents-matters",
-    "why-multiple-ai-subscriptions",
+    "open-source-gui-claude-code-codex",
+    "claude-code-visual-ui-review",
     "how-i-build-with-bottega",
   ],
-  "why-we-charge": ["why-i-built-bottega", "why-all-in-one", "why-multiple-ai-subscriptions"],
-  "why-i-built-bottega": ["why-all-in-one", "why-we-charge", "how-i-build-with-bottega"],
+  "why-we-charge": [
+    "disable-t3-code-telemetry",
+    "why-i-built-bottega",
+    "open-source-gui-claude-code-codex",
+  ],
+  "why-i-built-bottega": ["disable-t3-code-telemetry", "why-we-charge", "why-all-in-one"],
 };
 
 export function resolveRelatedPosts<T extends Pick<BlogPostMeta, "slug">>(

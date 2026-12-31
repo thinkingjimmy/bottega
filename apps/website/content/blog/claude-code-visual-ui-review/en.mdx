@@ -1,0 +1,78 @@
+---
+title: Visual UI Review for Claude Code and Codex
+metaTitle: Claude Code UI Review, Simulator & Visual Testing
+description: How to visually test and review web, iOS, and Android UI changes alongside Claude Code and Codex—using an integrated Browser panel, live mobile simulators, and offline UI Journey Review maps.
+summary: Check the interface in a browser or simulator and point to the exact spot to fix.
+metaDescription: Inspect web and iOS/Android UI changes beside Claude Code and Codex with built-in Browser preview, element click feedback, and Review UI Journey maps.
+date: 2026-12-30
+category: Workflow
+topic: workflow
+author: Jimmy
+readingTime: 5 min read
+---
+
+## Why code diffs and unit tests still miss UI bugs {/* toc: What tests miss */}
+
+Coding agents like Claude Code and Codex have become remarkably fast at writing React components, CSS layouts, and mobile screens. Yet frontend regressions still slip into pull requests every week—for one simple reason: **text diffs cannot show you what rendered on screen.**
+
+A change can pass typecheck and unit tests while still shipping:
+
+- clipped labels on narrow mobile widths or foldable screens;
+- overlapping popovers, broken z-index stacking, or shifted focus states;
+- low-contrast text that looks fine in light mode and breaks in dark mode;
+- multi-step dialogs where step three resets an earlier selection.
+
+When you only work in a terminal, fixing those bugs turns into a slow loop: switch to your browser, take a screenshot, paste it into chat, describe which element looks wrong, wait for an edit, and repeat.
+
+## Three layers of visual UI review beside your Agent {/* toc: Three layers of review */}
+
+In Bottega, visual verification sits right next to your Claude Code, Codex, OpenCode, or Kimi Code thread—so both you and the Agent look at the real running interface instead of guessing from diffs.
+
+<BlogDemo
+  figure="workflow"
+  caption="Keep specs, design, live previews, and visual review side by side with your coding Agent in one local workspace."
+/>
+
+### 1. Built-in Browser panel with direct element feedback
+
+For web apps and marketing pages, open your local dev server directly inside Bottega’s built-in Browser panel beside the conversation:
+
+- Inspect live changes immediately as Claude Code or Codex edits files.
+- Point directly at a specific element on screen to tell the Agent _which_ button, padding, or header to adjust—instead of describing CSS selectors in prose.
+- Keep your Agent attached to the same browser tab you are viewing, so automated checks and manual clicks stay in sync.
+
+### 2. Live iOS Simulator and Android Emulator previews
+
+If you build mobile apps, terminal-only coding agents struggle even more because checking a layout means bouncing between Xcode, Android Studio, and your terminal.
+
+Bottega places your local (or remote Mac) **iOS Simulator** and **Android Emulator** inside the Device panel right next to Chat. Your Agent launches the real app, walks through taps and form inputs while you watch live, and captures real screenshots at every step—without manual screenshot pasting.
+
+### 3. Review UI and offline UI Journey Review maps
+
+For small spacing tweaks, glancing at the live browser or simulator is enough. For complex features—onboarding flows, multi-step settings, branching error states, narrow viewports, or light and dark themes—Bottega adds **Review UI (`/review-ui`)**.
+
+Instead of reading an Agent’s summary claiming “everything works,” Review UI drives the actual running app and produces an **offline interactive UI Journey map**:
+
+- Captures every real state along the user journey (desktop, mobile, light mode, dark mode, edge states) into one local zoomable canvas.
+- Lets you scan the full visual sequence at a glance so spacing mismatches, broken transitions, or missing empty states jump out immediately.
+- Lets you point directly to any captured frame in chat so Claude Code or Codex fixes the exact state and re-verifies it before you open a PR.
+
+## Comparing visual testing setups for AI coding agents {/* toc: Compare testing setups */}
+
+| Approach                                    | How you inspect UI                                                                      | Best for                                                            | Main tradeoff                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Terminal CLI + manual screenshots           | Alt-tab to browser, capture and paste images by hand                                    | Quick one-off CSS fixes                                             | Slow feedback loop; easy to miss edge states                            |
+| Headless Playwright / snapshot scripts      | CI pass/fail diff images after code is written                                          | Catching regressions in CI                                          | Hard to explore interactively or give pinpoint design feedback mid-task |
+| **Bottega Browser + Simulator + Review UI** | Live shared preview, click-to-comment feedback, and offline UI Journey maps beside Chat | Interactive web & mobile UI polish plus pre-PR journey verification | Runs locally in Bottega desktop workspace                               |
+
+## Pairing visual UI review with cross-model code review {/* toc: Pair with code review */}
+
+Visual verification and code review catch completely different classes of bugs. In daily work, combining both before opening a pull request works reliably:
+
+1. **Iterate visually with Claude Code** using the built-in Browser or Device simulator until spacing, states, and responsive behavior feel right.
+2. **Run Review UI** on multi-step or cross-theme flows to inspect the complete UI Journey map and catch subtle layout slips.
+3. **Run a clean-context logic review with Codex** on the final diff so a second model traces callers, edge cases, and tests without carrying the author’s assumptions (see [How to Use Claude Code and Codex Together](/blog/use-claude-code-and-codex-together/)).
+
+## Related resources
+
+To see how visual review fits into a complete four-stage daily shipping loop, read [How I Build Products with Bottega](/blog/how-i-build-with-bottega/). You can also explore the full [All-in-one](/features/why-all-in-one/) workspace, our [Open-Source GUI for Claude Code and Codex](/blog/open-source-gui-claude-code-codex/), or compare Bottega with first-party tools in [Bottega vs Claude Desktop](/compare/claude-desktop/).

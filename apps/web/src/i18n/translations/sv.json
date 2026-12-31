@@ -1827,6 +1827,19 @@
   "10ef14f13785260e": "Kort beskrivning (valfritt)",
   "10f133661b6c6ca9": "Kopiera länk: Högerpanel eller tråd",
   "10f20fe7ed18a8e2": "Avbryt svar",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Ändringsbegäranden i stacken",
+        "mr": "Merge requests i stacken",
+        "other": "Pull requests i stacken"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",
   "1108860eb12b1a2c": "Öppna panelerna för subagenter, pull requests och ändringar proaktivt",
   "111753b9d199c017": [
@@ -2069,6 +2082,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Ändringsbegäranden",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Rad ",
@@ -2341,6 +2367,7 @@
   "160d93ef2683463c": "Alla datorer",
   "16145d56041713d5": "Suddgummi",
   "162c2231ff3c1679": "Söker filer i arbetsytan...",
+  "162c82a0ade7946a": "Bottega ignorerar de här posterna i keybindings.json tills de har rättats eller tagits bort.",
   "163aa3184d15d881": "Behåll dagar",
   "163de303cac06994": "Välj ”Lägg till i grupp…” eller ”Flytta till grupp…” i sidofältet (under ”Organisera” om det visas). Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "1643933e3ad3ea2c": "Läs in nya commits",
@@ -2448,16 +2475,6 @@
   ],
   "16cb762620e33d30": "Manifestet för öppen källkodslicenser har ett format som inte stöds.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " av ", ["total"], " läst"],
-        "other": [["reviewed"], " av ", ["total"], " lästa"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [["target"], " kan inte länka tillbaka: Länkade miljöer är avstängt där."],
   "16e9aabb21d65288": "Webbläsarens zoom",
   "16eb9cfd35dd38cd": "Leverantörens inloggningsterminal är inte längre tillgänglig.",
@@ -4919,6 +4936,7 @@
   "2ec0d5108fd6cebe": "Inga arbetsflöden än. Skapa den första filen här, eller be en agent skriva en i den mappen.",
   "2ec3448d40aa5a90": "Kan inte lägga till projekt",
   "2ecc2a03a970aa21": "Kunde inte öppna filen",
+  "2ecc9d24e7f62de7": "Den här posten är inte ett giltigt kortkommando.",
   "2ecca76dafee06b1": "Läser anslutna körmiljöer.",
   "2ece3d2e0fae668d": [
     "Kunde inte importera från ",
@@ -5160,6 +5178,7 @@
   "3077560fdab78024": "Hantera schemalagda uppgifter",
   "3086508951da85a5": "Checka ut filer",
   "3086b6040d9dca6a": "Vad får appen göra?",
+  "308d63ff319ecd7c": [["shortcut"], " för att lägga till i utkastet"],
   "308e55392bd026ba": [
     "Öppna bilagan på",
     " ",
@@ -5876,6 +5895,15 @@
   "36fc40a8ba388600": "Din inloggning har gått ut",
   "3701c1824a7a9640": "Enhetsströmmen stannade. Återansluter…",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " av ", ["total"], " misslyckades"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Den här datorn kör en äldre version av Bottega",
   "370ab0d10ab2b0a8": ["Laddar ned ", ["downloaded"], " av ", ["total"], " MB."],
   "3711f35d0ee40449": "Hämtar fortfarande bifogad kontext till det här meddelandet.",
@@ -6524,6 +6552,7 @@
   "3bf1007d65221692": "Använd en separat modell för versionshanteringstexter",
   "3bf1ba2ab26827d9": "Endast någon med skrivåtkomst på den här datorn kan bekräfta eller avböja.",
   "3bf9b2cb312e39fe": "Ange parkopplingskoden som visas",
+  "3bfbac24e037f28e": ["Post ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " kör Bottega ",
@@ -6725,7 +6754,6 @@
   "3d9761e81798fcd8": "Återuppta",
   "3d9a2f6b9c114039": "Leverantörer",
   "3d9febf0b185622d": "Klientomfång",
-  "3da1c6c4ef6f1238": [["failed"], " av ", ["total"], " misslyckades"],
   "3da624da55ad2e4d": "Saknar behörighet att slå ihop",
   "3da73251e71a30f9": "Arkiv",
   "3da7bd7eaf07f4f9": "Licensmanifestet kunde inte läsas in.",
@@ -7960,7 +7988,6 @@
   "477d4252dc7c3df4": "Mappsökväg",
   "478049513e5dde48": "Arkivera en tråd",
   "47858a23ae75e538": "Utcheckningen byttes, men tråden kunde inte uppdateras",
-  "4785cb44c3a35f8c": "Uppdaterad",
   "4789486105d5b4aa": "modell api api-nyckel openai openrouter anthropic ollama lm studio anpassad slutpunkt bas-url trådtitlar commit-meddelanden",
   "479375e8d537cea3": [
     [
@@ -8625,6 +8652,7 @@
   "4d6851557ad60082": "Ej committade ändringar",
   "4d6e99a8f2d89906": "Öppna leverantörsinställningar",
   "4d6f7abb7c73b034": "Stack",
+  "4d76c55c33a91e34": [["count"], " till"],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Välj den dator du behåller",
   "4d8e39af5dac3ee2": "Alla språk",
@@ -9140,6 +9168,13 @@
     ["host"],
     " kontrollerar sina regler innan de mergas eller köas och rebasar resten av stacken efter mergen."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " till. Fortsätt skriva för att begränsa listan."
+  ],
   "522d9cf03359e241": "Väntar",
   "5244241e89e12045": ["Erbjud ", ["label"], " när ett projekt läggs till eller publiceras"],
   "5247616dc4bf5c38": "Av",
@@ -9309,7 +9344,6 @@
       }
     ]
   ],
-  "53893f6abff70b43": "beta snabb worktree utcheckning klon apfs copy-on-write cache macos hastighet",
   "539330158a819beb": [
     "Länka Bottega account Pro för upp till ",
     ["pro"],
@@ -9770,6 +9804,7 @@
   "5795a0816a769bb2": "Visa HTML-källa",
   "5795cd10781afc7a": "Parkopplingskod eller parkopplingslänk",
   "579a261154e2db62": "Kopiera MCP-URL",
+  "579b0da24c1396aa": "Det här är inte en giltig tangentkombination.",
   "57a1ed5a183f619f": [["reason"], " Ta bort etiketten eller bifoga filen igen."],
   "57a2b2f0a8bbe64e": [
     "Reläet avvisade beviset för publicering av agentaktivitet (",
@@ -10071,6 +10106,7 @@
   "5a8eb023f363e0d8": "Anslut en miljö för att hantera schemalagda uppgifter.",
   "5a9071da109c45cb": "Temafilen är inte giltig JSON.",
   "5a91caa9e89d9378": "Definitioner",
+  "5aa493a690b9b832": "Vissa kortkommandon ignorerades",
   "5aaf480417b0d0a1": "Processer",
   "5ab1f686fa08b0b2": "En plan avgör hur många datorer som kan ha fjärrstyrning på. Telefonerna, surfplattorna och datorerna som du använder dem från är gratis.",
   "5ab46cb99970414f": "Inspelad terminalutdata",
@@ -10226,6 +10262,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Fortsätt på en annan dator",
+  "5c23379d2645fdf4": [["shortcut"], " för att lägga till i granskningen"],
   "5c23d2d657239075": "Det går inte att använda en filsystemsrot som AVD-katalog.",
   "5c2603b05a2d3421": ["Ladda ned ", ["label"]],
   "5c2718d4f7ef8bb4": "Autentiseringen misslyckades.",
@@ -11479,6 +11516,7 @@
     ["number"],
     " – öppen"
   ],
+  "67f54f9cebcddff3": "Den här versionen av Bottega har inget kommando med det här namnet.",
   "67f766e89d72d0c8": "Dela upp gruppen",
   "67f96a9db7400aa3": "Ta bort från utkastet",
   "67fd0f2e7d873a41": "WSL-backenden stoppas. Trådar och projekt som öppnats mot WSL finns kvar säkert i distributionen, men de är inte tillgängliga i Bottega förrän du aktiverar WSL igen.",
@@ -15526,6 +15564,7 @@
   "8a52f98a7c002b34": "Radkommentarer skrivs utifrån hela ändringen",
   "8a629e6cec308b24": "Startar lokal enhetstjänst…",
   "8a645e035132d01d": "Byt till den här datorn?",
+  "8a659046b81efb3c": "snabb worktree utcheckning klon apfs copy-on-write cache macos hastighet",
   "8a671ec441369708": "Uppdateringen misslyckades. Försök igen",
   "8a68d7e4d75cdb7b": "Adressen där du öppnar Bitbucket, inklusive en eventuell sökväg efter värdnamnet.",
   "8a6cfec677d0bf81": ["Avinstallerade ", ["_gt_1"]],
@@ -16924,6 +16963,7 @@
   "99020a2649fd8ba8": "Ge oss en stjärna på GitHub och berätta det!",
   "99054ade1160b33f": "Agenter från ACP Registry, en öppen lista över kodagenter.",
   "9906104070d69f39": "Spårningsdiagnostik",
+  "9907cee303e52631": "Det gick inte att läsa dina kortkommandon",
   "99143ca58211f28b": "Dölj lyckade",
   "9915572f1f5d2fac": [["timeLeft"], " % kvar vid det här laget"],
   "9918143fb25b59c9": "Inställningsavsnitt",
@@ -20196,6 +20236,7 @@
   "b5efabf5bfae6161": "Väntar på att inloggningen till Bottega Connect ska laddas.",
   "b5efb85b6c107222": "Avbryt nytt kortkommando",
   "b5f3ce16ca9e62f8": "Behörigheter för kortkommandon",
+  "b5fa95a459dfe3be": "Filen är inte en giltig JSON-lista, så standardkortkommandona används.",
   "b5fcf7e670a2760b": "Alla utcheckningar",
   "b61178c878fa19de": "Åtgärder",
   "b614bcadc63db44f": [
@@ -20340,6 +20381,7 @@
     ["count"],
     " försök."
   ],
+  "b7a65aa632e54eb0": "Visa i inställningarna",
   "b7a7f16b7321aaf2": "förlåt",
   "b7aabade6ad73139": "Ta bort rad",
   "b7ad414eeeaf5de6": "Det gick inte att avbryta den här flytten just nu.",
@@ -21110,7 +21152,6 @@
     },
     ". Agenten kan använda den länken som den är; ändra behörigheter i Inställningar → Anslut."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " för att skicka"],
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
   "be82bbfef472ab44": "Inga inställningar hittades",
   "be82c3e203203181": "Vem som helst",
@@ -23282,6 +23323,16 @@
   "d20f79d41609a48e": "Kodblock i chatten",
   "d2163c2201ff8bd5": "Batteri",
   "d2186474e9a34805": "Server",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " av ", ["total"], " läst"],
+        "other": [["reviewed"], " av ", ["total"], " lästa"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Lös alla diskussioner innan du mergar",
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d239ed7c6e542da6": "Endast WSL",
@@ -23944,6 +23995,7 @@
   "d76787f796274a3c": ["Lossa tråden ”", ["title"], "”?"],
   "d76b0cdb99764c73": "Importerar",
   "d76cb55304e8b30c": "Kunde inte kopiera tråd-ID:t för Codex-feedback till urklipp.",
+  "d76d3850d22344f5": "Ett kortkommando behöver både en tangent och ett kommando.",
   "d76d3bb57c9694be": "Kunde inte ta bort bottega",
   "d780d43aa8c7b11b": [
     "Eftersom ",
@@ -25704,7 +25756,6 @@
     ". Återställ åtkomsten till mappen och kontrollera igen."
   ],
   "e7ed649228ac3e85": ["Kunde inte läsa miljöns molnlänkstatus: ", ["detail"]],
-  "e7f16bdbdf14c95c": "Ogiltig konfiguration av kortkommandon",
   "e7f34f4a3a1ad8ad": "Stoppa subagent",
   "e7f7a1847aaf1a15": "Ingen mikrofon hittades",
   "e7fa4b36cd271dda": "Balansera automatiskt",
@@ -26185,6 +26236,7 @@
     ],
     " öppnad"
   ],
+  "ebc3309f59fae7d9": "Villkoret ”when” är ogiltigt.",
   "ebca1b949acd0b6f": [
     "Nästa: ",
     {

@@ -796,13 +796,17 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg("beta compact compaction context window summarize pause codex claude pi opencode"),
     ],
   },
+  // bottega: Fast worktree checkout moved from Labs to Settings → Worktrees → Advanced.
   {
     id: "worktree-fast-checkout",
     title: msg("Fast worktree checkout"),
-    to: "/settings/labs",
+    to: "/settings/worktrees",
     scope: "environment",
     fastWorktreeCheckoutOnly: true,
-    searchTerms: [msg("beta fast worktree checkout clone apfs copy-on-write cache macos speed")],
+    searchTerms: [
+      msg({ context: "settings section about creating worktrees" })`Creation`,
+      msg("fast worktree checkout clone apfs copy-on-write cache macos speed"),
+    ],
   },
   {
     id: "delete-old-tool-calls",
@@ -885,7 +889,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "speech-correction-word",
     title: msg("Correction cue"),
     to: "/settings/voice",
-    searchTerms: [msg("speech voice cleanup sorry scratch that fix mistake")],
+    searchTerms: [msg("Cleanup"), msg("speech voice cleanup sorry scratch that fix mistake")],
   },
   {
     id: "speech-silence-filtering",
@@ -1200,6 +1204,10 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg(
         "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
       ),
+      msg("Balanced"),
+      msg("Performance"),
+      msg("Battery saver"),
+      msg({ context: "background activity power profile" })`Advanced`,
     ],
   },
   {
@@ -2011,7 +2019,7 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/appearance",
   "/settings/diffs",
   "/settings/connections",
-  // bottega: Redirect legacy Labs sidebar anchors to Appearance.
+  // bottega: Redirect legacy Labs anchors (sidebar -> Appearance, fast worktree checkout -> Worktrees).
   "/settings/labs",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);

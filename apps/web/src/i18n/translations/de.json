@@ -1841,6 +1841,19 @@
   "10ef14f13785260e": "Kurzbeschreibung (optional)",
   "10f133661b6c6ca9": "Link kopieren: Rechtes Panel oder Thread",
   "10f20fe7ed18a8e2": "Antwort abbrechen",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Änderungsanfragen im Stack",
+        "mr": "Merge Requests im Stack",
+        "other": "Pull Requests im Stack"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "rechner symbol seitenleiste mac mini studio laptop desktop server cloud vm",
   "1108860eb12b1a2c": "Subagenten-, Pull-Request- und Änderungs-Panels proaktiv öffnen",
   "111753b9d199c017": [
@@ -2083,6 +2096,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Änderungsanfragen",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Z. ",
@@ -2355,6 +2381,7 @@
   "160d93ef2683463c": "Alle Computer",
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
+  "162c82a0ade7946a": "Bottega ignoriert diese Einträge in keybindings.json, bis sie korrigiert oder entfernt werden.",
   "163aa3184d15d881": "Tage aufbewahren",
   "163de303cac06994": "Wähle in der Seitenleiste „Zur Gruppe hinzufügen…“ oder „In Gruppe verschieben…“ (ggf. unter „Organisieren“). Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "1643933e3ad3ea2c": "Neue Commits laden",
@@ -2464,16 +2491,6 @@
   ],
   "16cb762620e33d30": "Das Manifest der Open-Source-Lizenzen hat ein nicht unterstütztes Format.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
-  "16d94435a8c5fa70": [
-    [
-      "total",
-      "plural",
-      {
-        "one": [["reviewed"], " von ", ["total"], " gelesen"],
-        "other": [["reviewed"], " von ", ["total"], " gelesen"]
-      }
-    ]
-  ],
   "16dce40186d05bc8": [
     ["target"],
     " kann nicht zurückverknüpfen: Verknüpfte Umgebungen sind dort aus."
@@ -4950,6 +4967,7 @@
   "2ec0d5108fd6cebe": "Noch keine Workflows. Erstelle hier die erste Datei oder bitte einen Agenten, eine in diesem Ordner zu schreiben.",
   "2ec3448d40aa5a90": "Projekt kann nicht hinzugefügt werden",
   "2ecc2a03a970aa21": "Datei konnte nicht geöffnet werden",
+  "2ecc9d24e7f62de7": "Dieser Eintrag ist kein gültiges Tastenkürzel.",
   "2ecca76dafee06b1": "Verbundene Ausführungsumgebungen werden gelesen.",
   "2ece3d2e0fae668d": [
     "Import aus ",
@@ -5192,6 +5210,7 @@
   "3077560fdab78024": "Geplante Aufgaben verwalten",
   "3086508951da85a5": "Dateien auschecken",
   "3086b6040d9dca6a": "Was kann die App?",
+  "308d63ff319ecd7c": [["shortcut"], ", um zum Entwurf hinzuzufügen"],
   "308e55392bd026ba": [
     "Anhang auf",
     " ",
@@ -5919,6 +5938,15 @@
   "36fc40a8ba388600": "Anmeldung abgelaufen",
   "3701c1824a7a9640": "Der Gerätestream stockt. Verbinde neu…",
   "3706b4712aa54731": "Verbinde dich mit dieser Umgebung, bevor du direkt koppelst.",
+  "3708304792474780": [
+    [
+      "failed",
+      "plural",
+      {
+        "other": [["failed"], " von ", ["total"], " fehlgeschlagen"]
+      }
+    ]
+  ],
   "370aaae78d468e6b": "Auf diesem Computer läuft eine ältere Version von Bottega",
   "370ab0d10ab2b0a8": [["downloaded"], " von ", ["total"], " MB werden heruntergeladen."],
   "3711f35d0ee40449": "Angehängter Kontext wird noch in diese Nachricht übernommen.",
@@ -6574,6 +6602,7 @@
   "3bf1007d65221692": "Separates Modell für Versionskontrolltexte verwenden",
   "3bf1ba2ab26827d9": "Nur Personen mit Schreibzugriff auf diesem Computer können bestätigen oder ablehnen.",
   "3bf9b2cb312e39fe": "Den angezeigten Kopplungscode eingeben",
+  "3bfbac24e037f28e": ["Eintrag ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " verwendet Bottega ",
@@ -6777,7 +6806,6 @@
   "3d9761e81798fcd8": "Fortsetzen",
   "3d9a2f6b9c114039": "Anbieter",
   "3d9febf0b185622d": "Client-Berechtigungen",
-  "3da1c6c4ef6f1238": [["failed"], " von ", ["total"], " fehlgeschlagen"],
   "3da624da55ad2e4d": "Keine Merge-Rechte",
   "3da73251e71a30f9": "Archivieren",
   "3da7bd7eaf07f4f9": "Das Lizenzmanifest konnte nicht geladen werden.",
@@ -8050,7 +8078,6 @@
   "477d4252dc7c3df4": "Ordnerpfad",
   "478049513e5dde48": "Einen Thread archivieren",
   "47858a23ae75e538": "Checkout gewechselt, aber der Thread konnte nicht aktualisiert werden",
-  "4785cb44c3a35f8c": "Aktuell",
   "4789486105d5b4aa": "modell api api-schlüssel openai openrouter anthropic ollama lm studio eigener endpunkt basis-url thread-titel commit-nachrichten",
   "479375e8d537cea3": [
     [
@@ -8716,6 +8743,7 @@
   "4d6851557ad60082": "Nicht committete Änderungen",
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
   "4d6f7abb7c73b034": "Stack",
+  "4d76c55c33a91e34": [["count"], " weitere"],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Computer auswählen, der an bleibt",
   "4d8e39af5dac3ee2": "Alle Sprachen",
@@ -9239,6 +9267,25 @@
     ["host"],
     " prüft ihre Regeln, bevor sie gemergt oder eingereiht werden, und rebased nach dem Mergen den restlichen Stack."
   ],
+  "522bf49a1beaa703": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "t": "Plural",
+      "i": 2,
+      "d": {
+        "b": {
+          "one": "weiterer",
+          "other": "weitere"
+        },
+        "t": "p"
+      }
+    },
+    ". Tippe weiter, um die Liste einzugrenzen."
+  ],
   "522d9cf03359e241": "Wartet",
   "5244241e89e12045": [["label"], " beim Hinzufügen oder Veröffentlichen eines Projekts anbieten"],
   "5247616dc4bf5c38": "Aus",
@@ -9417,7 +9464,6 @@
       }
     ]
   ],
-  "53893f6abff70b43": "beta schneller worktree checkout klonen apfs copy-on-write cache macos geschwindigkeit",
   "539330158a819beb": [
     "Verknüpfe Bottega account Pro für bis zu ",
     ["pro"],
@@ -9881,6 +9927,7 @@
   "5795a0816a769bb2": "HTML-Quelltext anzeigen",
   "5795cd10781afc7a": "Kopplungscode oder Kopplungslink",
   "579a261154e2db62": "MCP-URL kopieren",
+  "579b0da24c1396aa": "Das ist keine gültige Tastenkombination.",
   "57a1ed5a183f619f": [["reason"], " Entferne den Chip oder hänge die Datei erneut an."],
   "57a2b2f0a8bbe64e": [
     "Das Relay hat den Nachweis zum Veröffentlichen von Agentenaktivität abgelehnt (",
@@ -10186,6 +10233,7 @@
   "5a8eb023f363e0d8": "Verbinde eine Umgebung, um geplante Aufgaben zu verwalten.",
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
   "5a91caa9e89d9378": "Definitionen",
+  "5aa493a690b9b832": "Einige Tastenkürzel wurden ignoriert",
   "5aaf480417b0d0a1": "Prozesse",
   "5ab1f686fa08b0b2": "Ein Tarif legt fest, bei wie vielen Computern die Fernsteuerung an sein kann. Die Smartphones, Tablets und Computer, mit denen Sie sie nutzen, sind kostenlos.",
   "5ab46cb99970414f": "Erfasste Terminal-Ausgabe",
@@ -10344,6 +10392,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Auf einem anderen Rechner fortsetzen",
+  "5c23379d2645fdf4": [["shortcut"], ", um zum Review hinzuzufügen"],
   "5c23d2d657239075": "Ein Dateisystem-Stammverzeichnis kann nicht als AVD-Verzeichnis verwendet werden.",
   "5c2603b05a2d3421": [["label"], " herunterladen"],
   "5c2718d4f7ef8bb4": "Authentifizierung fehlgeschlagen.",
@@ -11596,6 +11645,7 @@
       }
     ]
   ],
+  "67f54f9cebcddff3": "Diese Version von Bottega hat keinen Befehl mit diesem Namen.",
   "67f766e89d72d0c8": "Gruppierung aufheben",
   "67f96a9db7400aa3": "Aus Entwurf entfernen",
   "67fd0f2e7d873a41": "Das WSL-Backend wird gestoppt. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution, sind in Bottega aber nicht verfügbar, bis du WSL erneut aktivierst.",
@@ -15686,6 +15736,7 @@
   "8a52f98a7c002b34": "Zeilenkommentare werden zur gesamten Änderung geschrieben",
   "8a629e6cec308b24": "Lokaler Gerätedienst wird gestartet…",
   "8a645e035132d01d": "Zu diesem Computer wechseln?",
+  "8a659046b81efb3c": "schneller worktree checkout klonen apfs copy-on-write cache macos geschwindigkeit",
   "8a671ec441369708": "Aktualisierung fehlgeschlagen. Erneut versuchen",
   "8a68d7e4d75cdb7b": "Die Adresse, unter der du Bitbucket öffnest, einschließlich eines Pfads hinter dem Host.",
   "8a6cfec677d0bf81": [["_gt_1"], " deinstalliert"],
@@ -17106,6 +17157,7 @@
   "99020a2649fd8ba8": "Gib uns einen Stern auf GitHub und lass es uns wissen!",
   "99054ade1160b33f": "Agenten aus der ACP Registry, einer offenen Liste von Coding-Agenten.",
   "9906104070d69f39": "Trace-Diagnose",
+  "9907cee303e52631": "Deine Tastenkürzel konnten nicht gelesen werden",
   "99143ca58211f28b": "Erfolgreiche ausblenden",
   "9915572f1f5d2fac": [["timeLeft"], " % sollten jetzt übrig sein"],
   "9918143fb25b59c9": "Einstellungsbereiche",
@@ -20424,6 +20476,7 @@
   "b5efabf5bfae6161": "Warte, bis die Anmeldung bei Bottega Connect geladen ist.",
   "b5efb85b6c107222": "Neues Tastenkürzel abbrechen",
   "b5f3ce16ca9e62f8": "Berechtigungen für Tastenkürzel",
+  "b5fa95a459dfe3be": "Die Datei ist keine gültige JSON-Liste, daher gelten die Standard-Tastenkürzel.",
   "b5fcf7e670a2760b": "Alle Checkouts",
   "b61178c878fa19de": "Aktionen",
   "b614bcadc63db44f": [
@@ -20566,6 +20619,7 @@
     ["count"],
     " Versuchen nicht gelesen werden."
   ],
+  "b7a65aa632e54eb0": "In den Einstellungen anzeigen",
   "b7a7f16b7321aaf2": "Entschuldigung",
   "b7aabade6ad73139": "Zeile entfernen",
   "b7ad414eeeaf5de6": "Diese Verschiebung konnte gerade nicht abgebrochen werden.",
@@ -21345,7 +21399,6 @@
     },
     " verknüpft. Der Agent kann diese Verknüpfung nutzen; Berechtigungen lassen sich unter Einstellungen → Verbinden ändern."
   ],
-  "be7ff035ead03fdb": [["shortcut"], " zum Senden"],
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
   "be82bbfef472ab44": "Keine Einstellungen gefunden",
   "be82c3e203203181": "Beliebig",
@@ -23530,6 +23583,16 @@
   "d20f79d41609a48e": "Codeblock im Chat",
   "d2163c2201ff8bd5": "Akku",
   "d2186474e9a34805": "Server",
+  "d22a13ba4fc16aaf": [
+    [
+      "reviewed",
+      "plural",
+      {
+        "one": [["reviewed"], " von ", ["total"], " gelesen"],
+        "other": [["reviewed"], " von ", ["total"], " gelesen"]
+      }
+    ]
+  ],
   "d22ff87215e7cd15": "Löse alle Diskussionen vor dem Mergen",
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
   "d239ed7c6e542da6": "Nur WSL",
@@ -24193,6 +24256,7 @@
   "d76787f796274a3c": ["Thread „", ["title"], "“ loslösen?"],
   "d76b0cdb99764c73": "Wird importiert",
   "d76cb55304e8b30c": "Die Codex-Feedback-Thread-ID konnte nicht in die Zwischenablage kopiert werden.",
+  "d76d3850d22344f5": "Ein Tastenkürzel braucht sowohl eine Taste als auch einen Befehl.",
   "d76d3bb57c9694be": "bottega konnte nicht entfernt werden",
   "d780d43aa8c7b11b": [
     "Da ",
@@ -25973,7 +26037,6 @@
     "Cloud-Verknüpfungsstatus der Umgebung konnte nicht gelesen werden: ",
     ["detail"]
   ],
-  "e7f16bdbdf14c95c": "Ungültige Tastenkürzel-Konfiguration",
   "e7f34f4a3a1ad8ad": "Subagent stoppen",
   "e7f7a1847aaf1a15": "Kein Mikrofon gefunden",
   "e7fa4b36cd271dda": "Automatisch verteilen",
@@ -26452,6 +26515,7 @@
       }
     ]
   ],
+  "ebc3309f59fae7d9": "Die „when“-Bedingung ist ungültig.",
   "ebca1b949acd0b6f": [
     "Weiter: ",
     {
