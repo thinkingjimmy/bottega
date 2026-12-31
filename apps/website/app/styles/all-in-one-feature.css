@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The shared hero, site and product tokens, and the five Pine Loop workspaces.
- * [OUTPUT]: All-in-one page layout, responsive map labels and trail navigation.
+ * [OUTPUT]: All-in-one page layout, responsive map labels and compact trail navigation on phones.
  * [POS]: Feature route styles scoped to the Weekend Atlas project.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -482,6 +482,26 @@
   #design .at-waypoint,
   #analyze .at-waypoint {
     align-self: start;
+  }
+}
+@media (max-width: 560px) {
+  .at-start {
+    top: 0;
+    right: 10px;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 4px;
+    font-size: 16px;
+    line-height: 1;
+    transform: none;
+  }
+  .at-start::after {
+    position: absolute;
+    content: "";
+    inset: -15px -6px -11px;
+  }
+  .at-start small {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

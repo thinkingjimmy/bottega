@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Uses the shared sky, page geometry, preview palette, wallpaper, and wordmark styles.
  * [OUTPUT]: Defines the hero introduction, overlapping device tracks, compact mobile preview, and sidebar rows.
- * [POS]: Structural styles shared by the home showcase and the Agents feature preview.
+ * [POS]: Structural styles shared by the homepage, All-in-one hero and Agents feature preview.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -1204,12 +1204,20 @@ button.row:not([aria-pressed="true"]):hover,
 }
 
 @media (max-width: 900px) {
+  .site-hero {
+    --preview-gutter: clamp(10px, 2.5vw, 22px);
+  }
+
   .scene {
-    padding-inline: clamp(10px, 2.5vw, 22px);
+    padding-inline: var(--preview-gutter);
   }
 }
 
 @media (max-width: 560px) {
+  .site-hero {
+    --preview-gap: 32px;
+  }
+
   .hero-intro {
     padding: 28px 18px 0;
   }
@@ -1232,7 +1240,8 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .scene {
-    margin-top: 32px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--preview-gap);
     gap: 12px;
     padding-bottom: 36px;
   }
@@ -1261,6 +1270,7 @@ button.row:not([aria-pressed="true"]):hover,
   }
 
   .chip {
+    min-width: 0;
     min-height: 36px;
     padding: 0 14px;
     font-size: 13.5px;

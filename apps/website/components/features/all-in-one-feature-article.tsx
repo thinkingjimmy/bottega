@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [INPUT]: Localized guide and download labels, example trail sizes and the shared DownloadButton.
+ * [INPUT]: Localized guide, Canvas and download labels, example trail sizes and the shared DownloadButton.
  * [OUTPUT]: Interactive Pine Loop project tour for /features/why-all-in-one/.
  * [POS]: Connects the five workspaces without persisting demo edits or invoking an Agent.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,6 +11,7 @@ import { useState, type CSSProperties } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
 import { DownloadButton } from "../download";
 import { D } from "../icons";
+import type { ArtifactLabels } from "../window/product-artifact-panel";
 import { Analyze } from "./all-in-one/analyze";
 import { Design, colors } from "./all-in-one/design";
 import { Develop } from "./all-in-one/develop";
@@ -23,12 +24,14 @@ import { Guide, Tabs, type TourCopy } from "./all-in-one/workspace";
 
 export function AllInOneFeatureArticle({
   copy,
+  canvas,
   deck,
   chrome,
   footer,
   download,
 }: {
   copy: TourCopy;
+  canvas: ArtifactLabels;
   deck: string;
   chrome: SiteCatalog["demo"]["chrome"];
   footer: SiteCatalog["demo"]["sidebarFooter"];
@@ -47,6 +50,7 @@ export function AllInOneFeatureArticle({
       <main className="atlas" id="top" style={{ "--atlas-color": colors[color] } as CSSProperties}>
         <Trail />
         <AtlasHero
+          canvas={canvas}
           deck={deck}
           action={<DownloadButton copy={download} variant="hero" />}
           limit={limit}

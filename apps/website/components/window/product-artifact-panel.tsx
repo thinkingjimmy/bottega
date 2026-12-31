@@ -3,16 +3,19 @@
 /**
  * [INPUT]: Uses the localized Canvas artifact copy, Weekend Atlas screen captures, and product icons.
  * [OUTPUT]: Exports the interactive Weekend Atlas Canvas with inline playback on desktop and a larger player on phones.
- * [POS]: Shows the artifact opened from the current thread or the hero controls, matching Story 01's Weekend Atlas demo.
+ * [POS]: Shared by the homepage workspace and the All-in-one mobile hero.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Image from "next/image";
-import { useRef, useState, type RefObject } from "react";
-import { ARTIFACT_BOARDS, type ArtifactBoard, type DemoData } from "@/lib/agents";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ARTIFACT_BOARDS, type ArtifactBoard } from "@/lib/agents";
+import type { SiteCatalog } from "@/lib/i18n";
 import { D, Stroke } from "../icons";
 
 type TrailOrigin = "explore" | "saved";
+export type ArtifactLabels = Pick<SiteCatalog["demo"], "artifact" | "heroArtifact">;
+export const mobileCanvasQuery = "(max-width: 560px)";
 
 export function ProductArtifactPanel({
   open,
@@ -20,20 +23,30 @@ export function ProductArtifactPanel({
   board,
   onPick,
   onClose,
-  demo,
+  labels,
+  playerRef,
 }: {
   open: boolean;
   session?: number;
   board: ArtifactBoard | null;
   onPick: (board: ArtifactBoard) => void;
   onClose: () => void;
-  demo: DemoData;
+  labels: ArtifactLabels;
+  playerRef?: RefObject<HTMLDialogElement | null>;
 }) {
-  const copy = demo.copy.artifact;
-  const heroArtifact = demo.copy.heroArtifact;
+  const { artifact: copy, heroArtifact } = labels;
   const concept = board ?? ARTIFACT_BOARDS[0];
-  const player = useRef<HTMLDialogElement>(null);
+  const localPlayer = useRef<HTMLDialogElement>(null);
+  const player = playerRef ?? localPlayer;
   const pageLabel = (index: number) => copy.page.replace("{number}", String(index + 1));
+
+  useEffect(() => {
+    // The mobile dialog must release focus when the inline editor takes over.
+    const mobile = window.matchMedia(mobileCanvasQuery);
+    const closePlayer = () => player.current?.close();
+    mobile.addEventListener("change", closePlayer);
+    return () => mobile.removeEventListener("change", closePlayer);
+  }, [player]);
 
   return (
     <div className="win-panel" data-state={open ? "open" : "closed"}>
@@ -114,7 +127,7 @@ export function ProductArtifactPanel({
               key={session}
               board={concept}
               onPick={onPick}
-              demo={demo}
+              labels={labels}
               player={player}
             />
             <div className="artifact-tool-dock">
@@ -143,20 +156,20 @@ export function ProductArtifactPanel({
 function ArtifactPreview({
   board,
   onPick,
-  demo,
+  labels,
   player,
 }: {
   board: ArtifactBoard;
   onPick: (board: ArtifactBoard) => void;
-  demo: DemoData;
+  labels: ArtifactLabels;
   player: RefObject<HTMLDialogElement | null>;
 }) {
   const [playing, setPlaying] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [trailOrigin, setTrailOrigin] = useState<TrailOrigin>("explore");
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const copy = demo.copy.artifact;
-  const boards = demo.copy.heroArtifact.boards;
+  const { artifact: copy, heroArtifact } = labels;
+  const { boards } = heroArtifact;
   const playbackLabel = playing ? copy.stop : copy.play;
   const index = ARTIFACT_BOARDS.indexOf(board);
   const previous = ARTIFACT_BOARDS[(index + ARTIFACT_BOARDS.length - 1) % ARTIFACT_BOARDS.length];
@@ -230,7 +243,7 @@ function ArtifactPreview({
                   aria-label={title}
                   onClick={() => {
                     navigate(screen);
-                    if (window.matchMedia("(max-width: 560px)").matches) {
+                    if (window.matchMedia(mobileCanvasQuery).matches) {
                       player.current?.showModal();
                     }
                   }}
@@ -251,7 +264,7 @@ function ArtifactPreview({
       <dialog
         ref={player}
         className="artifact-player"
-        aria-label={demo.copy.heroArtifact.title}
+        aria-label={heroArtifact.title}
         onClick={(event) => {
           if (event.target === event.currentTarget) player.current?.close();
         }}
@@ -276,7 +289,7 @@ function ArtifactPreview({
         }}
       >
         <div className="artifact-player-head">
-          <span className="win-title">{demo.copy.heroArtifact.title}</span>
+          <span className="win-title">{heroArtifact.title}</span>
           <button
             type="button"
             className="artifact-player-close"
@@ -322,7 +335,7 @@ function AppScreenStage({
   playing: boolean;
   trailOrigin: TrailOrigin;
   onNavigate: (next: ArtifactBoard) => void;
-  boardsCopy: DemoData["copy"]["heroArtifact"]["boards"];
+  boardsCopy: ArtifactLabels["heroArtifact"]["boards"];
 }) {
   return (
     <div

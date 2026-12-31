@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Rendered workspace bounds, numbered stops, and a static contour tile.
- * [OUTPUT]: Pine Loop navigation, page-wide route and scroll progress.
+ * [OUTPUT]: Pine Loop navigation, page-wide route around the hero controls and scroll progress.
  * [POS]: Weekend Atlas on the All-in-one feature page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -40,7 +40,9 @@ function routePoints(page: HTMLElement, area: DOMRect) {
     const rim = Math.max(10, Math.min(50, edge));
     add(w - rim - 5, origin[1] + 55);
     add(w - rim, hero.y - 89);
-    add(w - rim - 35, hero.y - 18);
+    // Keep the bend below the full-width download button on phones.
+    if (w <= 560) add(w - rim - 2, hero.y - 31);
+    add(w - rim - 35, hero.y - (w <= 560 ? 10 : 18));
     inside(hero, 0.65, 0.15);
     inside(hero, 0.48, 0.55);
     inside(hero, 0.7, 0.92);

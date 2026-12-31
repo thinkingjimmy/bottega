@@ -38,6 +38,7 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       {isAllInOne ? (
         <AllInOneFeatureArticle
           copy={catalog.features.allInOneArticle}
+          canvas={{ artifact: catalog.demo.artifact, heroArtifact: catalog.demo.heroArtifact }}
           deck={feature.deck}
           chrome={catalog.demo.chrome}
           footer={catalog.demo.sidebarFooter}
