@@ -154,34 +154,36 @@ export function useArtifactCollaboration(props: {
       if (replayId && replayId !== pendingReplayIdRef.current) consumeReplay("discard", replayId);
       return false;
     }
+    const id = liveArtifact?.artifactId ?? props.artifactId;
+    if (!id) {
+      if (replayId) consumeReplay("discard", replayId);
+      return false;
+    }
     confirming.current = true;
     if (replayId) pendingReplayIdRef.current = replayId;
-    try {
-      const id = liveArtifact?.artifactId ?? props.artifactId;
-      const allowed =
-        id &&
-        (await confirmFeedback({
-          environmentId: props.environmentId,
-          artifactId: id,
-          threadId,
-          serverId,
-          current: () =>
-            AppState.currentState === "active" &&
-            navigation.isFocused() &&
-            (!replayId || pendingReplayIdRef.current === replayId),
-        }).catch(() => {
-          Dialog.alert(
-            gt`Could not deliver feedback`,
-            gt`The conversation opened, but your comment could not be delivered. Please send it again.`,
-          );
-          return false;
-        }));
-      if (replayId && pendingReplayIdRef.current === replayId)
-        consumeReplay(allowed ? "replay" : "discard", replayId);
-      return !!allowed;
-    } finally {
-      confirming.current = false;
-    }
+    const allowed = await confirmFeedback({
+      environmentId: props.environmentId,
+      artifactId: id,
+      threadId,
+      serverId,
+      current: () =>
+        AppState.currentState === "active" &&
+        navigation.isFocused() &&
+        (!replayId || pendingReplayIdRef.current === replayId),
+    })
+      .catch(() => {
+        Dialog.alert(
+          gt`Could not deliver feedback`,
+          gt`The conversation opened, but your comment could not be delivered. Please send it again.`,
+        );
+        return false;
+      })
+      .finally(() => {
+        confirming.current = false;
+      });
+    if (replayId && pendingReplayIdRef.current === replayId)
+      consumeReplay(allowed ? "replay" : "discard", replayId);
+    return allowed;
   };
 
   const navigateToThread = (threadId: ThreadId) => {
