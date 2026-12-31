@@ -34,6 +34,7 @@ function ProjectCredit({
   return (
     <article className="thanks-project" aria-labelledby={id}>
       <a
+        id={id}
         className="thanks-site"
         href={`https://${domain}/`}
         target="_blank"
@@ -44,7 +45,7 @@ function ProjectCredit({
         <span className="thanks-preview">
           <Image src={`/thanks/${id}.webp`} alt="" fill />
         </span>
-        <h2 id={id}>
+        <h2>
           {name}
           <Stroke d={D.arrowUpRight} size={24} width={1.5} />
         </h2>

@@ -278,16 +278,12 @@
 }
 
 .thanks-library,
-.thanks-project h2 {
+.thanks-site {
   scroll-margin-top: 36px;
 }
 
 .thanks-library:target {
   background: var(--cobalt-soft);
-}
-
-.thanks-project h2:target {
-  color: var(--cobalt-ink);
 }
 
 .thanks-closing {
@@ -319,7 +315,7 @@
 }
 
 .thanks-licenses:hover,
-.thanks-site:is(:hover, :focus-visible) :is(h2, svg) {
+.thanks-site:is(:hover, :focus-visible, :target) :is(h2, svg) {
   color: var(--cobalt-ink);
 }
 

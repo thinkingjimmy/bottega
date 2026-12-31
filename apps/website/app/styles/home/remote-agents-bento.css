@@ -29,6 +29,24 @@
   line-height: 1.35;
 }
 
+/* Reserve the width of the accented phrase beside the phone while the serif font loads. */
+.rab-title .home-section-accent {
+  min-inline-size: 5em;
+  text-align: center;
+}
+
+.rab-title .home-section-accent:lang(en) {
+  min-inline-size: 5.25em;
+}
+
+.rab-title .home-section-accent:lang(fr) {
+  min-inline-size: 7em;
+}
+
+.rab-title .home-section-accent:lang(zh) {
+  min-inline-size: 4em;
+}
+
 .rab-title-keep,
 .rab-title-sentence {
   display: inline-block;

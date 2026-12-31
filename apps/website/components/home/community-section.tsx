@@ -7,7 +7,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Link from "next/link";
 import { useState } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
 import { localizedPath, type Locale } from "@/lib/i18n/locale";
@@ -65,10 +64,11 @@ export function CommunitySection({
           <p aria-live="polite" aria-atomic="true">
             {selected ? `${selected.name} · ${notes[selected.id]}` : copy.description}
           </p>
-          <Link className="community-link" href={selected ? `${href}#${selected.id}` : href}>
+          {/* Native fragment navigation highlights the credit and moves keyboard focus to it. */}
+          <a className="community-link" href={selected ? `${href}#${selected.id}` : href}>
             {selected ? copy.projectLink : copy.link}
             <Stroke d={D.arrowRight} size={18} width={2} />
-          </Link>
+          </a>
         </div>
         <div className="community-keyboard">
           <div className="community-keys" role="group" aria-label={copy.link}>
