@@ -4,19 +4,13 @@
  * [POS]: Non-iOS behavior. Metro selects aiSharing.ios.ts on Apple devices.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { M } from "gt-react-native";
 
-export interface AiRequest {
-  readonly environmentId: EnvironmentId;
-  readonly projectId?: ProjectId | undefined;
-  readonly threadId?: ThreadId | undefined;
-  readonly modelSelection?: ModelSelection | undefined;
-  readonly purpose?: "conversation" | "app" | "schedule" | "review";
-  readonly appId?: string;
-  readonly includeQueue?: boolean;
-}
+import type { AiRequest } from "./aiSharing.logic";
+
+export type { AiRequest } from "./aiSharing.logic";
 
 export interface MobileAiSharing {
   readonly deferUploads: boolean;

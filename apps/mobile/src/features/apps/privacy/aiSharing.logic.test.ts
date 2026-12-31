@@ -4,9 +4,12 @@
  * [POS]: Mobile privacy decisions, before queueing and on delivery.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 import {
   sharingScope,
+  resolveSharingTarget,
   createSharingGate,
   type SharingInput,
   type SharingGrant,
@@ -67,6 +70,18 @@ describe("sharing with AI services", () => {
     gate.revoke(input.account);
     expect(gate.permits(read())).toBe(false);
     expect(gate.permits(null)).toBe(false);
+  });
+  it("keeps project-specific helpers when a queued message selects a different chat model", () => {
+    const projectId = ProjectId.make("work");
+    const selection = { instanceId: ProviderInstanceId.make("oc"), model: "openai/second" };
+    const request = {
+      environmentId: EnvironmentId.make("computer"),
+      threadId: ThreadId.make("existing"),
+      modelSelection: selection,
+    };
+    const thread = { projectId, modelSelection: { ...selection, model: "openai/first" } };
+    expect(resolveSharingTarget(request, () => thread)).toEqual({ projectId, selection });
+    expect(resolveSharingTarget(request, () => null)).toBeNull();
   });
   it("does not revive an offline message after fresh permission", async () => {
     const gate = setup();

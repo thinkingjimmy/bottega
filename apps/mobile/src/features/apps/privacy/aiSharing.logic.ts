@@ -5,6 +5,37 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+
+export interface AiRequest {
+  readonly environmentId: EnvironmentId;
+  readonly projectId?: ProjectId | undefined;
+  readonly threadId?: ThreadId | undefined;
+  readonly modelSelection?: ModelSelection | undefined;
+  readonly purpose?: "conversation" | "app" | "schedule" | "review";
+  readonly appId?: string;
+  readonly includeQueue?: boolean;
+}
+
+export function resolveSharingTarget(
+  request: AiRequest,
+  readThread: (
+    id: ThreadId,
+  ) => Pick<EnvironmentThreadShell, "projectId" | "modelSelection"> | null | undefined,
+) {
+  // A selected chat model does not determine the project's title and branch services.
+  const thread =
+    request.threadId && (!request.projectId || !request.modelSelection)
+      ? readThread(request.threadId)
+      : null;
+  const projectId = request.projectId ?? thread?.projectId ?? null;
+  const selection = request.modelSelection ?? thread?.modelSelection;
+  if (request.threadId && !projectId) return null;
+  return selection ? { projectId, selection } : null;
+}
+
 type Selection = { readonly instanceId: string; readonly model: string };
 type Service = {
   readonly driver: string;

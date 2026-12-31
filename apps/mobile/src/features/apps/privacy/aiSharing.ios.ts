@@ -17,7 +17,7 @@ import { appAtomRegistry } from "../../../state/atom-registry";
 import { serverEnvironment } from "../../../state/server";
 import { environmentThreadShells, environmentThreadDetails } from "../../../state/threads";
 import { readCachedCloudAccount } from "../connect/cachedCloudAccount";
-import { createSharingGate, sharingScope } from "./aiSharing.logic";
+import { createSharingGate, resolveSharingTarget, sharingScope } from "./aiSharing.logic";
 import type { AiRequest, MobileAiSharing } from "./aiSharing";
 
 const key = "bottega.ios.ai-sharing.v1";
@@ -52,14 +52,12 @@ function currentScope(request: AiRequest) {
   const { environmentId, threadId, purpose = "conversation" } = request;
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
   if (!config) return null;
-  const thread =
-    threadId && (!request.modelSelection || request.includeQueue)
-      ? appAtomRegistry.get(environmentThreadShells.threadShellAtom({ environmentId, threadId }))
-      : null;
-  const projectId = request.projectId ?? thread?.projectId ?? null;
+  const target = resolveSharingTarget(request, (id) =>
+    appAtomRegistry.get(environmentThreadShells.threadShellAtom({ environmentId, threadId: id })),
+  );
+  if (!target) return null;
+  const { projectId, selection } = target;
   const settings = resolveProjectSettings(config.settings, projectId).settings;
-  const selection = request.modelSelection ?? thread?.modelSelection;
-  if (!selection) return null;
   // API-only text generators are separate from the agent catalog. Disclose the origin, never its credentials.
   const providers = [
     ...config.providers,
