@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Pure layout, gate decision, OAuth, device sorting, and input helpers from FirstEnvironmentLayout.logic.ts.
- * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry, account-only gate, and OAuth/code helpers.
+ * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry, account-only gate, and sign-in helpers.
  * [POS]: Unit test suite for mobile onboarding logic.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import {
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
+  resolveEmailSignInFactor,
   resolveFirstEnvironmentGateDecision,
   resolveOAuthProviderOrder,
   resolveOAuthRedirectUri,
@@ -136,6 +137,20 @@ describe("onboarding helpers", () => {
       "offline-a",
       "offline-b",
     ]);
+  });
+
+  it("keeps email codes first even when Clerk lists a password before the code", () => {
+    const email = { strategy: "email_code", emailAddressId: "email_1" };
+    expect(resolveEmailSignInFactor("ios", [{ strategy: "password" }, email])).toEqual(email);
+    expect(resolveEmailSignInFactor("android", [email])).toEqual(email);
+  });
+
+  it("offers a password only on iOS when Clerk allows it and there is no email code", () => {
+    const password = { strategy: "password" };
+    expect(resolveEmailSignInFactor("ios", [password])).toEqual(password);
+    expect(resolveEmailSignInFactor("android", [password])).toBeNull();
+    expect(resolveEmailSignInFactor("ios", [{ strategy: "oauth_google" }])).toBeNull();
+    expect(resolveEmailSignInFactor("ios", null)).toBeNull();
   });
 
   it("normalizes 6-digit OTP input", () => {
