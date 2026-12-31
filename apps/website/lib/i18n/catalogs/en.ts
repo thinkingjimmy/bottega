@@ -636,7 +636,7 @@ export const en = {
           {
             badge: "MIT",
             title: "MIT-licensed core",
-            body: "Inspect every line and dependency, or fork and build your own desktop installer.",
+            body: "Read and edit the source code.\nBuild your own version.",
             commands: [
               {
                 cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
@@ -657,8 +657,8 @@ export const en = {
           },
           {
             badge: "~/.bottega",
-            title: "Your local folder",
-            body: "App state lives in ~/.bottega/userdata and each project keeps its Base database in .bottega/data.db on disk.",
+            title: "Local storage",
+            body: "Bottega saves your chats and\nproject data on your computer.",
             commands: [
               {
                 cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
@@ -680,7 +680,7 @@ export const en = {
           {
             badge: "0 bytes",
             title: "Zero telemetry",
-            body: "No analytics, tracking, or crash reporting. Logs stay local unless you export them.",
+            body: "No tracking or crash reports.\nYou decide when to share logs.",
             commands: [
               {
                 cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
@@ -776,8 +776,7 @@ export const en = {
       },
     },
     faq: {
-      title: "Questions, answered",
-      highlightPhrase: "answered",
+      title: "FAQ",
       widgetLabel: "Step to the next frequently asked question",
       lede: "Have another question? The team behind Bottega reads every issue.",
       issues: "Ask on GitHub",

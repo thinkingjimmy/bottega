@@ -311,7 +311,7 @@
   font-size: 13px;
   line-height: 1.56;
   color: #6c6c78;
-  text-wrap: pretty;
+  white-space: pre-line;
   transition: color 160ms ease;
 }
 

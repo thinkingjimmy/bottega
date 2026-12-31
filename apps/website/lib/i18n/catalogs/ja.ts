@@ -615,7 +615,7 @@ export const ja = {
           {
             badge: "MIT",
             title: "MIT ライセンスのコア",
-            body: "すべてのファイルと依存関係を監査でき、フォークしてデスクトップ版をビルドできます。",
+            body: "ソースコードを自由に編集し、\n独自のビルドを作れます。",
             commands: [
               {
                 cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
@@ -636,8 +636,8 @@ export const ja = {
           },
           {
             badge: "~/.bottega",
-            title: "ローカルフォルダー保存",
-            body: "アプリ状態は ~/.bottega/userdata に、各プロジェクトの Base DB は作業先の .bottega/data.db に残ります。",
+            title: "ローカル保存",
+            body: "チャットやプロジェクトの\nデータはパソコンに保存します。",
             commands: [
               {
                 cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
@@ -658,8 +658,8 @@ export const ja = {
           },
           {
             badge: "0 bytes",
-            title: "テレメトリーはゼロ",
-            body: "分析・追跡・クラッシュ送信はありません。ログも自分で書き出さない限りローカルに留まります。",
+            title: "テレメトリーなし",
+            body: "利用状況や障害は報告しません。\nログの共有は任意です。",
             commands: [
               {
                 cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
@@ -755,8 +755,7 @@ export const ja = {
       },
     },
     faq: {
-      title: "よくある質問",
-      highlightPhrase: "質問",
+      title: "FAQ",
       widgetLabel: "次のよくある質問へ進む",
       lede: "ほかにも気になることがあれば、ぜひどうぞ。開発チームがすべての issue を読んでいます。",
       issues: "GitHub で質問する",

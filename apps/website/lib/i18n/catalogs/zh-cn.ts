@@ -591,7 +591,7 @@ export const zhCN = {
           {
             badge: "MIT",
             title: "MIT 开源核心",
-            body: "每一行代码和依赖都可自由审阅，随时 Fork 并自行编译桌面端安装包。",
+            body: "查看和修改源码，\n构建自己的版本。",
             commands: [
               {
                 cmd: "gh repo fork thinkingjimmy/bottega --clone && head -1 bottega/LICENSE",
@@ -612,8 +612,8 @@ export const zhCN = {
           },
           {
             badge: "~/.bottega",
-            title: "保存在你的本地文件夹",
-            body: "应用状态保存在 ~/.bottega/userdata，每个项目的 Base 数据库则留在项目目录的 .bottega/data.db 中。",
+            title: "本地存储",
+            body: "聊天记录和项目数据\n都保存在你的电脑上。",
             commands: [
               {
                 cmd: "ls -lh ~/.bottega/userdata/state.sqlite",
@@ -634,8 +634,8 @@ export const zhCN = {
           },
           {
             badge: "0 bytes",
-            title: "零遥测与追踪",
-            body: "不含分析、追踪或崩溃上报；除非你主动导出，运行日志只会留在本地。",
+            title: "零遥测",
+            body: "不追踪使用情况，不上报崩溃。\n是否分享日志，由你决定。",
             commands: [
               {
                 cmd: "pnpm why posthog-js @sentry/browser mixpanel-browser",
@@ -731,8 +731,7 @@ export const zhCN = {
       },
     },
     faq: {
-      title: "常见问题",
-      highlightPhrase: "常见",
+      title: "FAQ",
       widgetLabel: "切换到下一条常见问题",
       lede: "还有其他问题？Bottega 开发者会阅读每一条 issue。",
       issues: "去 GitHub 提问",
