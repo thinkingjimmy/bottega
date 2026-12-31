@@ -53,19 +53,11 @@ export const es = {
       sliderLabel: "Cambiar el nivel de razonamiento",
       coversLabel: "Desplegar o apilar las dos portadas",
       filterLabel: "Filtrar los detalles por área",
-      scrollLeft: "Ver categorías anteriores",
-      scrollRight: "Ver más categorías",
-      cards: {
-        effort: "Razonamiento",
-        high: "Alto",
-        shortQuestion: "¿Qué portada?",
-        shortFollowup: "Título arriba",
-      },
     },
     categories: {
       all: "Todo",
-      composer: "Entrada y controles",
-      reading: "Hilos y lectura",
+      composer: { label: "Entrada y controles", short: "Entrada" },
+      reading: { label: "Hilos y lectura", short: "Hilos" },
     },
     modelPicker: {
       label: "Selector de modelos",

@@ -53,19 +53,11 @@ export const ja = {
       sliderLabel: "推論の強さを切り替える",
       coversLabel: "2 枚の表紙を広げる・重ねる",
       filterLabel: "エリアごとにデザインの工夫を絞り込む",
-      scrollLeft: "前のカテゴリーを見る",
-      scrollRight: "他のカテゴリーを見る",
-      cards: {
-        effort: "推論の強さ",
-        high: "高",
-        shortQuestion: "どっちの表紙？",
-        shortFollowup: "タイトル左上",
-      },
     },
     categories: {
       all: "すべて",
-      composer: "入力と操作",
-      reading: "会話と閲覧",
+      composer: { label: "入力と操作", short: "入力" },
+      reading: { label: "会話と閲覧", short: "会話" },
     },
     modelPicker: {
       label: "モデル選択",

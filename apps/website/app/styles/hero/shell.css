@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-.hero-atelier-dots {
+/* Only the homepage has a separate dot layer. Other pages draw dots on the sky. */
+.hero-atelier-dots:not(.hero-atelier-sky) {
   position: absolute;
   inset-block-start: calc(-1 * var(--site-header-height));
   inset-inline: calc(50% - 50vw);

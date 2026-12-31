@@ -1,15 +1,51 @@
 /**
- * [INPUT]: Website tokens, numbered details, real product clips, cover illustrations, and composer demos.
- * [OUTPUT]: Styles one comparison per row with side-by-side panels on desktop and a product switcher on phones.
+ * [INPUT]: Website tokens, shared topic tabs, numbered details, product clips, and interactive demos.
+ * [OUTPUT]: Aligns the filter with each comparison and switches the panels to a product picker on phones.
  * [POS]: Shared presentation for the five localized Design Details pages.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+@import "../topic-tabs.css";
+
+.design-notes {
+  --dots-height: clamp(405px, 36vw, 470px);
+  --dots-mask:
+    linear-gradient(transparent 4%, black 36% 60%, transparent 99%),
+    radial-gradient(62% 74% at 50% 50%, black 24%, transparent 90%);
+}
+
+.design-notes .hero-atelier-dots::after {
+  mask-composite: intersect;
+}
+
+.design-notes-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(32px, 3vw, 40px);
+  padding: clamp(64px, 6.25vw, 84px) var(--edge) clamp(60px, 6.7vw, 96px);
+}
+
+.design-notes-body .topic-tabs {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.design-notes-body .topic-tab {
+  position: relative;
+}
+
+.design-notes-body .topic-tab::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
 
 .design-notes-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(68px, 6.7vw, 96px);
-  padding: clamp(44px, 3.9vw, 56px) var(--edge) clamp(60px, 6.7vw, 96px);
 }
 
 .design-note {
@@ -1070,16 +1106,33 @@ html:has(.image-preview[open], .picker-viewer[open]) {
   }
 }
 
-@media (max-width: 780px) {
-  .design-notes-list {
-    gap: 60px;
-    padding: 40px clamp(14px, 3vw, 30px) 60px;
-    justify-items: center;
+@media (max-width: 640px) {
+  .design-notes-body .topic-tabs {
+    gap: 2px;
   }
 
-  .design-note-slot {
-    width: 100%;
-    max-width: 520px;
+  .design-notes-body .topic-tab {
+    min-height: 38px;
+    gap: 6px;
+    padding-inline: clamp(6px, 6vw - 12px, 11px);
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 780px) {
+  .design-notes {
+    --dots-height: 370px;
+  }
+
+  .design-notes-body {
+    grid-template-columns: minmax(0, 520px);
+    justify-content: center;
+    gap: 30px;
+    padding: 48px clamp(14px, 3vw, 30px) 60px;
+  }
+
+  .design-notes-list {
+    gap: 60px;
   }
 
   .design-note {

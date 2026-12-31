@@ -136,11 +136,11 @@ export function BlogHubContent({
         ) : null}
 
         {topicTabs.length > 1 ? (
-          <nav className="blog-topic-nav" aria-label={copy.topicNavLabel}>
+          <nav className="topic-tabs" aria-label={copy.topicNavLabel}>
             {topicTabs.map((tab) => (
               <Link
                 key={tab.id}
-                className="blog-topic-tab"
+                className="topic-tab"
                 href={tab.href}
                 aria-current={tab.active ? "page" : undefined}
               >

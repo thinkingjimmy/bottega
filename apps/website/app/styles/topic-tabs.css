@@ -1,0 +1,69 @@
+/**
+ * [INPUT]: Site theme tokens and the current link or selected tab.
+ * [OUTPUT]: Shared topic controls for blog navigation and Design Details filters.
+ * [POS]: Imported only by the pages that use topic controls.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.topic-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 1px 2px rgba(16, 20, 28, 0.05);
+}
+
+[data-theme="dark"] .topic-tabs {
+  background: #202026;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.topic-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.topic-tab:hover {
+  color: var(--ink);
+}
+
+.topic-tab:is([aria-current="page"], [aria-selected="true"]) {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f6f8 100%);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(16, 20, 28, 0.09),
+    0 3px 8px -3px rgba(16, 20, 28, 0.14);
+}
+
+[data-theme="dark"] .topic-tab:is([aria-current="page"], [aria-selected="true"]) {
+  background: linear-gradient(180deg, #32323a 0%, #27272e 100%);
+  color: #f4f4f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 3px rgba(0, 0, 0, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic-tab {
+    transition: none;
+  }
+}
