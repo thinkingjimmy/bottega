@@ -152,6 +152,8 @@ import {
   extendReplacementRangeForTrailingSpace,
   replaceTextRange,
 } from "../../composer-logic";
+// bottega: Adapt only the default prompt to narrow conversation cards.
+import { defaultChatPlaceholder } from "~/bottega/composer/defaultChatPlaceholder";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
 import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
@@ -1339,6 +1341,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     supportsAttachmentUploads,
   ]);
 
+  // bottega: A side chat can have a server thread before its first message.
+  const threadStarted = threadHasStarted(activeThread);
   const {
     providerInstanceEntries,
     selectedProviderEntry,
@@ -1358,7 +1362,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     threadModelSelection: activeThreadModelSelection,
     projectModelSelection: activeProjectDefaultModelSelection,
     promptInjectionState: getComposerPromptInjectionState(prompt),
-    threadStarted: threadHasStarted(activeThread),
+    // bottega: Share the same started state with the compact hint.
+    threadStarted,
     candidateInstanceIds: [
       activeThreadModelSelection?.instanceId,
       activeThread?.runtime?.providerInstanceId,
@@ -5754,7 +5759,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                                 ? gt`Choose a project above to start a thread`
                                 : showProviderUnavailable
                                   ? gt`Enable a provider in Settings to send a message`
-                                  : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                                  : // bottega: Suggested prompts and pending requests retain their full text.
+                                    (offeredPromptSuggestion ??
+                                    defaultChatPlaceholder(
+                                      m(DEFAULT_COMPOSER_PLACEHOLDER),
+                                      threadStarted,
+                                    ))
                         }
                         placeholderSuffix={
                           offeredPromptSuggestion !== null ? (
