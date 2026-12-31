@@ -12,6 +12,13 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import type { mobileRelease } from "./bottega-mobile-release.ts";
 
+export function buildId(id: unknown): string {
+  if (typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+    throw new Error("Missing or invalid EAS build ID.");
+  }
+  return id;
+}
+
 function git(...args: string[]) {
   return NodeChildProcess.execFileSync(
     "git",
@@ -74,7 +81,7 @@ function verifySource(root: string, commit: string, override?: string) {
 export function prepareMobileSource(
   { version, commit }: ReturnType<typeof mobileRelease>,
   directory: string,
-  target: "store" | "device-apk",
+  target: "stage" | "android" | "ios" | "all" | "device-apk",
 ) {
   const root = NodePath.join(NodeFS.realpathSync(directory), "source");
   const archive = NodePath.join(directory, "source.tar");
@@ -93,12 +100,17 @@ export function prepareMobileSource(
   }
   // An older EAS environment can still select a named template without a login ID.
   const releaseEnv = { T3CODE_MOBILE_VERSION: version, T3CODE_CLERK_JWT_TEMPLATE: "@session" };
-  if (target === "store") {
+  if (target !== "device-apk") {
     const { production, testflight } = config.build;
-    const overrides = [production.ios, production.android, testflight, testflight?.ios];
+    const useTestFlight = target === "ios" || target === "stage";
+    const overrides = [
+      ...(target === "android" ? [] : [production.ios]),
+      ...(target === "ios" ? [] : [production.android]),
+      ...(useTestFlight ? [testflight, testflight?.ios] : []),
+    ];
     if (
       production.autoIncrement !== true ||
-      testflight?.extends !== "production" ||
+      (useTestFlight && testflight?.extends !== "production") ||
       overrides.some(
         (profile) =>
           (profile?.autoIncrement ?? true) !== true ||
@@ -106,7 +118,7 @@ export function prepareMobileSource(
       )
     ) {
       throw new Error(
-        "TestFlight must inherit the production version, Connect session mode and automatic build numbers.",
+        "The selected profiles must inherit the production version, Connect session mode and automatic build numbers.",
       );
     }
     Object.assign(production.env, releaseEnv);
@@ -132,7 +144,7 @@ export function prepareMobileSource(
     gitTree: git("rev-parse", `${commit}^{tree}`).trim(),
     verifiedTrackedBlobsBeforePackaging,
     buildOnlyOverride:
-      target === "store"
+      target !== "device-apk"
         ? "apps/mobile/eas.json production.env release version and Connect session token mode"
         : "apps/mobile/eas.json device-apk profile extends production",
     easConfigSHA256: NodeCrypto.createHash("sha256").update(configBytes).digest("hex"),

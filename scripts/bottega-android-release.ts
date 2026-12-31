@@ -12,17 +12,10 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-import { prepareMobileSource } from "./bottega-mobile-archive.ts";
+import { buildId, prepareMobileSource } from "./bottega-mobile-archive.ts";
 import { mobileRelease } from "./bottega-mobile-release.ts";
 
 const profile = "device-apk";
-
-function buildId(id: unknown): string {
-  if (typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
-    throw new Error("Missing or invalid EAS build ID.");
-  }
-  return id;
-}
 
 function main() {
   const { values } = NodeUtil.parseArgs({
@@ -70,10 +63,16 @@ function main() {
   const submitted = NodeFS.existsSync(receipt)
     ? verify(JSON.parse(NodeFS.readFileSync(receipt, "utf8")))
     : undefined;
-  if (NodeFS.existsSync(reservation)) {
+  const reserved = NodeFS.existsSync(reservation);
+  if (reserved) {
     const previous = JSON.parse(NodeFS.readFileSync(reservation, "utf8"));
     if (previous.commit !== commit || previous.gitTree !== source.gitTree) {
       throw new Error("This version was already reserved for a different source tree.");
+    }
+    if (previous.easConfigSHA256 !== source.easConfigSHA256) {
+      throw new Error(
+        "This version used a different EAS configuration. Reconcile the existing build before retrying.",
+      );
     }
   }
 
@@ -127,21 +126,25 @@ function main() {
   let job: Record<string, unknown> | undefined =
     known ??
     eas("build:list", "--app-version", version, "--build-profile", profile, "--limit", "2");
+  if (!reserved && job) {
+    throw new Error(
+      "This APK has no local reservation. Reconcile the existing build with EAS before retrying.",
+    );
+  }
   NodeFS.mkdirSync(evidence, { recursive: true });
   // An upload may allocate a build number even if its response never arrives.
   // Keep the exclusive reservation on failure. A retry can only recover an existing job.
-  if (!NodeFS.existsSync(reservation)) {
+  if (!reserved) {
     NodeFS.writeFileSync(reservation, JSON.stringify(source, null, 2) + "\n", { flag: "wx" });
-    if (!job)
-      job = eas(
-        "build",
-        "--profile",
-        profile,
-        "--freeze-credentials",
-        "--no-wait",
-        "--message",
-        message,
-      );
+    job = eas(
+      "build",
+      "--profile",
+      profile,
+      "--freeze-credentials",
+      "--no-wait",
+      "--message",
+      message,
+    );
   }
   if (!job)
     throw new Error(`Submission already attempted. Reconcile ${message} with EAS before retrying.`);

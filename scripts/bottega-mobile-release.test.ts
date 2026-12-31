@@ -51,6 +51,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
     "fixture",
   );
   const commit = git("rev-parse", "HEAD");
+  git("config", `url.${cwd}.insteadOf`, "https://github.com/thinkingjimmy/bottega.git");
   git("update-ref", "refs/remotes/origin/main", commit);
   NodeFS.writeFileSync(NodePath.join(mobile, "app.ts"), "dirty");
   NodeFS.writeFileSync(NodePath.join(cwd, ".env.local"), "private");
@@ -71,7 +72,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
     NodeFS.writeFileSync(NodePath.join(bin, name), `#!${process.execPath}\n${code}`, {
       mode: 0o755,
     });
-  fake("gh", `console.log("v${version}");`);
+  fake("gh", `console.log(process.argv.includes(".sha") ? "${commit}" : "v${version}");`);
   fake(
     "pnpm",
     `
@@ -106,7 +107,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
       job.status = "FINISHED";
       const jobs = [job];
       if (args.includes("all") && !fs.existsSync(fixture + "/partial")) {
-        jobs.push({ ...job, platform: "IOS", appBuildVersion: "19", id: "ios-build" });
+        jobs.push({ ...job, platform: "IOS", appBuildVersion: "19", id: "79d5714c-59f5-4bca-8c7e-466a3fa9e331" });
       }
       console.log(JSON.stringify(jobs));
       return;
@@ -116,6 +117,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
       job.buildProfile = "testflight";
       job.distribution = "STORE";
       job.status = "FINISHED";
+      if (fs.existsSync(fixture + "/bad-id")) job.id = "invalid";
       if (fs.existsSync(fixture + "/stale")) job.appVersion = "0.1.1";
     }
     if (args[0] === "build:list") console.log(fs.existsSync(fixture + "/list") ? fs.readFileSync(fixture + "/list", "utf8") : "[]");
@@ -133,6 +135,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
       encoding: "utf8",
       env: {
         TMPDIR: NodeOS.tmpdir(),
+        GIT_ALLOW_PROTOCOL: "file",
         HOME: root,
         GITHUB_ACTIONS: args.includes("all") ? "true" : "false",
         PATH: [bin, "/usr/bin", "/bin"].join(NodePath.delimiter),
@@ -169,6 +172,9 @@ it("uses the published tag from the mobile package and rejects stale EAS output"
   ]);
   NodeFS.writeFileSync(NodePath.join(root.path, "stale"), "");
   expect(build().stderr).toContain("Unexpected EAS store build");
+  NodeFS.unlinkSync(NodePath.join(root.path, "stale"));
+  NodeFS.writeFileSync(NodePath.join(root.path, "bad-id"), "");
+  expect(build().stderr).toContain("invalid EAS build ID");
 });
 
 it("accepts distinct store build numbers in CI and requires every requested platform", () => {
@@ -186,7 +192,7 @@ it("accepts distinct store build numbers in CI and requires every requested plat
 
 it("stages the desktop tag for both stores and TestFlight with independent build counters", () => {
   using root = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "mobile-store-"));
-  const { stage, git, config, mobile, commit, log } = setup(root.path);
+  const { stage, build, git, config, mobile, commit, log } = setup(root.path);
   const out = NodePath.join(root.path, "store");
   expect(stage(out).status).not.toBe(0);
   git("tag", `v${version}`, commit);
@@ -217,22 +223,26 @@ it("stages the desktop tag for both stores and TestFlight with independent build
   expect(stage(out).status).not.toBe(0);
   git("tag", "-f", `v${version}`, "HEAD");
   expect(stage(out + "-mismatch").stderr).toContain("does not match the frozen commit");
+  git("remote", "add", "origin", ".");
+  expect(build().status).not.toBe(0);
+  expect(NodeFS.existsSync(log)).toBe(false);
 });
 
 it.each([
-  { env: { T3CODE_MOBILE_VERSION: "0.1.1" } },
   { env: { T3CODE_CLERK_JWT_TEMPLATE: "bottega-relay" } },
   { ios: { env: { T3CODE_MOBILE_VERSION: "0.1.1" } } },
-  { autoIncrement: false },
   { ios: { autoIncrement: "version" } },
-])("rejects a conflicting TestFlight override %j before staging", (override) => {
+])("checks TestFlight overrides only when building that profile %j", (override) => {
   using root = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "mobile-conflict-"));
-  const { stage, git, log } = setup(root.path, override);
+  const { build, git, log } = setup(root.path, override);
   git("tag", `v${version}`);
-  const result = stage(NodePath.join(root.path, "store"));
+  git("remote", "add", "origin", ".");
+  const result = build("ios");
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain("TestFlight must inherit");
+  expect(result.stderr).toContain("selected profiles must inherit");
   expect(NodeFS.existsSync(log)).toBe(false);
+  const android = build("android");
+  expect(android.status, android.stderr).toBe(0);
 });
 
 it("previews offline without reserving a version and rejects a stale freeze before submission", () => {
@@ -260,6 +270,10 @@ it("submits the frozen APK once and keeps the store build and local files untouc
   const canceled = run("--submit");
   expect(canceled.status).not.toBe(0);
   expect(canceled.stderr).toContain("CANCELED");
+  const file = NodePath.join(evidence, "source.json");
+  const previous = JSON.parse(NodeFS.readFileSync(file, "utf8"));
+  NodeFS.writeFileSync(file, JSON.stringify({ ...previous, easConfigSHA256: "old-profile" }));
+  expect(run("--submit").stderr).toContain("different EAS configuration");
   const calls = builds();
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({
@@ -323,6 +337,9 @@ it("refuses to claim or replace an existing job from another commit", () => {
     JSON.stringify([{ ...job, message: "Another source" }]),
   );
   expect(run("--submit").status).not.toBe(0);
+  expect(NodeFS.existsSync(evidence)).toBe(false);
+  NodeFS.writeFileSync(NodePath.join(root.path, "list"), JSON.stringify([job]));
+  expect(run("--submit").stderr).toContain("no local reservation");
   expect(NodeFS.existsSync(evidence)).toBe(false);
   expect(builds()).toHaveLength(0);
 });

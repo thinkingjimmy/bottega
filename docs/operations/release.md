@@ -103,14 +103,13 @@ Keep iOS `CFBundleVersion` and Android `versionCode` independent. Before switchi
 
 Run **Bottega Mobile Build** on `main` only when requested. The workflow and the local `eas:ios:prod`, `eas:android:prod` and `eas:prod` scripts use `bottega-store-release.ts --build`. It reads the latest public desktop tag with `gh`, sets `T3CODE_MOBILE_VERSION` in a temporary EAS production profile and verifies each returned build. TestFlight inherits production. These commands stop before store submission.
 
-To stage a specific published release, set `STAGE` to a new absolute path under the release scratch space. Run the first command for local staging only. The last command starts a signed iOS build.
+For a local inspection, set `STAGE` to a new absolute path under the release scratch space. This command checks the local tag and commit. It does not check publication or start a build.
 
 ```bash
 node scripts/bottega-store-release.ts --version "$VERSION" --commit "$SHA" --out "$STAGE"
-export EAS_PROJECT_ROOT="$STAGE/source" EAS_NO_VCS=1 EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1
-cd "$EAS_PROJECT_ROOT/apps/mobile"
-eas build --platform ios --profile testflight --non-interactive --freeze-credentials --message "Bottega $VERSION from $SHA"
 ```
+
+Start signed store builds with the workflow or the production commands above. They fetch the tag from the official repository and verify its commit against GitHub before sending the source to EAS.
 
 The temporary store and device APK profiles select [Connect session tokens](connect-setup.md#session-tokens-and-legacy-jwt-templates). EAS can still have a named template for older builds. Check that the packaged `EXConstants.bundle/app.config` has the desktop version and `extra.clerk.jwtTemplate` set to `@session`. Check the relay URL and publishable key against the production configuration without logging them.
 
@@ -124,7 +123,7 @@ Run this only for an authorized device APK. It uploads the frozen source to the 
 node scripts/bottega-android-release.ts --version "$VERSION" --commit "$SHA" --submit
 ```
 
-Use the signed-in EAS CLI. The temporary `device-apk` profile inherits production credentials and builds an internal APK. The store workflow still produces an AAB. Follow the exact ID in `android/eas-submission.json` under the release artifacts. If the connection drops, rerun the same command from the same checkout. It looks up the job before any submission. A reservation with no matching job needs reconciliation with Expo. Keep the reservation and do not submit from another machine. Check the completed APK's application ID, version, build number and signing certificate against the expected release and installed app.
+Use the signed-in EAS CLI. The temporary `device-apk` profile inherits production credentials and builds an internal APK. The store workflow still produces an AAB. Follow the exact ID in `android/eas-submission.json` under the release artifacts. If the connection drops, rerun the same command from the same checkout. It looks up the job before any submission. If the local reservation or EAS job is missing, or the build configuration changed, compare the saved source and build ID with Expo before continuing. Keep the reservation and do not submit from another machine. Check the completed APK's application ID, version, build number and signing certificate against the expected release and installed app.
 
 ### Native mobile check
 
