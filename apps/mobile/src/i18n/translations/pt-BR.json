@@ -554,7 +554,6 @@
   "093adf7e0e3e508e": ["Reabrir a thread original \"", ["title"], "\""],
   "093d5b4900e8179d": "Atualizados há mais tempo",
   "0941e2e6db428d44": "Peça a um administrador do ambiente para adicionar uma chave de API",
-  "09455633d6d8eb3a": "Cor de destaque",
   "094a9abda77d1989": "Não foi possível desfazer a ação na thread",
   "0951cf56cf62050c": "Troque de branch, crie um branch ou mude para um worktree",
   "0955c11a3c1335c6": [
@@ -766,7 +765,6 @@
   "0bfeccb3889fefd7": "Comentar",
   "0c09a0edd1762e4d": "Não informado",
   "0c109a1384b0701b": "Continuar com o Google",
-  "0c2070457f10893f": "Limpar cor",
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0c2ec130fcde3ee4": [["host"], " enviou uma configuração de servidor incompatível."],
   "0c3e875fc98cddf8": ["Adicionar a ", ["line"]],
@@ -1773,6 +1771,7 @@
   "1d17959ce5a2fd2a": "Salvo na tabela",
   "1d1b696f0df60725": "Thread concluída",
   "1d1e6fb25d47cdb5": "Carregando status do branch…",
+  "1d2712edba0b66f1": "Padrão",
   "1d27750e85c2b8dc": "Conta",
   "1d3665e2e7b7fb97": "Renomear tabela",
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
@@ -3337,7 +3336,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Cor de destaque hexadecimal personalizada",
   "3411f7cf694a00c3": "Comentários",
   "342d4de7685234f5": "Modelo",
   "342f4795811eaf33": "Copiar contexto",
@@ -9553,6 +9551,7 @@
   "92c2bd8b839ab9ac": "Recusar",
   "92d06a062c5b5236": "Adicionar ambiente",
   "92d17671e6a4dff8": "Reproduzir prévia",
+  "92dc35c84197a455": "Cor de destaque",
   "92e0c20d16914811": "Rótulos",
   "92e9afbfdc86045e": "O host deste servidor bloqueia o sandbox em que o navegador roda. Execute isto uma vez no host e tente novamente:",
   "92f2abd803e5398b": "Anexar saída",

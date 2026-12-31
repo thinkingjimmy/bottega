@@ -551,7 +551,6 @@
   "093adf7e0e3e508e": ["Ursprünglichen Thread „", ["title"], "“ wieder öffnen"],
   "093d5b4900e8179d": "Am längsten nicht aktualisiert",
   "0941e2e6db428d44": "Bitte einen Administrator der Umgebung, einen API-Schlüssel hinzuzufügen",
-  "09455633d6d8eb3a": "Akzentfarbe",
   "094a9abda77d1989": "Thread-Aktion konnte nicht rückgängig gemacht werden",
   "0951cf56cf62050c": "Branch wechseln, Branch erstellen oder in einen Worktree wechseln",
   "0955c11a3c1335c6": [
@@ -767,7 +766,6 @@
   "0bfeccb3889fefd7": "Kommentieren",
   "0c09a0edd1762e4d": "Nicht gemeldet",
   "0c109a1384b0701b": "Mit Google fortfahren",
-  "0c2070457f10893f": "Farbe entfernen",
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0c2ec130fcde3ee4": [["host"], " hat eine inkompatible Serverkonfiguration gesendet."],
   "0c3e875fc98cddf8": ["Zu ", ["line"], " hinzufügen"],
@@ -1782,6 +1780,7 @@
   "1d17959ce5a2fd2a": "In Tabelle gespeichert",
   "1d1b696f0df60725": "Thread erledigt",
   "1d1e6fb25d47cdb5": "Branch-Status wird geladen…",
+  "1d2712edba0b66f1": "Standard",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Tabelle umbenennen",
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
@@ -3342,7 +3341,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Eigene Akzentfarbe als Hex-Wert",
   "3411f7cf694a00c3": "Kommentare",
   "342d4de7685234f5": "Modell",
   "342f4795811eaf33": "Kontext kopieren",
@@ -9595,6 +9593,7 @@
   "92c2bd8b839ab9ac": "Ablehnen",
   "92d06a062c5b5236": "Umgebung hinzufügen",
   "92d17671e6a4dff8": "Vorschau abspielen",
+  "92dc35c84197a455": "Akzentfarbe",
   "92e0c20d16914811": "Labels",
   "92e9afbfdc86045e": "Der Host dieses Servers blockiert die Sandbox, in der sein Browser läuft. Führe dies einmal auf dem Host aus und versuche es dann erneut:",
   "92f2abd803e5398b": "Ausgabe anhängen",

@@ -11,5 +11,4 @@ export function shortHexColor(text: string): string | null {
 }
 
 /** Whether more typing can still make it a color. */
-// bottega: Kept internal until mobile accent color picker (a9ca07b24f) is decided.
-const _canBecomeHexColor = (text: string): boolean => /^#?[\da-f]{0,6}$/i.test(text.trim());
+export const canBecomeHexColor = (text: string): boolean => /^#?[\da-f]{0,6}$/i.test(text.trim());

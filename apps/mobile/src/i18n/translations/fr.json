@@ -555,7 +555,6 @@
   "093adf7e0e3e508e": ["Rouvrir le fil d’origine « ", ["title"], " »"],
   "093d5b4900e8179d": "Mises à jour le plus anciennement",
   "0941e2e6db428d44": "Demandez à un administrateur de l’environnement d’ajouter une clé d’API",
-  "09455633d6d8eb3a": "Couleur d’accent",
   "094a9abda77d1989": "Impossible d’annuler l’action sur le fil",
   "0951cf56cf62050c": "Changer de branche, créer une branche ou passer à un worktree",
   "0955c11a3c1335c6": [
@@ -770,7 +769,6 @@
   "0bfeccb3889fefd7": "Commenter",
   "0c09a0edd1762e4d": "Non signalé",
   "0c109a1384b0701b": "Continuer avec Google",
-  "0c2070457f10893f": "Effacer la couleur",
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0c2ec130fcde3ee4": [["host"], " a envoyé une configuration de serveur incompatible."],
   "0c3e875fc98cddf8": ["Ajouter à ", ["line"]],
@@ -1785,6 +1783,7 @@
   "1d17959ce5a2fd2a": "Enregistré dans la table",
   "1d1b696f0df60725": "Fil clos",
   "1d1e6fb25d47cdb5": "Chargement du statut de la branche…",
+  "1d2712edba0b66f1": "Par défaut",
   "1d27750e85c2b8dc": "Compte",
   "1d3665e2e7b7fb97": "Renommer la table",
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
@@ -3352,7 +3351,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Couleur d’accent hexadécimale personnalisée",
   "3411f7cf694a00c3": "Commentaires",
   "342d4de7685234f5": "Modèle",
   "342f4795811eaf33": "Copier le contexte",
@@ -9614,6 +9612,7 @@
   "92c2bd8b839ab9ac": "Refuser",
   "92d06a062c5b5236": "Ajouter un environnement",
   "92d17671e6a4dff8": "Lire l’aperçu",
+  "92dc35c84197a455": "Couleur d’accent",
   "92e0c20d16914811": "Libellés",
   "92e9afbfdc86045e": "L’hôte de ce serveur bloque le bac à sable dans lequel tourne son navigateur. Exécutez ceci une fois sur l’hôte, puis réessayez :",
   "92f2abd803e5398b": "Joindre la sortie",

@@ -566,7 +566,6 @@
   "093adf7e0e3e508e": ["Otwórz ponownie oryginalny wątek „", ["title"], "”"],
   "093d5b4900e8179d": "Najstarsze zaktualizowane",
   "0941e2e6db428d44": "Poproś administratora środowiska o dodanie klucza API",
-  "09455633d6d8eb3a": "Kolor akcentu",
   "094a9abda77d1989": "Nie udało się cofnąć akcji wątku",
   "0951cf56cf62050c": "Przełącz gałąź, utwórz gałąź albo przejdź do worktree",
   "0955c11a3c1335c6": [
@@ -774,7 +773,6 @@
   "0bfeccb3889fefd7": "Komentarz",
   "0c09a0edd1762e4d": "Nie zgłoszono",
   "0c109a1384b0701b": "Kontynuuj z Google",
-  "0c2070457f10893f": "Wyczyść kolor",
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu maintainerów",
   "0c2ec130fcde3ee4": [["host"], " wysłał niezgodną konfigurację serwera."],
   "0c3e875fc98cddf8": ["Dodaj do ", ["line"]],
@@ -1820,6 +1818,7 @@
   "1d17959ce5a2fd2a": "Zapisano w tabeli",
   "1d1b696f0df60725": "Wątek dokończony",
   "1d1e6fb25d47cdb5": "Ładowanie statusu gałęzi…",
+  "1d2712edba0b66f1": "Domyślny",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Zmień nazwę tabeli",
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
@@ -3460,7 +3459,6 @@
       }
     ]
   ],
-  "340fc68974240080": "Niestandardowy kolor akcentu (hex)",
   "3411f7cf694a00c3": "Komentarze",
   "342d4de7685234f5": "Model",
   "342f4795811eaf33": "Kopiuj kontekst",
@@ -10169,6 +10167,7 @@
   "92c2bd8b839ab9ac": "Odrzuć",
   "92d06a062c5b5236": "Dodaj środowisko",
   "92d17671e6a4dff8": "Odtwórz podgląd",
+  "92dc35c84197a455": "Kolor akcentu",
   "92e0c20d16914811": "Etykiety",
   "92e9afbfdc86045e": "Host tego serwera blokuje sandbox, w którym działa jego przeglądarka. Uruchom to raz na hoście, a potem spróbuj ponownie:",
   "92f2abd803e5398b": "Załącz wyjście",
