@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, SectionAction, PoolWindowItem, ThreadDetailsMeter, usage tone helpers, and ThreadContextWindow.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, SectionAction, PoolWindowItem with a compact sidebar layout, ThreadDetailsMeter, usageValueToneClass, and ThreadContextWindow.
  * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,6 +24,7 @@ import {
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ClockIcon,
   LayersIcon,
   MinimizeIcon,
 } from "~/bottega/icons";
@@ -67,7 +68,7 @@ const PACE_LABEL: Record<LimitPace, string> = {
   under: msg("Under pace"),
 };
 
-export function usageBarToneClass(tone: UsageRingTone): string {
+function usageBarToneClass(tone: UsageRingTone): string {
   if (tone === "error") return "bg-error";
   if (tone === "warning") return "bg-warning";
   return "bg-foreground/80";
@@ -381,14 +382,18 @@ function MeterRow({
   );
 }
 
-/** One limit window: its label and room left above a full-width bar, reset and notes below. */
+/** Sidebar limits share one row with the reset time. The composer uses a full-width meter. */
 function UsageWindowRow({
+  compact = false,
+  resetDuration,
   label,
   left,
   tick = null,
   reset,
   notes,
 }: {
+  readonly compact?: boolean;
+  readonly resetDuration?: string | null;
   readonly label: string;
   readonly left: number;
   readonly tick?: number | null;
@@ -399,11 +404,39 @@ function UsageWindowRow({
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const displayed = usageLimitDisplayPercent(left, showUsed);
   const tone = usageRemainingTone(left);
+  const value = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ remaining: left }}% left`;
+  if (compact) {
+    const details = [reset, notes].filter(Boolean).join(" · ");
+    return (
+      <div
+        role="meter"
+        aria-label={label}
+        aria-valuenow={displayed}
+        aria-valuetext={value}
+        aria-description={details || undefined}
+        className="flex min-h-6 items-center gap-2 text-xs tabular-nums"
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-2xs wrap-anywhere text-muted-foreground">
+          <span className="text-xs font-medium text-foreground">{label}</span>
+          {resetDuration ? (
+            <span className="inline-flex items-center gap-0.5">
+              <ClockIcon aria-hidden className="size-3 shrink-0" />
+              {resetDuration}
+            </span>
+          ) : reset ? (
+            <span>{reset}</span>
+          ) : null}
+          {notes ? <span>{notes}</span> : null}
+        </div>
+        <ThreadDetailsMeter percent={displayed} tone={tone} />
+      </div>
+    );
+  }
   return (
     <MeterRow
       data-composer-usage-window="true"
       title={label}
-      aside={showUsed ? gt`${{ used: displayed }}% used` : gt`${{ remaining: left }}% left`}
+      aside={value}
       asideClassName={cn("font-medium", usageValueToneClass(tone))}
       fill={displayed}
       tick={tick === null ? null : usageLimitDisplayPercent(tick, showUsed)}
@@ -445,10 +478,12 @@ function InstanceWindowItem({
 }
 
 export function PoolWindowItem({
+  compact = false,
   window,
   now,
   label,
 }: {
+  readonly compact?: boolean;
   readonly window: LimitPoolWindow;
   readonly now: number;
   readonly label?: string | undefined;
@@ -466,6 +501,8 @@ export function PoolWindowItem({
   ];
   return (
     <UsageWindowRow
+      compact={compact}
+      resetDuration={accounts === 1 ? duration : null}
       label={label ?? window.label}
       left={left}
       tick={window.paceRemainingPercent}

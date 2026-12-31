@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Connected environment presentations with provider usage limits and current timestamp.
- * [OUTPUT]: Normalized per-agent ring entries, pending usage-access prompts, constrained window summaries, overflow slicing, and compact label helpers.
- * [POS]: Pure logic backing the sidebar footer's horizontal agent usage rings, single-agent card, cascade popover, and pending-access banner.
+ * [OUTPUT]: Normalized per-agent ring entries, pending usage-access prompts, quota windows, overflow slicing, and compact label helpers.
+ * [POS]: Pure logic backing the sidebar's usage rings, scrollable quota panel, and pending-access banner.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -18,7 +18,6 @@ import {
   type LimitPresentations,
 } from "@t3tools/shared/usageLimits";
 
-import { nextPoolReset } from "~/components/chat/ThreadDetailsUsage.logic";
 import { PROVIDER_ORDER, PROVIDER_PRESENTATION } from "~/components/usage/usageProviders";
 import { type UsageRingTone, usageRemainingTone } from "./contextUsageRing.logic";
 
@@ -38,10 +37,8 @@ export interface SidebarUsageAgentEntry {
   readonly label: string | null;
   readonly plan: string | null;
   readonly accentColor: string | undefined;
-  readonly accountCount: number;
   readonly minRemainingPercent: number;
   readonly tone: UsageRingTone;
-  readonly primaryResetAt: number | null;
   readonly checkedAtMs: number | null;
   readonly pool: LimitPool;
   readonly windows: readonly LimitPoolWindow[];
@@ -93,32 +90,6 @@ function freshestCheckedAt(pool: LimitPool): number | null {
   return latest;
 }
 
-function pickPrimaryWindow(
-  windows: readonly LimitPoolWindow[],
-  now: number,
-): { readonly window: LimitPoolWindow; readonly resetAt: number | null } {
-  let chosen = windows[0]!;
-  let chosenRemaining = clampPercent(chosen.remainingPercent);
-  let chosenReset = nextPoolReset(chosen, now)?.at ?? null;
-
-  for (let index = 1; index < windows.length; index += 1) {
-    const candidate = windows[index]!;
-    const remaining = clampPercent(candidate.remainingPercent);
-    const resetAt = nextPoolReset(candidate, now)?.at ?? null;
-    if (
-      remaining < chosenRemaining ||
-      (remaining === chosenRemaining &&
-        resetAt !== null &&
-        (chosenReset === null || resetAt < chosenReset))
-    ) {
-      chosen = candidate;
-      chosenRemaining = remaining;
-      chosenReset = resetAt;
-    }
-  }
-  return { window: chosen, resetAt: chosenReset };
-}
-
 function driverOrderRank(driver: ServerProvider["driver"]): number {
   return DRIVER_RANK.get(driver) ?? PROVIDER_ORDER.length;
 }
@@ -134,18 +105,17 @@ export function deriveSidebarUsageAgents(
   for (const pool of pools) {
     const windows = displayLimitWindows(pool);
     if (windows.length === 0) continue;
-    const primary = pickPrimaryWindow(windows, now);
-    const minRemainingPercent = clampPercent(primary.window.remainingPercent);
+    const minRemainingPercent = clampPercent(
+      Math.min(...windows.map((window) => window.remainingPercent)),
+    );
     const singleAccount = pool.accounts.length === 1 ? pool.accounts[0] : undefined;
     entries.push({
       driver: pool.driver,
       label: singleAccount?.displayName?.trim() || null,
       plan: sharedPlanLabel(pool),
       accentColor: singleAccount?.accentColor,
-      accountCount: pool.accounts.length,
       minRemainingPercent,
       tone: usageRemainingTone(minRemainingPercent),
-      primaryResetAt: primary.resetAt,
       checkedAtMs: freshestCheckedAt(pool),
       pool,
       windows,
@@ -244,7 +214,7 @@ export function partitionSidebarUsageRings(
   };
 }
 
-/** Formats how long ago a pool snapshot was refreshed for the secondary detail header. */
+/** Formats the time since the last refresh for the panel header. */
 export function deriveCheckedAtAge(checkedAtMs: number | null, now: number): CheckedAtAge | null {
   if (checkedAtMs === null || !Number.isFinite(checkedAtMs)) return null;
   const elapsed = Math.max(0, now - checkedAtMs);
