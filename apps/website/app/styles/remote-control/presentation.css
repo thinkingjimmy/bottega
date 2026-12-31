@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Site theme and Remote Control component markup.
- * [OUTPUT]: Styles the slide deck, chart, thumbnails and controls shared by the device previews.
+ * [OUTPUT]: Fits the slide deck, chart, thumbnails and controls to each device preview.
  * [POS]: Part of the Remote Control feature stylesheet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -475,6 +475,35 @@
   font-style: normal;
   color: var(--ink-3);
   margin: 0 0.19em;
+}
+@media (max-width: 860px) {
+  /* A slimmer phone gives the adjacent Mac more width, but no extra height. */
+  .rc-page .desk-page .slide-stage {
+    container-type: size;
+  }
+  .rc-page .desk-page .page-box {
+    width: min(var(--card-w), calc(100cqh * 4 / 3));
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-view {
+    --card-w: calc(100cqw - 8px);
+    margin-inline: 0.4em;
+    width: calc(100% - 0.8em);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .signup-title {
+    font-size: max(5.1cqw, 9px);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .monthly :is(span, small) {
+    font-size: max(3.1cqw, 6px);
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .slide-choice {
+    width: 24cqw;
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-controls {
+    font-size: 0.85em;
+  }
+  .rc-page .device-scene[data-device="phone"] .hardware .deck-controls button {
+    width: 3.2em;
+  }
 }
 @container presentation (max-width:157px) {
   .rc-page .slide-stage {
