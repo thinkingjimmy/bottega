@@ -7,6 +7,7 @@
 
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveProviderSetupGate } from "./providerSetupGate.logic";
@@ -27,7 +28,10 @@ const copilot: ServerProvider = {
   setup: { canInstall: false, canAuthenticate: true },
 };
 
-function gateView(provider: ServerProvider, options?: { readonly hasSignInKey?: boolean }) {
+function gateView(
+  provider: ServerProvider,
+  options?: { readonly hasSignInKey?: boolean; readonly managedCodex?: boolean },
+) {
   return resolveProviderSetupGate({
     showAll: false,
     readOnly: false,
@@ -35,7 +39,7 @@ function gateView(provider: ServerProvider, options?: { readonly hasSignInKey?: 
     provider,
     binaryPath: undefined,
     antigravityAuthMethod: "oauth-personal",
-    managedCodex: false,
+    managedCodex: options?.managedCodex ?? false,
     hasSignInKey: options?.hasSignInKey,
   });
 }
@@ -91,5 +95,23 @@ describe("resolveProviderSetupGate", () => {
         { hasSignInKey: true },
       ),
     ).toEqual({ kind: "children" });
+  });
+
+  it("bypasses the ChatGPT-only gate for legacy signed-out managed Codex while codex-chatgpt-managed is hidden", () => {
+    expect(
+      gateView(
+        {
+          ...copilot,
+          instanceId: ProviderInstanceId.make("codex"),
+          driver: ProviderDriverKind.make("codex"),
+          displayName: "Codex",
+          installed: false,
+          status: "error",
+          auth: { status: "unauthenticated" },
+          setup: { canInstall: true, canAuthenticate: true },
+        },
+        { managedCodex: true },
+      ),
+    ).toEqual({ kind: isHidden("codex-chatgpt-managed") ? "children" : "managedCodex" });
   });
 });

@@ -31,6 +31,8 @@ import {
 } from "@t3tools/client-runtime/chatgpt-accounts";
 import { isProviderSignInActive, providerNames } from "@t3tools/client-runtime/provider-sign-in";
 import { providerVersionState } from "@t3tools/client-runtime/provider-update";
+// bottega: Delegate managed ChatGPT Codex visibility and CLI recovery decisions to Bottega's shared helper.
+import { resolveCodexSettingsPolicy } from "@t3tools/client-runtime/bottega/codex-managed-visibility";
 import { codexAuthHandoffUrl } from "@t3tools/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
@@ -48,6 +50,12 @@ import {
   OnboardingCodexStatusDialog,
   OnboardingCodexWaitingDialog,
 } from "../../bottega/onboarding/OnboardingCodexDialog";
+// bottega: Render managed Codex recovery controls from Bottega's settings module.
+import {
+  CodexManagedCliRecoveryButton,
+  CodexManagedPreparingRow,
+  CodexManagedSignedOutAction,
+} from "../../bottega/settings/CodexManagedRecovery";
 import { managedInstanceLocks } from "@t3tools/client-runtime/provider-instance-settings";
 import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { useManagedPolicy } from "../../state/managedPolicy";
@@ -57,7 +65,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { waitForQuerySettled } from "../../state/waitForQuerySettled";
 import { Button } from "../ui/button";
-import { ChatGptConnectionButton } from "./ChatGptConnectionButton";
 import { ChatGptUsageButton } from "./ChatGptUsageButton";
 import { ChatGptAccountPicker } from "./ChatGptAccountPicker";
 import { Input } from "../ui/input";
@@ -226,9 +233,10 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
           }
         />
       ) : (
-        <SettingsRow
-          title={gt`ChatGPT account`}
-          description={<SignInStatus busy>{gt`Preparing sign-in…`}</SignInStatus>}
+        // bottega: Delegate preparing-state CLI recovery UI to Bottega's settings module.
+        <CodexManagedPreparingRow
+          readOnly={Boolean(props.readOnly)}
+          onUseExistingCli={() => props.onModeChange("existing")}
         />
       )
     ) : (
@@ -416,6 +424,17 @@ function ManagedCodexSetup({
   const authActive =
     startingAutomatically || authInProgress || (pending === "signIn" && !installActive);
   const queryFailed = authQuery.error !== null || installQuery.error !== null;
+  // bottega: Compute Settings visibility and CLI recovery flags in Bottega's shared helper.
+  const managedSettingsPolicy = resolveCodexSettingsPolicy({
+    methods: auth?.methods,
+    activeProfileId: provider?.auth.profileId,
+    authenticated,
+    enabled,
+    allowExistingCli,
+    authActive,
+    installActive,
+    queryFailed,
+  });
   const unavailable = readOnly || !enabled || pending !== null || queryFailed;
   const busy = pending !== null || authInProgress || installActive;
   const { name } = provider === undefined ? { name: gt`Codex` } : providerNames(provider);
@@ -739,6 +758,9 @@ function ManagedCodexSetup({
         Previously signed in as <AccountEmail email={reconnectEmail} />
       </T>
     </span>
+  ) : managedSettingsPolicy.useExistingCliDescription ? (
+    // bottega: Direct signed-out legacy managed Codex instances to the Codex CLI when managed entry points are hidden.
+    gt`Use your local terminal Codex CLI and existing sign-in.`
   ) : signInPlace !== null ? (
     gt`Sign in to use it on ${{ environment: signInPlace }}.`
   ) : (
@@ -848,11 +870,9 @@ function ManagedCodexSetup({
       onRemove={(methodId) => void removeMethod(methodId)}
       onSelect={(methodId) => {
         setAccountPickerOpen(false);
-        void setup(
-          auth?.methods?.some((method) => method.id === methodId)
-            ? methodId
-            : OTHER_CHATGPT_ACCOUNT_METHOD,
-        );
+        // bottega: Refuse new managed registrations when codex-chatgpt-managed is hidden.
+        const targetMethod = managedSettingsPolicy.resolveAuthMethod(methodId);
+        if (targetMethod !== null) void setup(targetMethod);
       }}
     />
   );
@@ -1037,7 +1057,7 @@ function ManagedCodexSetup({
       return (
         <>
           {accountPicker}
-          {/* bottega: Render Codex setup errors as a single clean alert card. */}
+          {/* bottega: Render Codex setup errors as a single clean alert card, keeping CLI recovery reachable. */}
           <OnboardingCodexErrorDialog
             title={dialogTitle}
             errorTitle={
@@ -1046,6 +1066,16 @@ function ManagedCodexSetup({
                 : gt`Codex setup failed`
             }
             error={setupError}
+            hasSavedAccount={hasSavedAccount}
+            existingCli={
+              allowExistingCli
+                ? {
+                    disabled: Boolean(readOnly || busy || existingCliDisabled),
+                    prefer: externalError !== null,
+                    onSelect: () => onModeChange("existing"),
+                  }
+                : undefined
+            }
             retryLabel={hasSavedAccount ? gt`Reconnect account` : gt`Try again`}
             retryDisabled={
               unavailable ||
@@ -1068,6 +1098,7 @@ function ManagedCodexSetup({
         <OnboardingCodexChoiceDialog
           title={dialogTitle}
           description={gt`Use your ChatGPT subscription with Bottega's built-in Codex, or connect your existing CLI.`}
+          hasSavedAccount={hasSavedAccount}
           chatGptLabel={hasSavedAccount ? gt`Reconnect account` : gt`Continue with ChatGPT`}
           chatGptDescription={gt`Bottega downloads and manages Codex for you.`}
           chatGptDisabled={
@@ -1075,7 +1106,7 @@ function ManagedCodexSetup({
             busy ||
             (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
           }
-          allowExistingCli={Boolean(allowExistingCli && !hasSavedAccount)}
+          allowExistingCli={Boolean(allowExistingCli)}
           existingCliLabel={gt`Use existing CLI`}
           existingCliDescription={gt`Use your local terminal Codex CLI and existing sign-in.`}
           existingCliDisabled={Boolean(readOnly || busy || existingCliDisabled)}
@@ -1243,8 +1274,9 @@ function ManagedCodexSetup({
                     <T>Update Codex</T>
                   </Button>
                 ) : null}
+                {/* bottega: Hide Switch account when codex-chatgpt-managed is hidden and no other saved profile exists. */}
                 <ProviderAccountMenu
-                  switchLabel={enabled ? gt`Switch account` : null}
+                  switchLabel={managedSettingsPolicy.showSwitchAccount ? gt`Switch account` : null}
                   pending={pending === "signOut"}
                   disabled={unavailable || busy}
                   signOutDisabled={readOnly === true || busy}
@@ -1253,30 +1285,23 @@ function ManagedCodexSetup({
                 />
               </>
             ) : (
-              <>
-                <ChatGptConnectionButton
-                  size="sm"
-                  disabled={
-                    unavailable ||
-                    busy ||
-                    (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
-                  }
-                  onClick={chooseAccount}
-                >
-                  {hasSavedAccount ? gt`Reconnect account` : gt`Continue with ChatGPT`}
-                </ChatGptConnectionButton>
-                {allowExistingCli ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={readOnly || busy}
-                    onClick={() => onModeChange("existing")}
-                  >
-                    <T>Use existing CLI</T>
-                  </Button>
-                ) : null}
-              </>
+              /* bottega: Delegate signed-out ChatGPT button gating to Bottega's recovery component. */
+              <CodexManagedSignedOutAction
+                policy={managedSettingsPolicy}
+                disabled={
+                  unavailable ||
+                  busy ||
+                  (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
+                }
+                onClick={chooseAccount}
+              />
             )}
+            {/* bottega: Delegate legacy managed Codex CLI recovery button to Bottega's recovery component. */}
+            <CodexManagedCliRecoveryButton
+              policy={managedSettingsPolicy}
+              disabled={readOnly || busy}
+              onClick={() => onModeChange("existing")}
+            />
           </div>
         }
       >

@@ -1,6 +1,8 @@
 import type { AcpRegistrySearchAgent } from "@t3tools/contracts/acpRegistry";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+// bottega: Check codex-chatgpt-managed visibility when adding Codex.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -151,6 +153,10 @@ describe("AddProviderInstanceDialog environment routing", () => {
     await using _screen = await render(dialog());
     await choose("Codex");
     await click("Next");
+    // bottega: Hide the ChatGPT managed Codex option while codex-chatgpt-managed is hidden.
+    if (isHidden("codex-chatgpt-managed")) {
+      expect(document.querySelector('[aria-label="How to run Codex"]')).toBeNull();
+    }
     await click("Add provider");
     expect(settingsHooks.mutate).toHaveBeenCalledWith({
       operation: "create",

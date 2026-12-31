@@ -13,7 +13,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
-// bottega: Verify built-in GitHub Copilot is filtered from ACP Registry choices.
+// bottega: Verify built-in GitHub Copilot and hidden managed Codex options.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { acpAgentChoices } from "./acpAgents.ts";
 import { settleFormSave, startFormSave } from "./environmentForm.ts";
 import {
@@ -277,12 +278,15 @@ describe("new provider", () => {
     ).toBe(false);
   });
 
-  // bottega: Built-in GitHub Copilot is offered in Add provider and deduplicated from ACP Registry search.
-  it("offers built-in GitHub Copilot and hides github-copilot-cli from ACP Registry results", () => {
+  // bottega: Built-in GitHub Copilot is offered in Add provider, managed ChatGPT Codex respects BOTTEGA_HIDDEN_FEATURES, and github-copilot-cli is deduplicated from ACP Registry search.
+  it("offers built-in GitHub Copilot, gates managed ChatGPT Codex, and hides github-copilot-cli from ACP Registry results", () => {
     const mac = environment("mac");
-    expect(
-      newProviderOptions([mac]).featured.some((option) => option.driverKind === "githubCopilot"),
-    ).toBe(true);
+    const { featured } = newProviderOptions([mac]);
+    expect(featured.some((option) => option.driverKind === "githubCopilot")).toBe(true);
+    expect(featured.some((option) => option.key === "codex")).toBe(true);
+    expect(featured.some((option) => option.key === "chatgpt")).toBe(
+      !isHidden("codex-chatgpt-managed"),
+    );
 
     const { choices } = acpAgentChoices(
       [

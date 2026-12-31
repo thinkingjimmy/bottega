@@ -10,6 +10,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Atom from "effect/reactivity/Atom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -451,7 +452,7 @@ describe("ProviderSetupGate", () => {
     expect(screen.container.querySelectorAll("h2")).toHaveLength(1);
   });
 
-  it("offers Bottega's own Codex beside the legacy terminal installer on older servers", async () => {
+  it("gates Bottega's own Codex beside the legacy terminal installer on older servers", async () => {
     const useBuiltIn = vi.fn();
     await using screen = await gate(
       {
@@ -465,6 +466,13 @@ describe("ProviderSetupGate", () => {
       },
       { onUseBuiltInCodex: useBuiltIn },
     );
+
+    if (isHidden("codex-chatgpt-managed")) {
+      expect(screen.getByRole("button", { name: "Continue with ChatGPT" }).query()).toBeNull();
+      await expect.element(screen.getByTestId("terminal")).toBeVisible();
+      expect(useBuiltIn).not.toHaveBeenCalled();
+      return;
+    }
 
     await screen.getByRole("button", { name: "Continue with ChatGPT" }).click();
     expect(useBuiltIn).toHaveBeenCalledOnce();

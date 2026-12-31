@@ -1,6 +1,6 @@
 /**
- * [INPUT]: settingsLayout's SettingsRow, ChatGptConnectionButton, CommandTerminal, the onboarding install commands, provider settings field metadata, and serverEnvironment's config and refreshProviders.
- * [OUTPUT]: ProviderRepairSection and isRepairableBrokenCli — repair fixes for an installed CLI that cannot start: Bottega's built-in Codex (Continue with ChatGPT), then Repair CLI in a terminal (or manual reinstall/Binary path check for other CLI drivers).
+ * [INPUT]: settingsLayout's SettingsRow, bottegaFeatures, ChatGptConnectionButton, CommandTerminal, the onboarding install commands, provider settings field metadata, and serverEnvironment's config and refreshProviders.
+ * [OUTPUT]: ProviderRepairSection and isRepairableBrokenCli — repair fixes for an installed CLI that cannot start: optional Bottega built-in Codex (gated by codex-chatgpt-managed), then Repair CLI in a terminal (or manual reinstall/Binary path check for other CLI drivers).
  * [POS]: apps/web/src/bottega/notices' settings counterpart to the "can't start" banner; ProviderSettingsPanel renders it for broken CLI runtimes while keeping SDK-only drivers on their account controls.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@ import { deriveProviderSettingsFields } from "@t3tools/client-runtime/provider-s
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { useState } from "react";
@@ -78,7 +79,7 @@ export function ProviderRepairSection({
   };
   return (
     <>
-      {provider.driver === "codex" && onUseBuiltIn ? (
+      {!isHidden("codex-chatgpt-managed") && provider.driver === "codex" && onUseBuiltIn ? (
         <SettingsRow
           compact
           title={gt`Use Bottega’s built-in Codex`}

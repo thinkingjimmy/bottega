@@ -1,5 +1,7 @@
 import type { ProviderAuthMethod, ProviderAuthState } from "@t3tools/contracts/providerSetup";
 import { type Msg, msg } from "gt-i18n";
+// bottega: Gate new managed ChatGPT registrations while retaining saved-profile recovery and Codex CLI login.
+import { filterManagedChatGptMethods } from "./bottega/codexManagedVisibility.ts";
 
 export const CHATGPT_METHOD = "chatgpt";
 export const OTHER_CHATGPT_ACCOUNT_METHOD = "chatgpt-change-account";
@@ -20,9 +22,11 @@ const isChatGptMethod = ({ id }: Pick<ProviderAuthMethod, "id">): boolean =>
 export function signInChoices(
   methods: ReadonlyArray<ProviderAuthMethod>,
 ): ReadonlyArray<ProviderAuthMethod> {
-  if (!methods.some(({ id }) => id === CHATGPT_METHOD)) return methods;
-  const saved = savedChatGptAccounts(methods);
-  return methods.filter(
+  // bottega: Hide managed ChatGPT registration methods when codex-chatgpt-managed is hidden.
+  const visible = filterManagedChatGptMethods(methods);
+  if (!visible.some(({ id }) => id === CHATGPT_METHOD)) return visible;
+  const saved = savedChatGptAccounts(visible);
+  return visible.filter(
     ({ id }) =>
       !isChatGptMethod({ id }) ||
       (saved.length === 0

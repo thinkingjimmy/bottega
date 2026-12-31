@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Provider setup gate props (live provider snapshot, binary path, Antigravity auth method, managed Codex and sign-in key flags, enabled/read-only/show-all state).
+ * [INPUT]: Provider setup gate props (live provider snapshot, binary path, Antigravity auth method, managed Codex and sign-in key flags, enabled/read-only/show-all state) and bottegaFeatures.
  * [OUTPUT]: resolveProviderSetupGate and ProviderSetupGateView selecting between full settings children, inline guided setup, managed Codex setup, or legacy CLI fallback.
  * [POS]: Pure gate-selection logic behind ProviderSetupGate so branch decisions are unit-tested without rendering.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,6 +7,7 @@
 
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { AntigravityAuthMethod } from "@t3tools/contracts/settings";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 
 import { providerSetupStep, type ProviderSetupStep } from "./providerSetupStep";
 
@@ -84,7 +85,7 @@ export function resolveProviderSetupGate(
   if (step === null) return { kind: "children" };
 
   if (input.managedCodex) {
-    return { kind: "managedCodex" };
+    return isHidden("codex-chatgpt-managed") ? { kind: "children" } : { kind: "managedCodex" };
   }
 
   // A missing Claude or Codex configured with a custom executable cannot be repaired by the default installer; show the binary-path editor instead.

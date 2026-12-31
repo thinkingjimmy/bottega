@@ -1,5 +1,5 @@
 /**
- * [INPUT]: A provider instance, its live snapshot, how it runs (CLI, Antigravity, or Bottega's managed Codex), optional mode-switch callbacks, and the full provider settings as children.
+ * [INPUT]: A provider instance, its live snapshot, how it runs (CLI, Antigravity, or Bottega's managed Codex), bottegaFeatures, optional mode-switch callbacks, and the full provider settings as children.
  * [OUTPUT]: Until the provider can run, a focused setup screen reusing GuidedAgentSetup inline (no outer dialog card, duplicate header, status badge, or footer chrome) for guided providers, with legacy terminal and managed Codex fallbacks.
  * [POS]: Bottega's setup gate for every provider in the settings detail pane; the inherited panel wraps the editor with it, delegating branch selection to providerSetupGate.logic.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,6 +10,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { AntigravityAuthMethod } from "@t3tools/contracts/settings";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT, useMessages } from "gt-react";
 import { type ReactNode, useState } from "react";
 
@@ -242,7 +243,7 @@ function CliStep(props: StepProps & { readonly step: ProviderSetupStep }) {
     </Button>
   );
   const builtInCodex =
-    provider.driver === "codex" && props.onUseBuiltInCodex ? (
+    !isHidden("codex-chatgpt-managed") && provider.driver === "codex" && props.onUseBuiltInCodex ? (
       <ChatGptConnectionButton
         onClick={() => {
           void Promise.resolve(props.onUseBuiltInCodex?.()).then((error) => {

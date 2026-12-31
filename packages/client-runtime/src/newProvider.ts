@@ -277,7 +277,10 @@ export function newProviderOptions(environments: ReadonlyArray<ProvidersEnvironm
     NEW_PROVIDER_DEFINITIONS.filter((definition) => (definition.featured !== false) === featured)
       .flatMap(({ driverKind, label, badgeLabel }): NewProviderOption[] => [
         { key: driverKind, driverKind, label, ...(badgeLabel === undefined ? {} : { badgeLabel }) },
-        ...(driverKind === CODEX_DRIVER ? [CHATGPT_OPTION] : []),
+        // bottega: Hide managed ChatGPT Codex creation entry point when codex-chatgpt-managed is hidden.
+        ...(driverKind === CODEX_DRIVER && !isHidden("codex-chatgpt-managed")
+          ? [CHATGPT_OPTION]
+          : []),
       ])
       .filter(allowed);
   return {
