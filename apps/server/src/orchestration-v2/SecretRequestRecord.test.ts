@@ -15,6 +15,8 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 // bottega: Reuse the running turn fixture to check recipients during queue transitions.
+import * as EventSink from "./EventSink.ts";
+import * as Quiescence from "@t3tools/shared/Quiescence";
 import { aiRecipient } from "@t3tools/contracts/bottega";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
@@ -289,6 +291,7 @@ const seedRunningTurn = Effect.fn("seedRunningTurn")(function* (
 
 // bottega: A failed steer or an interrupted continuation must leave the original message safe.
 it.effect.each(["steer", "resume"] as const)("keeps unverified messages queued on %s", (action) => {
+  const quiescence = Quiescence.makeController();
   const current = { instanceId, driver: adapter.driver, models: [] };
   const previous = {
     ...adapter,
@@ -314,6 +317,10 @@ it.effect.each(["steer", "resume"] as const)("keeps unverified messages queued o
     } as const;
     yield* host.dispatch({
       ...send,
+      ...(action === "resume" && {
+        scheduledTaskId: ScheduledTaskId.make("task:paused"),
+        creationSource: "server" as const,
+      }),
       commandId: CommandId.make("queue:verify"),
       messageId: MessageId.make("message:verify"),
       text: "Follow up",
@@ -383,13 +390,37 @@ it.effect.each(["steer", "resume"] as const)("keeps unverified messages queued o
       .pipe(Effect.result);
     assert.equal(stale._tag, "Failure");
     assert.isTrue(yield* held());
+    // bottega: A failed resume must not release unattended work when the continuation finishes.
+    const continuation = (yield* read()).runs.find(
+      (r) => r.manualContinuationOfRunId === source.id,
+    )!;
+    yield* (yield* EventSink.EventSinkV2).write({
+      events: [
+        {
+          id: EventId.make("complete:verify"),
+          type: "run.updated",
+          threadId: seeded.threadId,
+          runId: continuation.id,
+          occurredAt: now,
+          payload: { ...continuation, status: "completed", startedAt: now, completedAt: now },
+        },
+      ],
+    });
+    yield* quiescence.awaitIdle;
+    assert.isTrue(yield* held());
     yield* host.dispatch({ ...resume, commandId: CommandId.make("resume:verify"), approvedQueue });
     assert.isNotTrue(yield* held());
     assert.deepEqual(
       (yield* read()).messages.find((item) => item.id === message.id)?.approvedAi,
       approvedAi,
     );
-  }).pipe(Effect.provide(testLayer(adapters)));
+  }).pipe(
+    Effect.provide(
+      testLayer(adapters).pipe(
+        Layer.provide(Layer.succeed(Quiescence.Quiescence, quiescence.tracker)),
+      ),
+    ),
+  );
 });
 
 /**

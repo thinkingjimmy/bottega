@@ -4498,7 +4498,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId,
       ["runs", "messages", "turnItems"],
       {
-        messageIds: held.map((run) => run.userMessageId),
+        // bottega: Include the completed message in the existing bounded read.
+        messageIds: [completed.userMessageId, ...held.map((run) => run.userMessageId)],
         turnItemTypes: ["run_interrupt_request"],
         turnItemStatuses: ["completed"],
         turnItemRunIds: [completed.id],
@@ -4509,6 +4510,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (latestExecutedRun(projection.runs)?.id !== completed.id || projection.turnItems.length > 0)
       return;
     const { messages } = projection;
+    // bottega: Finishing a restricted turn cannot substitute for a verified queue resume.
+    if (messages.find((message) => message.id === completed.userMessageId)?.approvedAi) return;
     const unattended = new Set(
       messages
         .filter((message) => message.createdBy !== "user" || message.scheduledTaskId !== undefined)
