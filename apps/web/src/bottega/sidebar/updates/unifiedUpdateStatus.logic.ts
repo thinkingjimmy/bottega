@@ -1285,7 +1285,12 @@ export function deriveUnifiedUpdateModel(
     };
   }
 
-  const hasVisibleStatus = hasInteractiveHub || hasRecentSuccess;
+  const hasPendingDesktopOfferDuringCheck =
+    showCheckIcon &&
+    desktopState !== null &&
+    (desktopState.downloadedVersion !== null || desktopState.availableVersion !== null);
+  const hasVisibleStatus =
+    hasInteractiveHub || hasRecentSuccess || hasPendingDesktopOfferDuringCheck;
 
   return {
     glyph,
