@@ -1841,6 +1841,19 @@
   "10ef14f13785260e": "Kurzbeschreibung (optional)",
   "10f133661b6c6ca9": "Link kopieren: Rechtes Panel oder Thread",
   "10f20fe7ed18a8e2": "Antwort abbrechen",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Änderungsanfragen im Stack",
+        "mr": "Merge Requests im Stack",
+        "other": "Pull Requests im Stack"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "rechner symbol seitenleiste mac mini studio laptop desktop server cloud vm",
   "1108860eb12b1a2c": "Subagenten-, Pull-Request- und Änderungs-Panels proaktiv öffnen",
   "111753b9d199c017": [
@@ -2083,6 +2096,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Änderungsanfragen",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Z. ",
@@ -2355,6 +2381,7 @@
   "160d93ef2683463c": "Alle Computer",
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
+  "162c82a0ade7946a": "Bottega ignoriert diese Einträge in keybindings.json, bis sie korrigiert oder entfernt werden.",
   "163aa3184d15d881": "Tage aufbewahren",
   "163de303cac06994": "Wähle in der Seitenleiste „Zur Gruppe hinzufügen…“ oder „In Gruppe verschieben…“ (ggf. unter „Organisieren“). Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "1643933e3ad3ea2c": "Neue Commits laden",
@@ -4950,6 +4977,7 @@
   "2ec0d5108fd6cebe": "Noch keine Workflows. Erstelle hier die erste Datei oder bitte einen Agenten, eine in diesem Ordner zu schreiben.",
   "2ec3448d40aa5a90": "Projekt kann nicht hinzugefügt werden",
   "2ecc2a03a970aa21": "Datei konnte nicht geöffnet werden",
+  "2ecc9d24e7f62de7": "Dieser Eintrag ist kein gültiges Tastenkürzel.",
   "2ecca76dafee06b1": "Verbundene Ausführungsumgebungen werden gelesen.",
   "2ece3d2e0fae668d": [
     "Import aus ",
@@ -6574,6 +6602,7 @@
   "3bf1007d65221692": "Separates Modell für Versionskontrolltexte verwenden",
   "3bf1ba2ab26827d9": "Nur Personen mit Schreibzugriff auf diesem Computer können bestätigen oder ablehnen.",
   "3bf9b2cb312e39fe": "Den angezeigten Kopplungscode eingeben",
+  "3bfbac24e037f28e": ["Eintrag ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " verwendet Bottega ",
@@ -8716,6 +8745,7 @@
   "4d6851557ad60082": "Nicht committete Änderungen",
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
   "4d6f7abb7c73b034": "Stack",
+  "4d76c55c33a91e34": [["count"], " weitere"],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Computer auswählen, der an bleibt",
   "4d8e39af5dac3ee2": "Alle Sprachen",
@@ -9880,6 +9910,7 @@
   "5795a0816a769bb2": "HTML-Quelltext anzeigen",
   "5795cd10781afc7a": "Kopplungscode oder Kopplungslink",
   "579a261154e2db62": "MCP-URL kopieren",
+  "579b0da24c1396aa": "Das ist keine gültige Tastenkombination.",
   "57a1ed5a183f619f": [["reason"], " Entferne den Chip oder hänge die Datei erneut an."],
   "57a2b2f0a8bbe64e": [
     "Das Relay hat den Nachweis zum Veröffentlichen von Agentenaktivität abgelehnt (",
@@ -10185,6 +10216,7 @@
   "5a8eb023f363e0d8": "Verbinde eine Umgebung, um geplante Aufgaben zu verwalten.",
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
   "5a91caa9e89d9378": "Definitionen",
+  "5aa493a690b9b832": "Einige Tastenkürzel wurden ignoriert",
   "5aaf480417b0d0a1": "Prozesse",
   "5ab1f686fa08b0b2": "Ein Tarif legt fest, bei wie vielen Computern die Fernsteuerung an sein kann. Die Smartphones, Tablets und Computer, mit denen Sie sie nutzen, sind kostenlos.",
   "5ab46cb99970414f": "Erfasste Terminal-Ausgabe",
@@ -11595,6 +11627,7 @@
       }
     ]
   ],
+  "67f54f9cebcddff3": "Diese Version von Bottega hat keinen Befehl mit diesem Namen.",
   "67f766e89d72d0c8": "Gruppierung aufheben",
   "67f96a9db7400aa3": "Aus Entwurf entfernen",
   "67fd0f2e7d873a41": "Das WSL-Backend wird gestoppt. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution, sind in Bottega aber nicht verfügbar, bis du WSL erneut aktivierst.",
@@ -17101,6 +17134,7 @@
   "99020a2649fd8ba8": "Gib uns einen Stern auf GitHub und lass es uns wissen!",
   "99054ade1160b33f": "Agenten aus der ACP Registry, einer offenen Liste von Coding-Agenten.",
   "9906104070d69f39": "Trace-Diagnose",
+  "9907cee303e52631": "Deine Tastenkürzel konnten nicht gelesen werden",
   "99143ca58211f28b": "Erfolgreiche ausblenden",
   "9915572f1f5d2fac": [["timeLeft"], " % sollten jetzt übrig sein"],
   "9918143fb25b59c9": "Einstellungsbereiche",
@@ -20419,6 +20453,7 @@
   "b5efabf5bfae6161": "Warte, bis die Anmeldung bei Bottega Connect geladen ist.",
   "b5efb85b6c107222": "Neues Tastenkürzel abbrechen",
   "b5f3ce16ca9e62f8": "Berechtigungen für Tastenkürzel",
+  "b5fa95a459dfe3be": "Die Datei ist keine gültige JSON-Liste, daher gelten die Standard-Tastenkürzel.",
   "b5fcf7e670a2760b": "Alle Checkouts",
   "b61178c878fa19de": "Aktionen",
   "b614bcadc63db44f": [
@@ -20561,6 +20596,7 @@
     ["count"],
     " Versuchen nicht gelesen werden."
   ],
+  "b7a65aa632e54eb0": "In den Einstellungen anzeigen",
   "b7a7f16b7321aaf2": "Entschuldigung",
   "b7aabade6ad73139": "Zeile entfernen",
   "b7ad414eeeaf5de6": "Diese Verschiebung konnte gerade nicht abgebrochen werden.",
@@ -24187,6 +24223,7 @@
   "d76787f796274a3c": ["Thread „", ["title"], "“ loslösen?"],
   "d76b0cdb99764c73": "Wird importiert",
   "d76cb55304e8b30c": "Die Codex-Feedback-Thread-ID konnte nicht in die Zwischenablage kopiert werden.",
+  "d76d3850d22344f5": "Ein Tastenkürzel braucht sowohl eine Taste als auch einen Befehl.",
   "d76d3bb57c9694be": "bottega konnte nicht entfernt werden",
   "d780d43aa8c7b11b": [
     "Da ",
@@ -25967,7 +26004,6 @@
     "Cloud-Verknüpfungsstatus der Umgebung konnte nicht gelesen werden: ",
     ["detail"]
   ],
-  "e7f16bdbdf14c95c": "Ungültige Tastenkürzel-Konfiguration",
   "e7f34f4a3a1ad8ad": "Subagent stoppen",
   "e7f7a1847aaf1a15": "Kein Mikrofon gefunden",
   "e7fa4b36cd271dda": "Automatisch verteilen",
@@ -26446,6 +26482,7 @@
       }
     ]
   ],
+  "ebc3309f59fae7d9": "Die „when“-Bedingung ist ungültig.",
   "ebca1b949acd0b6f": [
     "Weiter: ",
     {

@@ -168,6 +168,16 @@ const makeDriver = Effect.fnUntraced(function* (ready: Effect.Effect<void> = Eff
   return { driver, sockets, checks, closed, observed };
 });
 
+const expectAuthorized = (
+  result: RemoteEnvironmentAuthorization.AuthorizedSocket,
+): RemoteEnvironmentAuthorization.AuthorizedRemoteEnvironment => {
+  expect("withTicket" in result).toBe(false);
+  if ("withTicket" in result) {
+    throw new Error("Expected direct AuthorizedRemoteEnvironment result");
+  }
+  return result;
+};
+
 describe("Connect LAN renewal", () => {
   // The tunnel carries only renewal. The socket and HTTP data stay on the learned route.
   it.effect("renews a learned route through the original verified HTTPS tunnel after restart", () =>
@@ -184,7 +194,9 @@ describe("Connect LAN renewal", () => {
       yield* Effect.gen(function* () {
         const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
         const http = yield* remote.authorizeDpopHttp(lanRequest);
-        const socket = yield* remote.authorizeDpop({ ...connectRequest, directEndpoint });
+        const socket = expectAuthorized(
+          yield* remote.authorizeDpop({ ...connectRequest, directEndpoint }),
+        );
         expect(http.httpBaseUrl).toBe(directEndpoint.httpBaseUrl);
         expect(http.httpAuthorization.accessToken).toBe("renewed");
         expect(socket.socketUrl).toBe(`${directEndpoint.wsBaseUrl}/ws`);
@@ -438,7 +450,7 @@ describe("Connect LAN renewal", () => {
         });
         yield* Effect.gen(function* () {
           const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          const initial = yield* remote.authorizeDpop(connectRequest);
+          const initial = expectAuthorized(yield* remote.authorizeDpop(connectRequest));
           yield* TestClock.adjust("59 minutes");
           const pending = yield* remote
             .authorizeDpopHttp(lanRequest)
@@ -731,7 +743,7 @@ describe("Connect LAN renewal", () => {
       });
       yield* Effect.gen(function* () {
         const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-        const prepared = yield* remote.authorizeDpop(connectRequest);
+        const prepared = expectAuthorized(yield* remote.authorizeDpop(connectRequest));
         const recovery = yield* remote.recoverDirectDpopWebSocketFailure!(
           {
             ...prepared,
@@ -812,7 +824,7 @@ describe("Connect LAN renewal", () => {
           const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
           yield* remote.authorizeDpopHttp(connectRequest);
           if (headers) {
-            const prepared = yield* remote.authorizeDpop(connectRequest);
+            const prepared = expectAuthorized(yield* remote.authorizeDpop(connectRequest));
             yield* remote.recoverDirectDpopWebSocketFailure!(
               {
                 ...prepared,

@@ -235,6 +235,8 @@ interface PendingReplacement {
   readonly progress: SubscriptionRef.SubscriptionRef<
     Option.Option<ConnectionDriver.ConnectionDriverProgress>
   >;
+  // bottega: Completes when runAttempt adopts this replacement after the live lease ends.
+  readonly adopted: Deferred.Deferred<void>;
 }
 
 class EstablishmentProgress {
@@ -1108,13 +1110,24 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     target: ConnectionCatalogEntry,
     connectOptions: ConnectionDriver.ConnectionConnectOptions,
     onProgress: (progress: ConnectionDriver.ConnectionDriverProgress) => Effect.Effect<void>,
+    adopted?: Deferred.Deferred<void>,
   ) {
     const scope = yield* Scope.make();
+    const prepareHandoff = handoff.prepare(lease.prepared);
     return yield* traceEstablishment(
-      // bottega: Resume replacements have the same replay barrier as upgrades.
+      // bottega: Protect the live lease with the replay barrier until runAttempt adopts this replacement.
       driver.connect(target, onProgress, {
         ...connectOptions,
-        checkReplacement: handoff.prepare(lease.prepared),
+        checkReplacement:
+          adopted === undefined
+            ? prepareHandoff
+            : (candidateSession, candidatePrepared) =>
+                Deferred.isDoneUnsafe(adopted)
+                  ? Effect.void
+                  : Effect.raceFirst(
+                      Deferred.await(adopted),
+                      prepareHandoff(candidateSession, candidatePrepared),
+                    ),
       }),
       1,
       lease.generation + 1,
@@ -1127,7 +1140,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   });
   const connectReplacement = Effect.fnUntraced(function* (
     lease: ConnectedLease,
-    { setup, progress }: Omit<PendingReplacement, "fiber">,
+    { setup, progress, adopted }: Omit<PendingReplacement, "fiber">,
   ) {
     // bottega: Skip pre-replacement LAN host checks when the device has moved to cellular.
     if (!(yield* isPreparedHostSkippedByConnectivity(lease.prepared, Option.some(connectivity)))) {
@@ -1141,14 +1154,22 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       ).pipe(Effect.ignore, Effect.timeoutOption(RESUME_HOST_CHECK_LIMIT));
     }
     const plan = yield* planFrom(Option.some(connectionRouteId(lease.prepared.target)));
-    return yield* connectBeside(lease, plan.entry, plan.options, (next) =>
-      setup.record(next).pipe(Effect.andThen(SubscriptionRef.set(progress, Option.some(next)))),
+    return yield* connectBeside(
+      lease,
+      plan.entry,
+      plan.options,
+      (next) =>
+        setup.record(next).pipe(Effect.andThen(SubscriptionRef.set(progress, Option.some(next)))),
+      adopted,
     );
   });
-  const makeReplacementReports = Effect.map(
-    SubscriptionRef.make(Option.none<ConnectionDriver.ConnectionDriverProgress>()),
-    (progress) => ({ setup: new EstablishmentProgress(), progress }),
-  );
+  const makeReplacementReports = Effect.gen(function* () {
+    const progress = yield* SubscriptionRef.make(
+      Option.none<ConnectionDriver.ConnectionDriverProgress>(),
+    );
+    const adopted = yield* Deferred.make<void>();
+    return { setup: new EstablishmentProgress(), progress, adopted };
+  });
   // Uninterruptible: an interrupt between taking the fiber and closing its
   // scope would leave a connected session that nothing owns.
   const closeReplacement = (running: Replacement) =>
@@ -1678,6 +1699,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     if (!seamless) {
       yield* setLease(prepared, Option.none());
       if (adopting !== undefined) {
+        // bottega: The live lease has ended; drop any read-only handoff barrier on the adopted replacement.
+        yield* Deferred.succeed(adopting.adopted, undefined);
         yield* setState(
           connectingState(yield* Ref.get(intent), nextGeneration, attempt, lastFailure),
         );
@@ -1771,7 +1794,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       } satisfies AttemptOutcome;
     }
     if (establishment._tag === "TimedOut") {
-      // A learned direct route needs T3 Connect only to sign in, before its socket opens.
+      // A learned direct route needs Bottega Connect only to sign in, before its socket opens.
       const waitedOnConnect =
         preparing === undefined
           ? setupProgress.preparedTarget?._tag === "RelayConnectionTarget"

@@ -131,7 +131,7 @@ it.effect("a resume does not adopt a route withdrawn while its replacement conne
   }),
 );
 
-it.effect("a direct route that stalls during setup is not blamed on T3 Connect", () =>
+it.effect("a direct route that stalls during setup is not blamed on Bottega Connect", () =>
   Effect.gen(function* () {
     const synchronizing = yield* Deferred.make<void>();
     const dependencies = Layer.mergeAll(

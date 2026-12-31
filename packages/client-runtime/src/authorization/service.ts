@@ -934,7 +934,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
         }
         // An unreachable direct address says nothing about the token, so keep
-        // it for the T3 Connect route rather than forcing a relay round trip.
+        // it for the Bottega Connect route rather than forcing a relay round trip.
         // bottega: A tunnel outage cannot invalidate a capped credential usable on LAN.
         if (
           (endpoint !== undefined || selected.token.connectRenewalCapped) &&

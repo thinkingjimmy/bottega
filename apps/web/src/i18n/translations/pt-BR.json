@@ -1837,6 +1837,19 @@
   "10ef14f13785260e": "Descrição curta (opcional)",
   "10f133661b6c6ca9": "Copiar link: Painel direito ou conversa",
   "10f20fe7ed18a8e2": "Cancelar resposta",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Solicitações de alteração na pilha",
+        "mr": "Merge requests na pilha",
+        "other": "Pull requests na pilha"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio notebook desktop servidor nuvem vm",
   "1108860eb12b1a2c": "Abrir os painéis de subagentes, pull requests e alterações proativamente",
   "111753b9d199c017": [
@@ -2079,6 +2092,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Solicitações de alteração",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Ln ",
@@ -2350,6 +2376,7 @@
   "160d93ef2683463c": "Todos os computadores",
   "16145d56041713d5": "Borracha",
   "162c2231ff3c1679": "Pesquisando arquivos do workspace...",
+  "162c82a0ade7946a": "O Bottega ignora estas entradas do keybindings.json até que sejam corrigidas ou removidas.",
   "163aa3184d15d881": "Dias para manter",
   "163de303cac06994": "Na barra lateral, escolha “Adicionar ao grupo…” ou “Mover para o grupo…” (em “Organizar”, se aparecer). Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "1643933e3ad3ea2c": "Carregar novos commits",
@@ -4939,6 +4966,7 @@
   "2ec0d5108fd6cebe": "Nenhum workflow ainda. Crie o primeiro arquivo aqui ou peça a um agente para escrever um nessa pasta.",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
   "2ecc2a03a970aa21": "Não foi possível abrir o arquivo",
+  "2ecc9d24e7f62de7": "Esta entrada não é um atalho de teclado válido.",
   "2ecca76dafee06b1": "Lendo os ambientes de execução conectados.",
   "2ece3d2e0fae668d": [
     "Não foi possível importar do ",
@@ -6556,6 +6584,7 @@
   "3bf1007d65221692": "Usar um modelo de escrita separado para controle de versão",
   "3bf1ba2ab26827d9": "Apenas alguém com acesso de gravação neste computador pode confirmar ou recusar.",
   "3bf9b2cb312e39fe": "Digite o código de pareamento exibido",
+  "3bfbac24e037f28e": ["Entrada ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " roda o Bottega ",
@@ -8664,6 +8693,7 @@
   "4d6851557ad60082": "Alterações sem commit",
   "4d6e99a8f2d89906": "Abrir configurações do provedor",
   "4d6f7abb7c73b034": "Pilha",
+  "4d76c55c33a91e34": ["Mais ", ["count"]],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Escolha o computador que fica",
   "4d8e39af5dac3ee2": "Todos os idiomas",
@@ -9831,6 +9861,7 @@
   "5795a0816a769bb2": "Mostrar o código HTML",
   "5795cd10781afc7a": "Código ou link de pareamento",
   "579a261154e2db62": "Copiar URL do MCP",
+  "579b0da24c1396aa": "Esta não é uma combinação de teclas válida.",
   "57a1ed5a183f619f": [["reason"], " Remova o chip ou anexe o arquivo novamente."],
   "57a2b2f0a8bbe64e": [
     "O relay rejeitou a prova de publicação de atividade dos agentes (",
@@ -10132,6 +10163,7 @@
   "5a8eb023f363e0d8": "Conecte um ambiente para gerenciar tarefas agendadas.",
   "5a9071da109c45cb": "Esse arquivo de tema não é um JSON válido.",
   "5a91caa9e89d9378": "Definições",
+  "5aa493a690b9b832": "Alguns atalhos de teclado foram ignorados",
   "5aaf480417b0d0a1": "Processos",
   "5ab1f686fa08b0b2": "O plano define em quantos computadores o controle remoto pode ficar ativado. Os celulares, tablets e computadores que você usa para acessá-los são gratuitos.",
   "5ab46cb99970414f": "Saída do terminal capturada",
@@ -11565,6 +11597,7 @@
       }
     ]
   ],
+  "67f54f9cebcddff3": "Esta versão do Bottega não tem nenhum comando com este nome.",
   "67f766e89d72d0c8": "Desagrupar threads",
   "67f96a9db7400aa3": "Remover do rascunho",
   "67fd0f2e7d873a41": "O backend do WSL vai parar. As threads e os projetos abertos no WSL ficam seguros dentro da distro, mas ficam indisponíveis no Bottega até você reativar o WSL.",
@@ -17057,6 +17090,7 @@
   "99020a2649fd8ba8": "Dê uma estrela no GitHub para nos contar!",
   "99054ade1160b33f": "Agentes do ACP Registry, uma lista aberta de agentes de código.",
   "9906104070d69f39": "Diagnóstico de traces",
+  "9907cee303e52631": "Não foi possível ler seus atalhos de teclado",
   "99143ca58211f28b": "Ocultar bem-sucedidas",
   "9915572f1f5d2fac": [["timeLeft"], "% restante até agora"],
   "9918143fb25b59c9": "Seções de configurações",
@@ -20359,6 +20393,7 @@
   "b5efabf5bfae6161": "Aguardando o login do Bottega Connect carregar.",
   "b5efb85b6c107222": "Cancelar novo atalho de teclado",
   "b5f3ce16ca9e62f8": "Permissões do atalho",
+  "b5fa95a459dfe3be": "O arquivo não é uma lista JSON válida, então os atalhos padrão estão em uso.",
   "b5fcf7e670a2760b": "Todos os checkouts",
   "b61178c878fa19de": "Ações",
   "b614bcadc63db44f": [
@@ -20501,6 +20536,7 @@
     ["count"],
     " tentativas."
   ],
+  "b7a65aa632e54eb0": "Mostrar nas configurações",
   "b7a7f16b7321aaf2": "desculpa",
   "b7aabade6ad73139": "Remover linha",
   "b7ad414eeeaf5de6": "Não foi possível cancelar esta transferência agora.",
@@ -24127,6 +24163,7 @@
   "d76787f796274a3c": ["Desafixar a thread \"", ["title"], "\"?"],
   "d76b0cdb99764c73": "Importando",
   "d76cb55304e8b30c": "Falha ao copiar o ID da thread de feedback do Codex para a área de transferência.",
+  "d76d3850d22344f5": "Um atalho de teclado precisa de uma tecla e de um comando.",
   "d76d3bb57c9694be": "Não foi possível remover o bottega",
   "d780d43aa8c7b11b": [
     "Como ",
@@ -25895,7 +25932,6 @@
     "Não foi possível ler o estado do vínculo do ambiente com a nuvem: ",
     ["detail"]
   ],
-  "e7f16bdbdf14c95c": "Configuração de atalhos de teclado inválida",
   "e7f34f4a3a1ad8ad": "Parar subagente",
   "e7f7a1847aaf1a15": "Nenhum microfone encontrado",
   "e7fa4b36cd271dda": "Balanceamento automático",
@@ -26374,6 +26410,7 @@
       }
     ]
   ],
+  "ebc3309f59fae7d9": "A condição “when” não é válida.",
   "ebca1b949acd0b6f": [
     "Próxima: ",
     {

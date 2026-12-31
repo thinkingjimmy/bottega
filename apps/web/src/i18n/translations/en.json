@@ -1821,6 +1821,19 @@
   "10ef14f13785260e": "Short description (optional)",
   "10f133661b6c6ca9": "Copy Link: Right Panel or Thread",
   "10f20fe7ed18a8e2": "Cancel reply",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests in stack",
+        "mr": "Merge requests in stack",
+        "other": "Pull requests in stack"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",
   "1108860eb12b1a2c": "Open subagents, pull requests, and changes panels proactively",
   "111753b9d199c017": [
@@ -2063,6 +2076,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Ln ",
@@ -2335,6 +2361,7 @@
   "160d93ef2683463c": "All computers",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Searching workspace files...",
+  "162c82a0ade7946a": "Bottega ignores these entries in keybindings.json until they are fixed or removed.",
   "163aa3184d15d881": "Keep days",
   "163de303cac06994": "In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "1643933e3ad3ea2c": "Load new commits",
@@ -4888,6 +4915,7 @@
   "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
   "2ec3448d40aa5a90": "Cannot add project",
   "2ecc2a03a970aa21": "Could not open file",
+  "2ecc9d24e7f62de7": "This entry is not a valid keybinding.",
   "2ecca76dafee06b1": "Reading connected execution environments.",
   "2ece3d2e0fae668d": [
     "Couldn’t import from ",
@@ -6499,6 +6527,7 @@
   "3bf1007d65221692": "Use a separate source control writer model",
   "3bf1ba2ab26827d9": "Only someone with write access on this computer can confirm or decline.",
   "3bf9b2cb312e39fe": "Enter the pairing code it shows",
+  "3bfbac24e037f28e": ["Entry ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " runs Bottega ",
@@ -8579,6 +8608,7 @@
   "4d6851557ad60082": "Uncommitted changes",
   "4d6e99a8f2d89906": "Open provider settings",
   "4d6f7abb7c73b034": "Stack",
+  "4d76c55c33a91e34": [["count"], " more"],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Choose the computer to keep",
   "4d8e39af5dac3ee2": "All languages",
@@ -9710,6 +9740,7 @@
   "5795a0816a769bb2": "Show HTML source",
   "5795cd10781afc7a": "Pairing code or pairing link",
   "579a261154e2db62": "Copy MCP URL",
+  "579b0da24c1396aa": "This is not a valid key combination.",
   "57a1ed5a183f619f": [["reason"], " Remove the chip or attach the file again."],
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57b2f819950c1dde": "Profile data could not be deleted. Try again.",
@@ -10003,6 +10034,7 @@
   "5a8eb023f363e0d8": "Connect an environment to manage scheduled tasks.",
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "5a91caa9e89d9378": "Definitions",
+  "5aa493a690b9b832": "Some keybindings were ignored",
   "5aaf480417b0d0a1": "Processes",
   "5ab1f686fa08b0b2": "A plan decides how many computers can have remote control on. The phones, tablets, and computers that you use them from are free.",
   "5ab46cb99970414f": "Captured terminal output",
@@ -11415,6 +11447,7 @@
     ["number"],
     " - Open"
   ],
+  "67f54f9cebcddff3": "This version of Bottega has no command with this name.",
   "67f766e89d72d0c8": "Ungroup threads",
   "67f96a9db7400aa3": "Remove from draft",
   "67fd0f2e7d873a41": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Bottega until you re-enable WSL.",
@@ -16827,6 +16860,7 @@
   "99020a2649fd8ba8": "Give us a star on GitHub to let us know!",
   "99054ade1160b33f": "Agents from the ACP Registry, an open list of coding agents.",
   "9906104070d69f39": "Trace Diagnostics",
+  "9907cee303e52631": "Couldn’t read your keybindings",
   "99143ca58211f28b": "Hide successful",
   "9915572f1f5d2fac": [["timeLeft"], "% left by now"],
   "9918143fb25b59c9": "Settings sections",
@@ -20081,6 +20115,7 @@
   "b5efabf5bfae6161": "Waiting for the Bottega Connect sign-in to load.",
   "b5efb85b6c107222": "Cancel new keybinding",
   "b5f3ce16ca9e62f8": "Shortcut permissions",
+  "b5fa95a459dfe3be": "The file is not a valid JSON list, so the default shortcuts are in use.",
   "b5fcf7e670a2760b": "All checkouts",
   "b61178c878fa19de": "Actions",
   "b614bcadc63db44f": [
@@ -20223,6 +20258,7 @@
     ["count"],
     " attempts."
   ],
+  "b7a65aa632e54eb0": "Show in Settings",
   "b7a7f16b7321aaf2": "sorry",
   "b7aabade6ad73139": "Remove row",
   "b7ad414eeeaf5de6": "Could not cancel this move right now.",
@@ -23794,6 +23830,7 @@
   "d76787f796274a3c": ["Unpin thread \"", ["title"], "\"?"],
   "d76b0cdb99764c73": "Importing",
   "d76cb55304e8b30c": "Failed to copy Codex feedback thread ID to the clipboard.",
+  "d76d3850d22344f5": "A keybinding needs both a key and a command.",
   "d76d3bb57c9694be": "Could not remove bottega",
   "d780d43aa8c7b11b": [
     "Because ",
@@ -25533,7 +25570,6 @@
     ". Restore access to the folder, then check again."
   ],
   "e7ed649228ac3e85": ["Could not read environment cloud link state: ", ["detail"]],
-  "e7f16bdbdf14c95c": "Invalid keybindings configuration",
   "e7f34f4a3a1ad8ad": "Stop subagent",
   "e7f7a1847aaf1a15": "No mic found",
   "e7fa4b36cd271dda": "Auto balance",
@@ -26014,6 +26050,7 @@
     ],
     " opened"
   ],
+  "ebc3309f59fae7d9": "The “when” condition is not valid.",
   "ebca1b949acd0b6f": [
     "Next: ",
     {

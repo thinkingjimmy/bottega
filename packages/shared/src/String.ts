@@ -163,8 +163,7 @@ export function sliceCodeUnits(text: string, maxLength: number): string {
 }
 
 /** Trims `text` and cuts it to at most `maxLength` UTF-16 code units without splitting a grapheme. */
-// bottega: Keep internal while environmentIdentity.ts waits on mobile Environments.
-function trimToCodeUnits(text: string, maxLength: number): string {
+export function trimToCodeUnits(text: string, maxLength: number): string {
   const trimmed = text.trim();
   if (trimmed.length <= maxLength) return trimmed;
   const prefix = sliceCodeUnits(trimmed, maxLength);

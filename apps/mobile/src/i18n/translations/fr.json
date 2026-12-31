@@ -1029,6 +1029,19 @@
   ],
   "10de548c96c85de5": "Touche Retour",
   "10f5f1cd2604f6b7": "Test",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification dans la pile",
+        "mr": "Merge requests dans la pile",
+        "other": "Pull requests dans la pile"
+      }
+    ],
+    " : ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Autoriser les commentaires, fusions et autres actions sur les PR",
   "111753b9d199c017": [
     [
@@ -1175,6 +1188,19 @@
   "13e193600720c760": "Discussion annexe non démarrée",
   "13f7bdd4cffdd47c": "Modèle indisponible. Ouvrez les paramètres du modèle.",
   "140118abcfb24271": "Enregistrement vidéo en cours",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    " : ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Utiliser l’environnement",
   "142615b813f083e3": "Statut HTTP",
   "142d07ac24cf9c1d": "Impossible de charger les appareils",
@@ -2970,6 +2996,7 @@
     "."
   ],
   "2ea75752b27ee653": ["Ouvrir la discussion non résolue dans ", ["path"]],
+  "2ecc9d24e7f62de7": "Cette entrée n’est pas un raccourci clavier valide.",
   "2ed828f101ee52bf": "Filtrer par libellé",
   "2ee673f4bfdda8d7": [
     [
@@ -5528,6 +5555,7 @@
     ["environment"],
     ". Votre destination de dictée reste la même."
   ],
+  "579b0da24c1396aa": "Cette combinaison de touches n’est pas valide.",
   "57a1575cbe5059e2": "Impossible de déplacer le dossier. Réessayez.",
   "57a2b2f0a8bbe64e": [
     "Le relais a rejeté la preuve de publication d’activité d’agent (",
@@ -6459,6 +6487,7 @@
   "67e986f069cdaa44": "Ouvrir dans Safari",
   "67f0f24add51966c": "Suivez et contrôlez les appareils ouverts dans ce fil",
   "67f3bf55b1e3c2b9": "Impossible de restaurer les brouillons de revue. Rouvrez cet écran pour réessayer.",
+  "67f54f9cebcddff3": "Cette version de Bottega n’a aucune commande portant ce nom.",
   "67f96a9db7400aa3": "Retirer du brouillon",
   "67fcf7c0cfe9aba4": "Limites d’utilisation indisponibles",
   "67fd501fd7aa6a46": "Le code QR scanné n’a pas été reconnu.",
@@ -11961,6 +11990,7 @@
   "b5eb24cc6aeb6393": ["Éditeur : ", ["editor"]],
   "b5efabf5bfae6161": "En attente du chargement de la connexion Bottega Connect.",
   "b5f2037327e4dd8b": "Votre revue",
+  "b5fa95a459dfe3be": "Le fichier n’est pas une liste JSON valide, les raccourcis par défaut sont donc utilisés.",
   "b6131c15e4f95d82": "Le fil n’a pas pu être renommé.",
   "b614bcadc63db44f": [
     "Non authentifié sur ce serveur. Connectez-vous avec l’outil ",
@@ -14079,6 +14109,7 @@
   "d75da1327d7c4b27": "Ajouter la copie propre aux agents",
   "d7607321ec3bd1a8": "Enregistrer",
   "d76439d85a38e5fe": "Objectif en cours",
+  "d76d3850d22344f5": "Un raccourci clavier nécessite une touche et une commande.",
   "d771ac9f7be68c82": "Assistants IA",
   "d775066d1e25943a": "Impossible de restaurer le brouillon",
   "d78cfeb7477ba03b": "Cette connexion ne peut pas lire les fichiers de l’hôte.",
@@ -15631,6 +15662,7 @@
   "ebae9b409a1fa046": "Open VSX a renvoyé un manifeste anormalement volumineux.",
   "ebb18a7a7d62c401": "Approuvée",
   "ebb735b9586017cf": "Obtenez une visite de la modification, avec des extraits de code et des notes sur ce qui mérite un examen attentif.",
+  "ebc3309f59fae7d9": "La condition « when » n’est pas valide.",
   "ebd4ab6ce2d5cbed": "Utiliser les paramètres de modèle du fil",
   "ebd6825142d780bb": "Afficher le code de l’appareil",
   "ebdbdde697bb064d": "La passerelle MCP est désactivée, les agents n'utilisent donc pas ces connexions.",

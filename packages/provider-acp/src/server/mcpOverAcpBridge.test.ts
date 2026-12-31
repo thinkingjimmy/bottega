@@ -223,7 +223,7 @@ describe("AcpMcpOverAcpBridge", () => {
           return Response.json({ error: "invalid_mcp_credential" }, { status: 401 });
         },
       });
-      const { connectionId } = yield* bridge.connect({ serverId: "t3-code" });
+      const { connectionId } = yield* bridge.connect({ serverId: "bottega" });
 
       const rpcFailure = yield* bridge
         .message({ connectionId, method: "unknown/method" })
@@ -248,7 +248,7 @@ describe("AcpMcpOverAcpBridge", () => {
         .pipe(Effect.flip);
       expect(toAcpRequestError(httpFailure).toProtocolError()).toEqual({
         code: -32603,
-        message: "T3 Code MCP endpoint responded with HTTP 401.",
+        message: "Bottega MCP endpoint responded with HTTP 401.",
       });
     }),
   );

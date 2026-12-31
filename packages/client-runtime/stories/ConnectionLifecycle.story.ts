@@ -349,7 +349,7 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
   );
 
   it.effect(
-    "a route that answers no upgrade makes way for T3 Connect after its ticket socket",
+    "a route that answers no upgrade makes way for Bottega Connect after its ticket socket",
     () => {
       const relay = "https://two-routes.example.test";
       const direct = "http://192.168.1.60:3773";
@@ -1958,6 +1958,8 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         Story.advance("3 minutes"),
         expectStage("preparing"),
         Story.advance("62 seconds"),
+        // bottega: Bottega waits for the WebSocket handshake (awaitOpen) before reporting synchronizing.
+        Story.settle(),
         expectStage("synchronizing"),
         prepareAt(nextOrigin, 0),
         Story.advance("91 seconds"),

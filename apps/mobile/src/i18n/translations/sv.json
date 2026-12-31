@@ -1018,6 +1018,19 @@
   ],
   "10de548c96c85de5": "Returtangent",
   "10f5f1cd2604f6b7": "Test",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Ändringsbegäranden i stacken",
+        "mr": "Merge requests i stacken",
+        "other": "Pull requests i stacken"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Tillåt kommentarer, sammanslagning och andra PR-åtgärder",
   "111753b9d199c017": [
     [
@@ -1164,6 +1177,19 @@
   "13e193600720c760": "Sidochatten startades inte",
   "13f7bdd4cffdd47c": "Modellen är inte tillgänglig. Öppna modellinställningarna.",
   "140118abcfb24271": "Spelar in video",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Ändringsbegäranden",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Använd miljö",
   "142615b813f083e3": "HTTP-status",
   "142d07ac24cf9c1d": "Det gick inte att läsa in enheterna",
@@ -2940,6 +2966,7 @@
   "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
   "2e7e31ce49484ffa": ["Öppnar tråden. Svep åt vänster för att visa ", ["actions"], "."],
   "2ea75752b27ee653": ["Öppna olöst diskussion i ", ["path"]],
+  "2ecc9d24e7f62de7": "Den här posten är inte ett giltigt kortkommando.",
   "2ed828f101ee52bf": "Filtrera efter etikett",
   "2ee673f4bfdda8d7": [
     [
@@ -5466,6 +5493,7 @@
     ["environment"],
     ". Ditt mål för diktering förblir detsamma."
   ],
+  "579b0da24c1396aa": "Det här är inte en giltig tangentkombination.",
   "57a1575cbe5059e2": "Det gick inte att flytta mappen. Försök igen.",
   "57a2b2f0a8bbe64e": [
     "Reläet avvisade beviset för publicering av agentaktivitet (",
@@ -6377,6 +6405,7 @@
   "67e986f069cdaa44": "Öppna i Safari",
   "67f0f24add51966c": "Följ och styr enheter som är öppna i den här tråden",
   "67f3bf55b1e3c2b9": "Kunde inte återställa granskningsutkast. Öppna skärmen igen för att försöka på nytt.",
+  "67f54f9cebcddff3": "Den här versionen av Bottega har inget kommando med det här namnet.",
   "67f96a9db7400aa3": "Ta bort från utkastet",
   "67fcf7c0cfe9aba4": "Användningsgränser är inte tillgängliga",
   "67fd501fd7aa6a46": "Den skannade QR-koden kändes inte igen.",
@@ -11836,6 +11865,7 @@
   "b5eb24cc6aeb6393": ["Redigerare: ", ["editor"]],
   "b5efabf5bfae6161": "Väntar på att inloggningen till Bottega Connect ska laddas.",
   "b5f2037327e4dd8b": "Din granskning",
+  "b5fa95a459dfe3be": "Filen är inte en giltig JSON-lista, så standardkortkommandona används.",
   "b6131c15e4f95d82": "Tråden kunde inte byta namn.",
   "b614bcadc63db44f": [
     "Inte autentiserad på den här servern. Logga in med verktyget ",
@@ -13931,6 +13961,7 @@
   "d75da1327d7c4b27": "Lägg till agenternas egen kopia",
   "d7607321ec3bd1a8": "Spara",
   "d76439d85a38e5fe": "Arbetar mot målet",
+  "d76d3850d22344f5": "Ett kortkommando behöver både en tangent och ett kommando.",
   "d771ac9f7be68c82": "AI-hjälpare",
   "d775066d1e25943a": "Kunde inte återställa utkastet",
   "d78cfeb7477ba03b": "Den här anslutningen kan inte läsa värdens filer.",
@@ -15448,6 +15479,7 @@
   "ebae9b409a1fa046": "Open VSX returnerade ett oväntat stort manifest.",
   "ebb18a7a7d62c401": "Godkänd",
   "ebb735b9586017cf": "Få en rundtur i ändringen, med kodutdrag och anteckningar om vad som behöver granskas närmare.",
+  "ebc3309f59fae7d9": "Villkoret ”when” är ogiltigt.",
   "ebd4ab6ce2d5cbed": "Använd trådens modellinställningar",
   "ebd6825142d780bb": "Visa enhetskod",
   "ebdbdde697bb064d": "MCP-gatewayen är avstängd, så agenter använder inte de här inloggningarna.",

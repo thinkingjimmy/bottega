@@ -951,7 +951,7 @@ const decodeSettingsEnv = Schema.decodeUnknownEffect(
 const decodeLaunchArgSettingsEnv = Schema.decodeUnknownOption(SettingsEnv);
 
 /**
- * The `env` values T3 Code reads from Claude's user and managed settings; later files win.
+ * The `env` values Bottega reads from Claude's user and managed settings; later files win.
  * `launchArgEnv` is the `env` of `--settings`, which ranks between them.
  */
 export const readClaudeSettingsEnv = Effect.fn("readClaudeSettingsEnv")(function* (

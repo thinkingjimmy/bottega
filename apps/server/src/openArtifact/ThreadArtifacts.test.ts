@@ -166,6 +166,7 @@ function setup() {
       requestReveal: ({ threadId, tabId }) =>
         Effect.sync(() => {
           revealed.push({ threadId, tabId });
+          return { offscreen: Effect.void };
         }),
     }),
   );

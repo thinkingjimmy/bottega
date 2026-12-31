@@ -286,7 +286,13 @@ describe("snapshot destination ownership", () => {
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
       mimeType: "image/png" as const,
       sizeBytes: 68,
-      source: { kind: "snap-shot" as const, capturedAt: "2026-09-01T00:00:00.000Z" },
+      // bottega: Bottega validates persisted drafts against the full SnapShotSource schema until a97b76c0a41 lands.
+      source: {
+        kind: "snap-shot" as const,
+        capturedAt: "2026-09-01T00:00:00.000Z",
+        appName: "Editor",
+        windowTitle: "main.ts",
+      },
     };
     let routeIsDraft = true;
     vi.mocked(useHandleNewThread).mockImplementation(() => ({
@@ -387,7 +393,13 @@ describe("snapshot destination ownership", () => {
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
       mimeType: "image/png" as const,
       sizeBytes: 68,
-      source: { kind: "snap-shot" as const, capturedAt: "2026-09-01T00:00:00.000Z" },
+      // bottega: Bottega validates persisted drafts against the full SnapShotSource schema until a97b76c0a41 lands.
+      source: {
+        kind: "snap-shot" as const,
+        capturedAt: "2026-09-01T00:00:00.000Z",
+        appName: "Editor",
+        windowTitle: "main.ts",
+      },
     };
     let pending = false;
     let receive: ((event: DesktopSnapShotEvent) => void) | undefined;
@@ -475,7 +487,13 @@ describe("snapshot destination ownership", () => {
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=",
       mimeType: "image/png" as const,
       sizeBytes: 68,
-      source: { kind: "snap-shot" as const, capturedAt: "2026-09-01T00:00:00.000Z" },
+      // bottega: Bottega validates persisted drafts against the full SnapShotSource schema until a97b76c0a41 lands.
+      source: {
+        kind: "snap-shot" as const,
+        capturedAt: "2026-09-01T00:00:00.000Z",
+        appName: "Editor",
+        windowTitle: "main.ts",
+      },
     };
     let pending = false;
     let receive: ((event: DesktopSnapShotEvent) => void) | undefined;

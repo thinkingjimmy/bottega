@@ -1016,6 +1016,19 @@
   ],
   "10de548c96c85de5": "Tecla Retorno",
   "10f5f1cd2604f6b7": "Prueba",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Solicitudes de cambios en la pila",
+        "mr": "Merge requests en la pila",
+        "other": "Pull requests en la pila"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Permitir comentar, fusionar y realizar otras acciones en PR",
   "111753b9d199c017": [
     [
@@ -1162,6 +1175,19 @@
   "13e193600720c760": "Chat lateral no iniciado",
   "13f7bdd4cffdd47c": "Modelo no disponible. Abre los ajustes del modelo.",
   "140118abcfb24271": "Grabando vídeo",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Solicitudes de cambios",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Usar entorno",
   "142615b813f083e3": "Estado HTTP",
   "142d07ac24cf9c1d": "No se pudieron cargar los dispositivos",
@@ -2956,6 +2982,7 @@
   ],
   "2e7e31ce49484ffa": ["Abre el hilo. Desliza a la izquierda para ver ", ["actions"], "."],
   "2ea75752b27ee653": ["Abrir la conversación sin resolver en ", ["path"]],
+  "2ecc9d24e7f62de7": "Esta entrada no es un atajo de teclado válido.",
   "2ed828f101ee52bf": "Filtrar por etiqueta",
   "2ee673f4bfdda8d7": [
     [
@@ -5507,6 +5534,7 @@
     ["environment"],
     ". El destino de tu dictado no cambia."
   ],
+  "579b0da24c1396aa": "Esta combinación de teclas no es válida.",
   "57a1575cbe5059e2": "No se pudo mover la carpeta. Inténtalo de nuevo.",
   "57a2b2f0a8bbe64e": [
     "El relay rechazó la prueba de publicación de actividad de agentes (",
@@ -6436,6 +6464,7 @@
   "67e986f069cdaa44": "Abrir en Safari",
   "67f0f24add51966c": "Mira y controla los dispositivos abiertos en este hilo",
   "67f3bf55b1e3c2b9": "No se pudieron restaurar los borradores de revisión. Vuelve a abrir esta pantalla para reintentarlo.",
+  "67f54f9cebcddff3": "Esta versión de Bottega no tiene ningún comando con este nombre.",
   "67f96a9db7400aa3": "Quitar del borrador",
   "67fcf7c0cfe9aba4": "Límites de uso no disponibles",
   "67fd501fd7aa6a46": "No se reconoció el código QR escaneado.",
@@ -11936,6 +11965,7 @@
   "b5eb24cc6aeb6393": ["Editor: ", ["editor"]],
   "b5efabf5bfae6161": "Esperando a que cargue el inicio de sesión de Bottega Connect.",
   "b5f2037327e4dd8b": "Tu revisión",
+  "b5fa95a459dfe3be": "El archivo no es una lista JSON válida, así que se usan los atajos predeterminados.",
   "b6131c15e4f95d82": "No se pudo renombrar el hilo.",
   "b614bcadc63db44f": [
     "No autenticado en este servidor. Inicia sesión con la herramienta ",
@@ -14046,6 +14076,7 @@
   "d75da1327d7c4b27": "Añadir la copia propia de los agentes",
   "d7607321ec3bd1a8": "Guardar",
   "d76439d85a38e5fe": "Persiguiendo el objetivo",
+  "d76d3850d22344f5": "Un atajo de teclado necesita una tecla y un comando.",
   "d771ac9f7be68c82": "Asistentes de IA",
   "d775066d1e25943a": "No se pudo restaurar el borrador",
   "d78cfeb7477ba03b": "Esta conexión no puede leer archivos del host.",
@@ -15589,6 +15620,7 @@
   "ebae9b409a1fa046": "Open VSX devolvió un manifiesto inesperadamente grande.",
   "ebb18a7a7d62c401": "Aprobada",
   "ebb735b9586017cf": "Obtén un recorrido por el cambio, con fragmentos de código y notas sobre lo que merece una revisión más detenida.",
+  "ebc3309f59fae7d9": "La condición «when» no es válida.",
   "ebd4ab6ce2d5cbed": "Usar los ajustes de modelo del hilo",
   "ebd6825142d780bb": "Mostrar código del dispositivo",
   "ebdbdde697bb064d": "La pasarela MCP está desactivada, así que los agentes no usan estos inicios de sesión.",

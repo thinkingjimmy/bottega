@@ -1039,6 +1039,19 @@
   ],
   "10de548c96c85de5": "Klawisz Enter",
   "10f5f1cd2604f6b7": "Test",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Zgłoszenia zmian w stosie",
+        "mr": "Merge requesty w stosie",
+        "other": "Pull requesty w stosie"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1106ec7a22d9ec05": "Zezwalaj na komentowanie, scalanie i inne akcje na PR",
   "111753b9d199c017": [
     [
@@ -1191,6 +1204,19 @@
   "13e193600720c760": "Czat boczny nie został rozpoczęty",
   "13f7bdd4cffdd47c": "Model niedostępny. Otwórz ustawienia modelu.",
   "140118abcfb24271": "Nagrywanie wideo",
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Zgłoszenia zmian",
+        "mr": "Merge requesty",
+        "other": "Pull requesty"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1409add0e5c69e07": "Użyj środowiska",
   "142615b813f083e3": "Status HTTP",
   "142d07ac24cf9c1d": "Could not load devices",
@@ -3060,6 +3086,7 @@
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
   "2e7e31ce49484ffa": ["Otwiera wątek. Przesuń w lewo, aby zobaczyć akcje ", ["actions"], "."],
   "2ea75752b27ee653": ["Otwórz nierozwiązaną dyskusję w ", ["path"]],
+  "2ecc9d24e7f62de7": "Ten wpis nie jest prawidłowym skrótem klawiszowym.",
   "2ed828f101ee52bf": "Filtruj według etykiety",
   "2ee673f4bfdda8d7": [
     [
@@ -5748,6 +5775,7 @@
     ["environment"],
     ". Twoje miejsce docelowe dyktowania pozostaje bez zmian."
   ],
+  "579b0da24c1396aa": "To nie jest prawidłowa kombinacja klawiszy.",
   "57a1575cbe5059e2": "Nie udało się przenieść folderu. Spróbuj ponownie.",
   "57a2b2f0a8bbe64e": ["Relay odrzucił dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Załącz plik ponownie i ponów.",
@@ -6709,6 +6737,7 @@
   "67e986f069cdaa44": "Otwórz w Safari",
   "67f0f24add51966c": "Oglądaj i kontroluj urządzenia otwarte w tym wątku",
   "67f3bf55b1e3c2b9": "Nie udało się przywrócić szkiców przeglądu. Otwórz ponownie ten ekran, aby spróbować ponownie.",
+  "67f54f9cebcddff3": "Ta wersja Bottega nie ma polecenia o tej nazwie.",
   "67f96a9db7400aa3": "Usuń ze szkicu",
   "67fcf7c0cfe9aba4": "Limity użycia niedostępne",
   "67fd501fd7aa6a46": "Zeskanowany kod QR nie został rozpoznany.",
@@ -12698,6 +12727,7 @@
   "b5eb24cc6aeb6393": ["Edytor: ", ["editor"]],
   "b5efabf5bfae6161": "Oczekiwanie na wczytanie logowania Bottega Connect.",
   "b5f2037327e4dd8b": "Twój przegląd",
+  "b5fa95a459dfe3be": "Plik nie jest prawidłową listą JSON, więc używane są skróty domyślne.",
   "b6131c15e4f95d82": "Nie udało się zmienić nazwy wątku.",
   "b614bcadc63db44f": [
     "Brak uwierzytelnienia na tym serwerze. Zaloguj się narzędziem ",
@@ -14977,6 +15007,7 @@
   "d75da1327d7c4b27": "Dodaj własną kopię agentów",
   "d7607321ec3bd1a8": "Zapisz",
   "d76439d85a38e5fe": "Realizowanie celu",
+  "d76d3850d22344f5": "Skrót klawiszowy wymaga klawisza i polecenia.",
   "d771ac9f7be68c82": "Pomocnicy AI",
   "d775066d1e25943a": "Nie udało się przywrócić szkicu",
   "d78cfeb7477ba03b": "To połączenie nie może odczytać plików hosta.",
@@ -16676,6 +16707,7 @@
   "ebae9b409a1fa046": "Open VSX zwróciło nieoczekiwanie duży manifest.",
   "ebb18a7a7d62c401": "Zatwierdzone",
   "ebb735b9586017cf": "Zdobądź oprowadzanie po zmianie, z fragmentami kodu i uwagami o tym, co wymaga bliższego spojrzenia.",
+  "ebc3309f59fae7d9": "Warunek „when” jest nieprawidłowy.",
   "ebd4ab6ce2d5cbed": "Użyj ustawień modelu wątku",
   "ebd6825142d780bb": "Pokaż kod urządzenia",
   "ebdbdde697bb064d": "Brama MCP jest wyłączona, więc agenci nie korzystają z tych logowań.",

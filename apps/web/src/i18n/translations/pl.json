@@ -1948,6 +1948,19 @@
   "10ef14f13785260e": "Krótki opis (opcjonalny)",
   "10f133661b6c6ca9": "Kopiuj link: Prawy panel lub wątek",
   "10f20fe7ed18a8e2": "Anuluj odpowiedź",
+  "10fc810bc2db5c6f": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Zgłoszenia zmian w stosie",
+        "mr": "Merge requesty w stosie",
+        "other": "Pull requesty w stosie"
+      }
+    ],
+    ": ",
+    ["count"]
+  ],
   "1101a5eddb2993e3": "maszyna glif panel boczny mac mini studio laptop pulpit serwer chmura vm",
   "1108860eb12b1a2c": "Proaktywnie otwieraj panele subagentów, pull requestów i zmian",
   "111753b9d199c017": [
@@ -2202,6 +2215,19 @@
     "Scan on your phone to open Bottega, or sign in with ",
     ["email"],
     " on another computer. It will appear automatically."
+  ],
+  "14068ea29f98b30d": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Zgłoszenia zmian",
+        "mr": "Merge requesty",
+        "other": "Pull requesty"
+      }
+    ],
+    ": ",
+    ["count"]
   ],
   "140f925c1dd71f41": [
     "Wiersz ",
@@ -2486,6 +2512,7 @@
   "160d93ef2683463c": "Wszystkie komputery",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Przeszukiwanie plików obszaru roboczego...",
+  "162c82a0ade7946a": "Bottega ignoruje te wpisy w keybindings.json, dopóki nie zostaną poprawione lub usunięte.",
   "163aa3184d15d881": "Liczba dni przechowywania",
   "163de303cac06994": "Na pasku bocznym wybierz „Dodaj do grupy…” lub „Przenieś do grupy…” (w „Uporządkuj”, jeśli jest widoczne). Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "1643933e3ad3ea2c": "Wczytaj nowe commity",
@@ -5206,6 +5233,7 @@
   "2ec0d5108fd6cebe": "Nie ma jeszcze workflowów. Utwórz tu pierwszy plik albo poproś agenta, żeby napisał jeden w tym folderze.",
   "2ec3448d40aa5a90": "Nie można dodać projektu",
   "2ecc2a03a970aa21": "Nie udało się otworzyć pliku",
+  "2ecc9d24e7f62de7": "Ten wpis nie jest prawidłowym skrótem klawiszowym.",
   "2ecca76dafee06b1": "Odczytywanie połączonych środowisk wykonawczych.",
   "2ece3d2e0fae668d": [
     "Nie udało się zaimportować z ",
@@ -6911,6 +6939,7 @@
   "3bf1007d65221692": "Użyj osobnego modelu agenta zapisu kontroli wersji",
   "3bf1ba2ab26827d9": "Tylko osoba z uprawnieniami do zapisu na tym komputerze może potwierdzić lub odrzucić.",
   "3bf9b2cb312e39fe": "Wpisz wyświetlony kod parowania",
+  "3bfbac24e037f28e": ["Wpis ", ["position"]],
   "3bfe4434da15fb9b": [
     ["label"],
     " runs Bottega ",
@@ -9163,6 +9192,7 @@
   "4d6851557ad60082": "Niezacommitowane zmiany",
   "4d6e99a8f2d89906": "Otwórz ustawienia dostawcy",
   "4d6f7abb7c73b034": "Stos",
+  "4d76c55c33a91e34": ["Jeszcze ", ["count"]],
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
   "4d836caee93982be": "Wybierz komputer, który zostaje",
   "4d8e39af5dac3ee2": "Wszystkie języki",
@@ -10417,6 +10447,7 @@
   "5795a0816a769bb2": "Pokaż źródło HTML",
   "5795cd10781afc7a": "Pairing code or pairing link",
   "579a261154e2db62": "Skopiuj adres URL MCP",
+  "579b0da24c1396aa": "To nie jest prawidłowa kombinacja klawiszy.",
   "57a1ed5a183f619f": [["reason"], " Usuń kafelek albo załącz plik ponownie."],
   "57a2b2f0a8bbe64e": ["Relay odrzuciło dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57b2f819950c1dde": "Nie udało się usunąć danych profilu. Spróbuj ponownie.",
@@ -10726,6 +10757,7 @@
   "5a8eb023f363e0d8": "Połącz środowisko, aby zarządzać zaplanowanymi zadaniami.",
   "5a9071da109c45cb": "Ten plik motywu nie jest prawidłowym formatem JSON.",
   "5a91caa9e89d9378": "Definicje",
+  "5aa493a690b9b832": "Niektóre skróty klawiszowe zostały zignorowane",
   "5aaf480417b0d0a1": "Procesy",
   "5ab1f686fa08b0b2": "Plan określa, na ilu komputerach może być włączone zdalne sterowanie. Telefony, tablety i komputery, z których ich używasz, są bezpłatne.",
   "5ab46cb99970414f": "Przechwycone wyjście terminala",
@@ -12229,6 +12261,7 @@
     ["number"],
     " - Otwarty"
   ],
+  "67f54f9cebcddff3": "Ta wersja Bottega nie ma polecenia o tej nazwie.",
   "67f766e89d72d0c8": "Rozgrupuj wątki",
   "67f96a9db7400aa3": "Usuń z wersji roboczej",
   "67fd0f2e7d873a41": "Backend WSL zatrzyma się. Wątki i projekty otwarte na WSL pozostają bezpieczne w dystrybucji, ale będą niedostępne w Bottega do czasu ponownego włączenia WSL.",
@@ -18034,6 +18067,7 @@
   "99020a2649fd8ba8": "Daj nam gwiazdkę na GitHubie, żebyśmy wiedzieli!",
   "99054ade1160b33f": "Agenci z ACP Registry, otwartej listy agentów kodujących.",
   "9906104070d69f39": "Diagnostyka trace",
+  "9907cee303e52631": "Nie udało się odczytać skrótów klawiszowych",
   "99143ca58211f28b": "Ukryj udane",
   "9915572f1f5d2fac": ["Do tej pory zostało ", ["timeLeft"], "%"],
   "9918143fb25b59c9": "Sekcje ustawień",
@@ -21585,6 +21619,7 @@
   "b5efabf5bfae6161": "Oczekiwanie na załadowanie logowania Bottega Connect.",
   "b5efb85b6c107222": "Anuluj nowy skrót klawiszowy",
   "b5f3ce16ca9e62f8": "Uprawnienia skrótu",
+  "b5fa95a459dfe3be": "Plik nie jest prawidłową listą JSON, więc używane są skróty domyślne.",
   "b5fcf7e670a2760b": "Wszystkie checkouty",
   "b61178c878fa19de": "Działania",
   "b614bcadc63db44f": [
@@ -21731,6 +21766,7 @@
     ["count"],
     " próbach."
   ],
+  "b7a65aa632e54eb0": "Pokaż w ustawieniach",
   "b7a7f16b7321aaf2": "przepraszam",
   "b7aabade6ad73139": "Usuń wiersz",
   "b7ad414eeeaf5de6": "Nie można teraz anulować tego przenoszenia.",
@@ -25680,6 +25716,7 @@
   "d76787f796274a3c": ["Odepnąć wątek \\\"", ["title"], "\\\"?"],
   "d76b0cdb99764c73": "Importowanie",
   "d76cb55304e8b30c": "Nie udało się skopiować identyfikatora wątku opinii Codex do schowka.",
+  "d76d3850d22344f5": "Skrót klawiszowy wymaga klawisza i polecenia.",
   "d76d3bb57c9694be": "Could not remove bottega",
   "d780d43aa8c7b11b": [
     "Ponieważ ",
@@ -27533,7 +27570,6 @@
     ". Przywróć dostęp do folderu i sprawdź ponownie."
   ],
   "e7ed649228ac3e85": ["Nie udało się odczytać stanu linku chmury środowiska: ", ["detail"]],
-  "e7f16bdbdf14c95c": "Nieprawidłowa konfiguracja skrótów klawiszowych",
   "e7f34f4a3a1ad8ad": "Zatrzymaj subagenta",
   "e7f7a1847aaf1a15": "Nie znaleziono mikrofonu",
   "e7fa4b36cd271dda": "Automatyczne balansowanie",
@@ -28040,6 +28076,7 @@
     ],
     " cofający zmiany"
   ],
+  "ebc3309f59fae7d9": "Warunek „when” jest nieprawidłowy.",
   "ebca1b949acd0b6f": [
     "Następny: ",
     {

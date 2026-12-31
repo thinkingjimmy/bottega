@@ -61,6 +61,16 @@ const persistedToken = (
     ...(input.descriptor !== undefined ? { descriptor: input.descriptor } : {}),
   });
 
+const expectAuthorized = (
+  result: RemoteEnvironmentAuthorization.AuthorizedSocket,
+): RemoteEnvironmentAuthorization.AuthorizedRemoteEnvironment => {
+  expect("withTicket" in result).toBe(false);
+  if ("withTicket" in result) {
+    throw new Error("Expected direct AuthorizedRemoteEnvironment result");
+  }
+  return result;
+};
+
 describe("RemoteEnvironmentAuthorization", () => {
   // bottega: The sign-in id goes only on the Connect exchange, never to paired servers.
   it.effect.each([
@@ -81,12 +91,14 @@ describe("RemoteEnvironmentAuthorization", () => {
         ...(signInId !== undefined ? { signInId } : {}),
       });
 
-      const authorized = yield* Effect.gen(function* () {
-        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-        return yield* remote.authorizeDpop({
-          expectedEnvironmentId: ENVIRONMENT_ID,
-        });
-      }).pipe(Effect.provide(harness.layer));
+      const authorized = expectAuthorized(
+        yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({
+            expectedEnvironmentId: ENVIRONMENT_ID,
+          });
+        }).pipe(Effect.provide(harness.layer)),
+      );
 
       expect(authorized.socketUrl).toContain("wsTicket=signin-ticket");
       expect(presentedSignInId).toBe(signInId ?? null);
@@ -109,10 +121,12 @@ describe("RemoteEnvironmentAuthorization", () => {
           directDpopWebSocketHeaders: true,
         });
 
-        const dpop = yield* Effect.gen(function* () {
-          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
-        }).pipe(Effect.provide(harness.layer));
+        const dpop = expectAuthorized(
+          yield* Effect.gen(function* () {
+            const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+            return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+          }).pipe(Effect.provide(harness.layer)),
+        );
 
         expect(dpop.socketUrl).toBe(`${ENDPOINT.wsBaseUrl}/ws`);
         expect(dpop.socketHeaders).toEqual({
@@ -159,10 +173,12 @@ describe("RemoteEnvironmentAuthorization", () => {
           connectDirectRenewal: true,
         });
 
-        const renewed = yield* Effect.gen(function* () {
-          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
-        }).pipe(Effect.provide(directHarness.layer));
+        const renewed = expectAuthorized(
+          yield* Effect.gen(function* () {
+            const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+            return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+          }).pipe(Effect.provide(directHarness.layer)),
+        );
 
         expect(renewed.httpAuthorization).toMatchObject({
           _tag: "Dpop",
@@ -196,10 +212,12 @@ describe("RemoteEnvironmentAuthorization", () => {
           connectDirectRenewal: true,
         });
 
-        const fresh = yield* Effect.gen(function* () {
-          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
-        }).pipe(Effect.provide(fallbackHarness.layer));
+        const fresh = expectAuthorized(
+          yield* Effect.gen(function* () {
+            const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+            return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+          }).pipe(Effect.provide(fallbackHarness.layer)),
+        );
 
         expect(fresh.httpAuthorization).toMatchObject({
           _tag: "Dpop",
@@ -309,10 +327,12 @@ describe("RemoteEnvironmentAuthorization", () => {
           directDpopWebSocketHeaders: true,
         });
 
-        const authorized = yield* Effect.gen(function* () {
-          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
-        }).pipe(Effect.provide(harness.layer));
+        const authorized = expectAuthorized(
+          yield* Effect.gen(function* () {
+            const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+            return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+          }).pipe(Effect.provide(harness.layer)),
+        );
 
         expect(authorized.descriptor).toEqual(updatedDescriptor);
         expect(requestsTo(harness, "/.well-known/t3/environment")).toBe(1);
@@ -403,10 +423,12 @@ describe("RemoteEnvironmentAuthorization", () => {
           expectedToken,
         );
 
-        const retry = yield* Effect.gen(function* () {
-          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
-        }).pipe(Effect.provide(harness.layer));
+        const retry = expectAuthorized(
+          yield* Effect.gen(function* () {
+            const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+            return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+          }).pipe(Effect.provide(harness.layer)),
+        );
 
         expect(retry.socketUrl).toContain("wsTicket=recovered-ticket");
         expect(yield* Ref.get(harness.bootstrapCalls)).toBe(expectedBootstrapCalls);
