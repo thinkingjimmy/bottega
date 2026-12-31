@@ -8,11 +8,11 @@
 
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A synchronous release command.
 import * as NodeChildProcess from "node:child_process";
-import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
+import { prepareMobileSource } from "./bottega-mobile-archive.ts";
 import { mobileRelease } from "./bottega-mobile-release.ts";
 
 const profile = "device-apk";
@@ -22,65 +22,6 @@ function buildId(id: unknown): string {
     throw new Error("Missing or invalid EAS build ID.");
   }
   return id;
-}
-
-function git(...args: string[]) {
-  return NodeChildProcess.execFileSync(
-    "git",
-    ["--no-lazy-fetch", "--no-replace-objects", ...args],
-    {
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-    },
-  );
-}
-
-function verifySource(root: string, commit: string, override?: string) {
-  const blobs = git("ls-tree", "--full-tree", "-rz", commit).split("\0").filter(Boolean);
-  const expectedFiles = new Set<string>();
-  for (const entry of blobs) {
-    const match = /^(100644|100755|120000) blob ([a-f0-9]{40})\t(.+)$/.exec(entry);
-    if (!match) throw new Error("Unexpected entry in the frozen source.");
-    const [, mode, expected, name] = match;
-    if (
-      !name ||
-      /(^|\/)(\.env(?!\.example$)(\..*)?|\.npmrc|credentials\.json|.*\.(jks|keystore|p12))$/i.test(
-        name,
-      )
-    ) {
-      throw new Error("Refusing to upload private configuration.");
-    }
-    const file = NodePath.join(root, name);
-    expectedFiles.add(file);
-    const link = mode === "120000";
-    if (
-      NodeFS.lstatSync(file).isSymbolicLink() !== link ||
-      !NodeFS.realpathSync(file).startsWith(root + NodePath.sep)
-    ) {
-      throw new Error(`Link leaves the frozen source: ${name}`);
-    }
-    const bytes = link ? NodeFS.readlinkSync(file, "buffer") : NodeFS.readFileSync(file);
-    if (override && name === "apps/mobile/eas.json") {
-      if (bytes.toString() !== override) throw new Error("Unexpected APK build profile.");
-      continue;
-    }
-    const digest = NodeCrypto.createHash("sha1")
-      .update(`blob ${bytes.length}\0`)
-      .update(bytes)
-      .digest("hex");
-    if (digest !== expected) throw new Error(`Source mismatch: ${name}`);
-  }
-  // The EAS no-VCS client always excludes node_modules. Reject every other extra file.
-  function checkDirectory(dir: string) {
-    for (const entry of NodeFS.readdirSync(dir, { withFileTypes: true })) {
-      const file = NodePath.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== "node_modules") checkDirectory(file);
-      } else if (!expectedFiles.has(file)) throw new Error(`Unexpected upload file: ${entry.name}`);
-    }
-  }
-  checkDirectory(root);
-  return blobs.length;
 }
 
 function main() {
@@ -97,43 +38,7 @@ function main() {
   const runs = submit ? release.runs : NodeOS.tmpdir();
   if (submit) NodeFS.mkdirSync(runs, { recursive: true });
   using temp = NodeFS.mkdtempDisposableSync(NodePath.join(runs, `android-release-${version}-`));
-  const root = NodePath.join(NodeFS.realpathSync(temp.path), "source");
-  const archive = NodePath.join(temp.path, "source.tar");
-  NodeFS.mkdirSync(root);
-  git("archive", "--format=tar", `--output=${archive}`, commit);
-  NodeChildProcess.execFileSync("tar", ["-xf", archive, "-C", root]);
-  const verifiedTrackedBlobsBeforePackaging = verifySource(root, commit);
-  const mobile = NodePath.join(root, "apps/mobile");
-  const configFile = NodePath.join(mobile, "eas.json");
-  const config = JSON.parse(NodeFS.readFileSync(configFile, "utf8"));
-  if (
-    config.cli.appVersionSource !== "remote" ||
-    config.build.production.env.APP_VARIANT !== "production"
-  ) {
-    throw new Error("Expected the production profile with remote build numbers.");
-  }
-  config.build[profile] = {
-    extends: "production",
-    environment: "production",
-    distribution: "internal",
-    autoIncrement: true,
-    credentialsSource: "remote",
-    env: { T3CODE_MOBILE_VERSION: version },
-    android: {
-      buildType: "apk",
-      gradleCommand: ":app:assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease",
-    },
-  };
-  const configBytes = JSON.stringify(config, null, 2) + "\n";
-  NodeFS.writeFileSync(configFile, configBytes);
-  const source = {
-    version,
-    commit,
-    gitTree: git("rev-parse", `${commit}^{tree}`).trim(),
-    verifiedTrackedBlobsBeforePackaging,
-    buildOnlyOverride: "apps/mobile/eas.json device-apk profile extends production",
-    easConfigSHA256: NodeCrypto.createHash("sha256").update(configBytes).digest("hex"),
-  };
+  const { mobile, source, easEnv, install } = prepareMobileSource(release, temp.path, profile);
   if (!submit) return { status: "preview", ...source };
 
   const evidence = NodePath.join(release.evidence, "android");
@@ -172,25 +77,7 @@ function main() {
     }
   }
 
-  const { PATH, HOME, TMPDIR, LANG } = process.env;
-  const env = { PATH, HOME, TMPDIR, LANG, CI: "1" };
-  NodeChildProcess.execFileSync(
-    "vp",
-    [
-      "install",
-      "--frozen-lockfile",
-      "--ignore-scripts",
-      "--prefer-offline",
-      "--filter",
-      "@t3tools/mobile...",
-    ],
-    {
-      cwd: root,
-      env,
-      stdio: "pipe",
-    },
-  );
-  verifySource(root, commit, configBytes);
+  install();
   function eas(...args: string[]): Record<string, unknown> | undefined {
     const view = args[0] === "build:view";
     const result = NodeChildProcess.spawnSync(
@@ -202,15 +89,7 @@ function main() {
         cwd: mobile,
         encoding: "utf8",
         maxBuffer: 8 * 1024 * 1024,
-        env: {
-          ...env,
-          EXPO_TOKEN: process.env.EXPO_TOKEN,
-          EXPO_NO_TELEMETRY: "1",
-          EXPO_NO_DOTENV: "1",
-          EAS_PROJECT_ROOT: root,
-          EAS_NO_VCS: "1",
-          NODE_USE_SYSTEM_CA: "1",
-        },
+        env: easEnv,
       },
     );
     if (result.status !== 0)

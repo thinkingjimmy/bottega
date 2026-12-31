@@ -95,6 +95,27 @@ A candidate builds once and is published as it is; nothing is built twice.
 4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
 5. After verifying publication, the live website and any requested device installs, [finish local cache cleanup](#local-build-cache) on the build Mac. This also applies to desktop-only releases.
 
+### Mobile versions and store builds
+
+Use the desktop version `X.Y.Z` for all mobile packages in that release, including iPhone, iPad, TestFlight, APK and AAB. Start device builds with the frozen desktop commit and `VERSION`. For a later mobile build, use the published desktop tag and its exact commit. A newer `main` needs its own desktop release. Mobile may skip desktop versions. Desktop publication does not wait for a store.
+
+Keep iOS `CFBundleVersion` and Android `versionCode` independent. Before switching between local and EAS builds, check the last number used for that app on that platform, including installed builds and pending uploads. Advance a lagging counter before the next build. Never lower it. A rebuild of the same source keeps `X.Y.Z` and takes a new build number.
+
+Run **Bottega Mobile Build** on `main` only when requested. The workflow and the local `eas:ios:prod`, `eas:android:prod` and `eas:prod` scripts use `bottega-store-release.ts --build`. It reads the latest public desktop tag with `gh`, sets `T3CODE_MOBILE_VERSION` in a temporary EAS production profile and verifies each returned build. TestFlight inherits production. These commands stop before store submission.
+
+To stage a specific published release, set `STAGE` to a new absolute path under the release scratch space. Run the first command for local staging only. The last command starts a signed iOS build.
+
+```bash
+node scripts/bottega-store-release.ts --version "$VERSION" --commit "$SHA" --out "$STAGE"
+export EAS_PROJECT_ROOT="$STAGE/source" EAS_NO_VCS=1 EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1
+cd "$EAS_PROJECT_ROOT/apps/mobile"
+eas build --platform ios --profile testflight --non-interactive --freeze-credentials --message "Bottega $VERSION from $SHA"
+```
+
+The temporary store and device APK profiles select [Connect session tokens](connect-setup.md#session-tokens-and-legacy-jwt-templates). EAS can still have a named template for older builds. Check that the packaged `EXConstants.bundle/app.config` has the desktop version and `extra.clerk.jwtTemplate` set to `@session`. Check the relay URL and publishable key against the production configuration without logging them.
+
+For TestFlight, verify the signed IPA and both extensions against the version, build number and bundle IDs. Upload once, wait for valid processing and check internal availability in App Store Connect. Assign only the intended internal group. Keep invitations, external testing and App Store review separate. When preparing a public submission, match the App Store version record to the selected build.
+
 ### Android device build
 
 Run this only for an authorized device APK. It uploads the frozen source to the existing Expo project and allocates a remote build number. Omit `--submit` for a local source and profile check without an upload.
@@ -157,5 +178,5 @@ When the updater itself changed, also test its own path after the release: insta
 
 - No nightly channel.
 - No CLI archive and no npm package: `bottega update` needs a release mirror (`BOTTEGA_RELEASE_BASE_URL`).
-- Mobile store builds go through `mobile.yml` and EAS. The internal APK and the iOS simulator check run separately.
+- [Mobile store builds](#mobile-versions-and-store-builds) go through `mobile.yml` and EAS. The internal APK and the iOS simulator check run separately.
 - The relay goes through `relay.yml`.
