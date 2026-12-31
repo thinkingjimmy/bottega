@@ -7,10 +7,13 @@
 
 /** Stable failure details remain readable on clients without localized service errors. */
 export const mobileGenerationFailure = {
+  queue: "The queue or its AI service changed. Review the messages before sending again.",
+  schedule: "Review the AI service before enabling this task again.",
   changed: "The selected review service changed. Review the new selection and try again.",
   unavailable: "The selected service is unavailable. No fallback was used.",
 } as const;
 
+import { approvedAiFields } from "./bottegaAiSharing.ts";
 import { BaseRecordKey, BaseViewScope } from "./bottegaBaseAccess.ts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -71,6 +74,7 @@ export * from "./bottegaAppData.ts";
 export * from "./bottegaBaseAccess.ts";
 export * from "./bottegaInstalledApps.ts";
 export * from "./bottegaWorkspace.ts";
+export * from "./bottegaAiSharing.ts";
 export * from "./bottegaAppSources.ts";
 export * from "./bottegaInlineQuestions.ts";
 export * from "./bottegaDeviceNotices.ts";
@@ -1783,9 +1787,13 @@ export const AppAiLogEntry = Schema.Struct({
   instanceId: ProviderInstanceId,
   model: Schema.String,
 });
-export const AppAgentRun = Schema.Struct({
+export const AppAgentTarget = Schema.Struct({
   ...AppRef.fields,
   document: Schema.optionalKey(AppAiDocument),
+});
+export const AppAgentRun = Schema.Struct({
+  ...AppAgentTarget.fields,
+  ...approvedAiFields,
   prompt: TrimmedNonEmptyString.check(Schema.isMaxLength(100_000)),
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
 });
@@ -1920,6 +1928,7 @@ export const BottegaErrorCode = Schema.Union([
   Schema.Literals([
     "unsupported_client",
     "agent_unavailable",
+    "consent_cancelled",
     "agent_timeout",
     "schema_mismatch",
     "too_large",
@@ -2356,16 +2365,20 @@ export type OpenArtifactOpenResult = typeof OpenArtifactOpenResult.Type;
 
 export const OpenArtifactResolveChatInput = Schema.Struct({
   id: OpenArtifactId,
-  mode: Schema.Literals(["new", "reopen"]),
+  mode: Schema.Literals(["new", "reopen", "feedback"]),
+  ...approvedAiFields,
+  feedbackThreadId: Schema.optionalKey(ThreadId),
   pendingRequestId: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(128))),
   projectId: Schema.optionalKey(ProjectId),
 });
 export type OpenArtifactResolveChatInput = typeof OpenArtifactResolveChatInput.Type;
 
 export const OpenArtifactResolveChatResult = Schema.Struct({
+  feedbackModel: Schema.optionalKey(ModelSelection),
   artifact: OpenArtifactSummary,
   threadId: ThreadId,
   projectId: ProjectId,
+  feedbackRecipient: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
   pendingFeedbackDelivered: Schema.optionalKey(Schema.Boolean),
   pendingDesignOptions: Schema.optionalKey(BottegaDesignOptions),
 });

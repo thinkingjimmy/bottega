@@ -5,10 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { allowsAiService, type ApprovedAi } from "@t3tools/contracts/bottega";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { CommandId } from "@t3tools/contracts/baseSchemas";
 import {
   AppAgentRun,
+  AppAgentTarget,
   type AppRef,
   type AppSource,
   type AppThreadOrigin,
@@ -91,7 +93,9 @@ const make = Effect.gen(function* () {
     return countRunningAppTasks(source, shells);
   });
 
-  const resolve = Effect.fn("AppAgent.resolve")(function* (input: typeof AppAgentRun.Type) {
+  const resolve = Effect.fn("AppAgent.resolve")(function* (
+    input: typeof AppAgentTarget.Type & { readonly approvedAi?: ApprovedAi | undefined },
+  ) {
     const doc = input.document;
     // Installed packages can never fall through to a same-named self-published task.
     if (
@@ -153,6 +157,11 @@ const make = Effect.gen(function* () {
     const provider = providers.find((p) => p.instanceId === selected?.instanceId);
     if (!provider || !selected)
       return yield* appError("Choose an available Agent in App settings.", "agent_unavailable");
+    if (input.approvedAi && !allowsAiService([input.approvedAi.service], providers, selected))
+      return yield* appError(
+        "The App's AI service changed. Start the task again.",
+        "agent_unavailable",
+      );
     return {
       app,
       modelSelection: selected,
@@ -193,7 +202,7 @@ const make = Effect.gen(function* () {
                 : "approval-required",
             interactionMode: "default",
             workspaceStrategy: { type: "root" },
-            initialMessage: { text: input.prompt, attachments: [] },
+            initialMessage: { text: input.prompt, attachments: [], approvedAi: input.approvedAi },
             origin: { kind: "app", appId: input.appId, sourceKey: keyFor(input) },
             createdBy: "user",
             creationSource: "server",
@@ -208,7 +217,9 @@ const make = Effect.gen(function* () {
     );
   });
 
-  return { run };
+  const resolveTarget = (input: typeof AppAgentTarget.Type) =>
+    resolve(input).pipe(Effect.map(({ modelSelection }) => modelSelection));
+  return { resolveTarget, run };
 });
 
 export class AppAgent extends Context.Service<AppAgent, Effect.Success<typeof make>>()(

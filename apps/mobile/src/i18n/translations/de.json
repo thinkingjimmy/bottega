@@ -2128,6 +2128,10 @@
   "2096b2b2f4610221": "Kein Computer wurde benachrichtigt. Öffne Bottega auf diesem Gerät erneut, wenn du wieder online bist.",
   "20973d6691a119af": "Verbindung wird erneut versucht…",
   "20a81e67862a0c7b": "Titelanweisungen",
+  "20bb1834834a8d8f": [
+    ["computer"],
+    " sendet dein Feedback, relevante Projektdateien und den Chatkontext an diesen Dienst, um das Artefakt zu aktualisieren."
+  ],
   "20bcb51b72f81d18": "Trotzdem laden",
   "20c5f881388e0d08": "Aktivieren der Benachrichtigungen konnte nicht abgeschlossen werden",
   "20de429f218cecde": [["name"], " ist überlastet"],
@@ -6485,6 +6489,7 @@
   "675ace56292fd9f2": "Nach Projekt filtern",
   "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenten hier können dann dort Threads starten, Nachrichten senden und auf sie warten. Er erscheint auf diesem Rechner unter Freigabe & Zugriff → Verbundene Geräte und kann dort entfernt werden.",
+  "6780c7239bab64c1": "Aktualisiere Bottega auf deinem Computer, um den KI-Dienst vor dem Senden zu prüfen.",
   "6788f89a9d8b676d": [
     "gefragt ",
     [
@@ -6877,6 +6882,7 @@
       }
     ]
   ],
+  "6c47d9a3dfce171c": "Prüfe den KI-Dienst, bevor du diese Aufgabe wieder aktivierst.",
   "6c49a7f003b216bf": "Keine fehlgeschlagenen Checks zum erneuten Ausführen gefunden",
   "6c4de4cc13b94301": "Zur Kartenansicht wechseln",
   "6c6e5e706d123f24": "App erstellen",
@@ -8408,6 +8414,7 @@
   "83a00a8b00f571db": "Aktueller Checkout",
   "83a7ec0c25191300": ["Option ", ["position"], ": ID „", ["id"], "“ wird doppelt verwendet."],
   "83a931e05f64c696": ["Mehrere Rechner mit ", ["environment"], " verknüpfen…"],
+  "83ade41ede061adb": "Die Warteschlange oder der KI-Dienst hat sich geändert. Prüfe die Nachrichten vor dem erneuten Senden.",
   "83af7104b683b346": "Repository-Stammverzeichnis",
   "83afa97c0af23107": [
     [
@@ -9799,6 +9806,10 @@
   "95b073613e3f05cc": "Unbenannte Sitzung",
   "95be9183d2878d55": "Vorschau beenden",
   "95e2dbc011342486": [["label"], " verringern"],
+  "95eb614612c4e30b": [
+    ["computer"],
+    " sendet Codeänderungen und relevanten Chatkontext an diesen Dienst, um Commit-Nachrichten und Beschreibungen für Pull Requests zu verfassen."
+  ],
   "95f6e6eb39eb739a": "Die Zustellung wurde nicht bestätigt. Die ursprüngliche Nachricht kann noch ankommen.",
   "95f83c7a8fca3def": "Zurück in die Quelle mergen",
   "96049c45cbd5f0e5": "Frühere Runden konnten nicht geladen werden. Versuche es erneut.",
@@ -11108,6 +11119,10 @@
   ],
   "a6e671b943d4a0d6": [["host"], " verwendet eine ältere Bottega-Version"],
   "a6eb436f1f9033e7": [["count"], "+ ungelöst"],
+  "a6ecec9635059057": [
+    ["computer"],
+    " sendet die Aufgabe dieser App, relevante Projektdateien und Werkzeugausgaben an diesen Dienst, um die Aufgabe auszuführen."
+  ],
   "a6ecfa64b994b766": [["credential"], " aus ", ["environment"], " entfernen?"],
   "a6fa2e924e9b2ab2": "Bei Zurücksetzung fortsetzen",
   "a6fb12d3c1a0859c": "Update wiederholen",
@@ -14530,6 +14545,10 @@
   "db538e2eba4af9d6": "Entwicklung",
   "db5c97ba37b447fc": "Relay ansehen",
   "db6a463e0ab588d4": [["name"], " wird entpackt."],
+  "db6b17bf9bff4ded": [
+    ["computer"],
+    " sendet Chat-Auszüge und relevante Anhänge an diesen Dienst, um einen Titel zu erstellen."
+  ],
   "db6e935f737ae3c0": "Nachrichten, Labels und Überschriften skalieren mit dieser Größe.",
   "db714e2e3e4ef7a4": [["product"], "-Umgebungen konnten nicht geladen werden"],
   "db75c621532c2eac": "Status",

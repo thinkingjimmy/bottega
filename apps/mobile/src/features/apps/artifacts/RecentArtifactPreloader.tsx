@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { aiSharing } from "../privacy/aiSharing";
 import { useAtomValue } from "@effect/atom-react";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import * as Option from "effect/Option";
@@ -51,6 +52,7 @@ function PreloadView(props: {
     ? undefined
     : buildArtifactWebViewBridgeScript(
         resolveArtifactWebViewBridgeConfig({
+          requireApproval: aiSharing.deferUploads,
           origin: "space",
           threadState: page.summary.threadState,
           shellOrigin: page.origin,

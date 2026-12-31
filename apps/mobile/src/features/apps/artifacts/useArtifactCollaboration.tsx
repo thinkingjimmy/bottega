@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { aiSharing } from "../privacy/aiSharing";
+import { AppState } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -19,6 +21,7 @@ import { useThreadShell } from "../../../state/entities";
 import {
   adoptSpaceArtifactToNewThread,
   reopenSpaceArtifactOwnerThread,
+  confirmFeedback,
   spaceArtifactsAtom,
 } from "../space/spaceAdapter";
 import {
@@ -40,9 +43,14 @@ import type { LocalPreviewArtifactRef } from "./artifactOpenMode.logic";
 
 export function useArtifactCollaboration(props: {
   readonly environmentId: EnvironmentId;
+  readonly artifactId?: string | undefined;
   readonly threadArtifact?: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
-  readonly onResolveHeldRequest?: (replayId: string, action: "replay" | "discard") => void;
+  readonly onResolveHeldRequest?: (
+    replayId: string,
+    action: "replay" | "discard",
+    recipient?: string,
+  ) => void;
 }): {
   readonly origin: ArtifactPreviewEntryOrigin | null;
   readonly threadState: SpaceArtifactThreadState;
@@ -69,6 +77,7 @@ export function useArtifactCollaboration(props: {
   const [busyAction, setBusyAction] = useState<"adopt" | "reopen" | null>(null);
   const pendingReplayIdRef = useRef<string | null>(null);
   const pendingServerRequestIdRef = useRef<string | null>(null);
+  const confirming = useRef(false);
 
   const origin = resolveArtifactPreviewEntryOrigin({
     hasThreadArtifact: props.threadArtifact !== undefined,
@@ -125,13 +134,68 @@ export function useArtifactCollaboration(props: {
     };
   }, []);
 
-  const consumeReplay = (action: "replay" | "discard", explicitReplayId?: string) => {
+  const consumeReplay = (
+    action: "replay" | "discard",
+    explicitReplayId?: string,
+    recipient?: string,
+  ) => {
     const replayId = explicitReplayId ?? pendingReplayIdRef.current;
     if (!replayId) return;
     if (pendingReplayIdRef.current === replayId) {
       pendingReplayIdRef.current = null;
     }
-    props.onResolveHeldRequest?.(replayId, action);
+    props.onResolveHeldRequest?.(replayId, action, recipient);
+  };
+
+  const releaseFeedback = async (
+    threadId?: ThreadId | null,
+    explicitId?: string,
+    serverId?: string,
+  ) => {
+    const replayId = explicitId ?? pendingReplayIdRef.current;
+    if (!replayId && !serverId) return true;
+    if (!aiSharing.deferUploads) {
+      consumeReplay("replay", explicitId);
+      return true;
+    }
+    if (confirming.current) {
+      if (replayId && replayId !== pendingReplayIdRef.current) consumeReplay("discard", replayId);
+      return false;
+    }
+    const id = liveArtifact?.artifactId ?? props.artifactId;
+    if (!id) {
+      if (replayId) consumeReplay("discard", replayId);
+      return false;
+    }
+    confirming.current = true;
+    if (replayId) pendingReplayIdRef.current = replayId;
+    let recipient: string | undefined;
+    const allowed = await confirmFeedback({
+      environmentId: props.environmentId,
+      artifactId: id,
+      threadId,
+      onRecipient: (id) => {
+        recipient = id;
+      },
+      serverId,
+      current: () =>
+        AppState.currentState === "active" &&
+        navigation.isFocused() &&
+        (!replayId || pendingReplayIdRef.current === replayId),
+    })
+      .catch(() => {
+        Dialog.alert(
+          gt`Could not deliver feedback`,
+          gt`The conversation opened, but your comment could not be delivered. Please send it again.`,
+        );
+        return false;
+      })
+      .finally(() => {
+        confirming.current = false;
+      });
+    if (replayId && pendingReplayIdRef.current === replayId)
+      consumeReplay(allowed && recipient ? "replay" : "discard", replayId, recipient);
+    return allowed;
   };
 
   const navigateToThread = (threadId: ThreadId) => {
@@ -157,7 +221,9 @@ export function useArtifactCollaboration(props: {
     setBusyAction("adopt");
     const result = await adoptSpaceArtifactToNewThread(
       artifact,
-      serverRequestId ? { pendingRequestId: serverRequestId } : undefined,
+      serverRequestId && !aiSharing.deferUploads
+        ? { pendingRequestId: serverRequestId }
+        : undefined,
     ).catch(() => ({
       ok: false as const,
       reason: "failed" as const,
@@ -198,7 +264,8 @@ export function useArtifactCollaboration(props: {
           consumePendingSpaceDesignOptions(artifact.environmentId, artifact.artifactId);
         }
       }
-      consumeReplay("replay", explicitReplayId);
+      if (!(await releaseFeedback(result.value.threadId, explicitReplayId, serverRequestId)))
+        return;
       if (result.value.pendingFeedbackDelivered === false) {
         Dialog.alert(
           gt`Could not deliver feedback`,
@@ -230,7 +297,9 @@ export function useArtifactCollaboration(props: {
     setBusyAction("reopen");
     const result = await reopenSpaceArtifactOwnerThread(
       artifact,
-      serverRequestId ? { pendingRequestId: serverRequestId } : undefined,
+      serverRequestId && !aiSharing.deferUploads
+        ? { pendingRequestId: serverRequestId }
+        : undefined,
     ).catch(() => ({
       ok: false as const,
       reason: "failed" as const,
@@ -240,7 +309,7 @@ export function useArtifactCollaboration(props: {
     setSheetOpen(false);
     setSheetOverride(null);
     if (result.ok) {
-      consumeReplay("replay");
+      if (!(await releaseFeedback(result.value.threadId, undefined, serverRequestId))) return;
       if (result.value.pendingFeedbackDelivered === false) {
         Dialog.alert(
           gt`Could not deliver feedback`,
@@ -281,8 +350,8 @@ export function useArtifactCollaboration(props: {
         if (replayId) consumeReplay("discard", replayId);
         return false;
       case "allow-thread-send":
-        if (replayId) consumeReplay("replay", replayId);
-        return true;
+        if (replayId) void releaseFeedback(undefined, replayId);
+        return !aiSharing.deferUploads;
       case "blocked-settled-thread":
         if (replayId) consumeReplay("discard", replayId);
         Dialog.alert(
@@ -291,8 +360,11 @@ export function useArtifactCollaboration(props: {
         );
         return false;
       case "navigate-thread":
-        if (replayId) consumeReplay("replay", replayId);
-        navigateToThread(decision.threadId);
+        if (replayId) {
+          void releaseFeedback(decision.threadId, replayId).then((allowed) => {
+            if (allowed) navigateToThread(decision.threadId);
+          });
+        } else navigateToThread(decision.threadId);
         return false;
       case "adopt-new-thread":
         void handleAdoptNewThread(replayId);

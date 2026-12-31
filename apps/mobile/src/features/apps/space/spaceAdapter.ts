@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { createFeedbackConfirmation } from "../artifacts/confirmFeedback";
+import { aiSharing } from "../privacy/aiSharing";
 import { appDataManagement } from "@t3tools/client-runtime/bottega/base-management";
 import { mobileBaseClient } from "../baseAccess/BaseKeyHost";
 import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
@@ -1221,6 +1223,10 @@ export function closeSpaceArtifactPreviewTab(input: {
     { reportFailure: false, reportDefect: false },
   ).catch(() => undefined);
 }
+
+export const confirmFeedback = createFeedbackConfirmation(aiSharing, (request) =>
+  runAppCommand(appAtomRegistry, mobileApps.resolveOpenArtifactChat, request),
+);
 
 export async function adoptSpaceArtifactToNewThread(
   artifact: SpaceArtifactItem,

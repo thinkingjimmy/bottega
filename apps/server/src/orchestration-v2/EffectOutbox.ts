@@ -1,3 +1,5 @@
+// bottega: Bind this request to the AI services approved on the device.
+import { approvedAiFields } from "@t3tools/contracts/bottega";
 import {
   CheckpointId,
   CheckpointScopeId,
@@ -141,6 +143,8 @@ export const OrchestrationEffectRequestV2 = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread-title.generate"),
+    // bottega: A durable job must remember the original recipient.
+    ...approvedAiFields,
     kind: Schema.Union([
       Schema.Struct({ type: Schema.Literal("initial"), messageId: MessageId }),
       Schema.Struct({ type: Schema.Literal("regenerate") }),
