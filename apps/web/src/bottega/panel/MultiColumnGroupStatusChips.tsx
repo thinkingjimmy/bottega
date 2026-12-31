@@ -1,7 +1,7 @@
 /**
- * [INPUT]: MultiColumnGroupContext and local thread visit timestamps from useUiStateStore.
- * [OUTPUT]: Flat browser-tab-style off-canvas thread chips with whole-chip hover close swap, middle-click close, hover preview cards, and right-click context actions.
- * [POS]: Lives inside the unified scrollable rail of MultiColumnTopShelf beside MultiColumnGroupHeaderPill.
+ * [INPUT]: Group members, local thread visit timestamps, and the minimized tool dock.
+ * [OUTPUT]: Scrollable thread chips and a pinned menu for running threads with shared preview and context actions.
+ * [POS]: Between the group name and the pinned Closed control in MultiColumnTopShelf.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,14 +14,15 @@ import {
   UngroupIcon,
   XIcon,
 } from "lucide-react";
-import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 
 import {
   resolveThreadStatusPresentation,
   TopStatusIcon,
 } from "~/components/sidebar/SidebarThreadRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator } from "~/components/ui/menu";
-import { Spinner } from "~/components/ui/spinner";
+import { Popover, PopoverPopup } from "~/components/ui/popover";
+import { ScrollArea } from "~/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
@@ -35,20 +36,23 @@ import {
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
 import { groupThreadColumnKey } from "./multiColumnGroupWorkspace.logic";
 import {
+  MultiColumnRestoreCardsButton,
+  MultiColumnShelfMenuTrigger,
+} from "./MultiColumnShelfMenuTrigger";
+import {
   MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
   MultiColumnShelfSwapIconButton,
   ShelfThreadPreviewPopup,
 } from "./MultiColumnShelfPreviewCard";
-import { recordShelfChipRestoreRect } from "./multiColumnShelfMotion";
+import { recordShelfChipRestoreRect, setRunningShelfColumns } from "./multiColumnShelfMotion";
 
 export interface MultiColumnGroupStatusChipsProps {
   readonly groupContext: MultiColumnGroupContext;
+  readonly railRef?: Ref<HTMLDivElement>;
+  readonly children?: ReactNode;
 }
 
 function chipToneClassName(item: MultiColumnGroupChipMember): string {
-  if (item.bucket === "working") {
-    return "bg-info/10 text-foreground hover:border-info-foreground/30 hover:bg-info/15 hover:shadow-xs/5 data-popup-open:border-info-foreground/35 data-popup-open:bg-info/15 data-popup-open:shadow-xs/5";
-  }
   if (item.bucket === "attention") {
     switch (item.status) {
       case "failed":
@@ -70,13 +74,6 @@ function chipToneClassName(item: MultiColumnGroupChipMember): string {
 
 function MemberStatusGlyph({ item }: { readonly item: MultiColumnGroupChipMember }) {
   const gt = useGT();
-  if (item.status === "working" || item.status === "preparing") {
-    return (
-      <span className="inline-flex shrink-0 text-info-foreground">
-        <Spinner size="xs" aria-hidden="true" role={undefined} />
-      </span>
-    );
-  }
   const presentation = resolveThreadStatusPresentation(gt, {
     status: item.status,
     goal: item.goal,
@@ -97,14 +94,20 @@ function MemberStatusGlyph({ item }: { readonly item: MultiColumnGroupChipMember
   return <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
-function GroupThreadShelfChip({
+function columnKey(item: MultiColumnGroupChipMember) {
+  return groupThreadColumnKey(scopeThreadRef(item.thread.environmentId, item.thread.id));
+}
+
+function GroupThreadItem({
   item,
   groupContext,
   onChipNode,
+  onSelect,
 }: {
   readonly item: MultiColumnGroupChipMember;
   readonly groupContext: MultiColumnGroupContext;
-  readonly onChipNode: (threadKey: string, node: HTMLDivElement | null) => void;
+  readonly onChipNode?: (threadKey: string, node: HTMLDivElement | null) => void;
+  readonly onSelect?: () => void;
 }) {
   const gt = useGT();
   const [chipEl, setChipEl] = useState<HTMLDivElement | null>(null);
@@ -112,28 +115,26 @@ function GroupThreadShelfChip({
   const [actionHovered, setActionHovered] = useState(false);
 
   const displayTitle = item.title || gt`New thread`;
-  const threadColumnKey = groupThreadColumnKey(
-    scopeThreadRef(item.thread.environmentId, item.thread.id),
-  );
-  // Attention and working threads must stay surfaced on the top shelf; only idle (`other`) chips close into Closed.
+  const inMenu = item.bucket === "working";
   const canClose = item.bucket === "other" && groupContext.onCloseGroupThread !== undefined;
   const canRemove = groupContext.canEdit && groupContext.onRemoveGroupThread !== undefined;
 
   const openThread = () => {
-    recordShelfChipRestoreRect(chipEl);
+    if (!inMenu) recordShelfChipRestoreRect(chipEl);
+    onSelect?.();
     groupContext.onOpenGroupThread(item.thread);
   };
 
   const attachChipRef = useStableCallback((node: HTMLDivElement | null) => {
     setChipEl(node);
-    onChipNode(item.threadKey, node);
+    onChipNode?.(item.threadKey, node);
   });
 
   return (
     <div
       ref={attachChipRef}
-      data-multi-column-group-chip={item.bucket}
-      data-multi-column-group-chip-thread={threadColumnKey}
+      data-multi-column-group-chip={inMenu ? undefined : item.bucket}
+      data-multi-column-group-chip-thread={inMenu ? undefined : columnKey(item)}
       data-popup-open={menuOpen ? "" : undefined}
       onMouseDown={(event) => {
         if (event.button === 1 && canClose) event.preventDefault();
@@ -147,13 +148,17 @@ function GroupThreadShelfChip({
         event.preventDefault();
         setMenuOpen(true);
       }}
-      className={cn(
-        "group/chip relative min-w-20 max-w-44 shrink scroll-mx-1.5 overflow-hidden",
-        MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
-        chipToneClassName(item),
-      )}
+      className={
+        inMenu
+          ? "flex h-8 min-w-0 items-center rounded-md text-sm hover:bg-foreground/[0.06] data-popup-open:bg-foreground/[0.06]"
+          : cn(
+              "group/chip relative min-w-20 max-w-44 shrink scroll-mx-1.5 overflow-hidden",
+              MULTI_COLUMN_SHELF_CHIP_BASE_CLASS,
+              chipToneClassName(item),
+            )
+      }
     >
-      {canClose ? (
+      {inMenu ? null : canClose ? (
         <MultiColumnShelfSwapIconButton
           actionTone="close"
           actionLabel={gt`Close ${{ title: displayTitle }}`}
@@ -176,10 +181,16 @@ function GroupThreadShelfChip({
             <button
               type="button"
               onClick={openThread}
-              className="flex h-full min-w-0 flex-1 cursor-pointer items-center py-0 pr-2.5 pl-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className={cn(
+                "flex h-full min-w-0 flex-1 cursor-pointer items-center py-0 pr-2.5 pl-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                inMenu && "gap-2 rounded-md pl-2",
+              )}
             />
           }
         >
+          {inMenu ? (
+            <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          ) : null}
           <span className="min-w-0 truncate" dir={textDirection(displayTitle)}>
             {displayTitle}
           </span>
@@ -225,57 +236,146 @@ function GroupThreadShelfChip({
   );
 }
 
-export function MultiColumnGroupStatusChips({ groupContext }: MultiColumnGroupStatusChipsProps) {
+function RunningMenu({
+  running,
+  groupContext,
+}: {
+  readonly running: readonly MultiColumnGroupChipMember[];
+  readonly groupContext: MultiColumnGroupContext;
+}) {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <MultiColumnShelfMenuTrigger
+        runningCount={running.length}
+        triggerRef={(node) => {
+          triggerRef.current = node;
+          if (node) setRunningShelfColumns(node, running.map(columnKey));
+        }}
+      />
+      <PopoverPopup
+        align="end"
+        side="bottom"
+        sideOffset={6}
+        padding="none"
+        className="w-80 overflow-hidden"
+        data-multi-column-running-popover=""
+      >
+        <div className="flex items-center justify-between px-3.5 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+          {gt({ context: "status of background work" })`Running`}
+          <span className="tabular-nums">{running.length}</span>
+        </div>
+        <ScrollArea
+          className="max-h-[min(28rem,calc(100dvh-7rem))]"
+          observeContent
+          scrollFade
+          focusRing={false}
+        >
+          <div className="p-1.5">
+            {running.map((item) => (
+              <GroupThreadItem
+                key={item.threadKey}
+                item={item}
+                groupContext={groupContext}
+                onSelect={() => {
+                  recordShelfChipRestoreRect(triggerRef.current, columnKey(item));
+                  setOpen(false);
+                }}
+              />
+            ))}
+          </div>
+        </ScrollArea>
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+export function MultiColumnGroupStatusChips({
+  groupContext,
+  railRef,
+  children,
+}: MultiColumnGroupStatusChipsProps) {
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const chipNodesRef = useRef<Map<string, HTMLDivElement> | null>(null);
-  const previousShelfRef = useRef<{ groupId: string; signature: string } | null>(null);
+  const previousShelfRef = useRef<{
+    groupId: string;
+    chipKeys: string;
+    runningKeys: string;
+  } | null>(null);
   const handleChipNode = useStableCallback((threadKey: string, node: HTMLDivElement | null) => {
     const nodes = (chipNodesRef.current ??= new Map());
     if (node) nodes.set(threadKey, node);
     else nodes.delete(threadKey);
   });
-  const revealNewlyShelvedChip = useEffectEvent((groupId: string, signature: string) => {
-    const previous = previousShelfRef.current;
-    previousShelfRef.current = { groupId, signature };
-    if (!previous || previous.groupId !== groupId) return;
-    const prevSet = new Set(previous.signature ? previous.signature.split("\0") : []);
-    const nextKeys = signature ? signature.split("\0") : [];
-    const added = nextKeys.filter((key) => !prevSet.has(key));
-    if (added.length !== 1) return;
-    chipNodesRef.current?.get(added[0]!)?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  });
+  const revealNewlyShelvedChip = useEffectEvent(
+    (groupId: string, chipKeys: string, runningKeys: string) => {
+      const previous = previousShelfRef.current;
+      previousShelfRef.current = { groupId, chipKeys, runningKeys };
+      if (!previous || previous.groupId !== groupId) return;
+      if (!chipKeys || previous.chipKeys === chipKeys) return;
+      const existing = new Set(previous.chipKeys.split("\0"));
+      const added = chipKeys.split("\0").filter((key) => !existing.has(key));
+      // A reconnect can finish several threads at once. Start with the first completion
+      // so the others can fit, without jumping for unrelated bulk additions.
+      const wasRunning = new Set(previous.runningKeys.split("\0"));
+      const target = added.length === 1 ? added[0] : added.find((key) => wasRunning.has(key));
+      if (target) {
+        chipNodesRef.current?.get(target)?.scrollIntoView({
+          inline: added.length === 1 ? "nearest" : "start",
+          block: "nearest",
+        });
+      }
+    },
+  );
 
   const closedThreadKeys = groupContext.closedMemberKeys
     ? new Set(groupContext.closedMemberKeys)
     : undefined;
-  const chips = deriveMultiColumnGroupShelfChips({
+  const { chips, running } = deriveMultiColumnGroupShelfChips({
     members: groupContext.members,
     visibleThreadKeys: groupContext.visibleThreadKeys,
     closedThreadKeys,
     localLastVisitedAtById,
   });
   const groupId = groupContext.group.id;
-  const chipKeysSignature = chips.map((item) => item.threadKey).join("\0");
+  const chipKeys = chips.map((item) => item.threadKey).join("\0");
+  const runningKeys = running.map((item) => item.threadKey).join("\0");
 
-  // Reveal a single newly minimized thread chip before the canvas measures shelf flight targets,
-  // while keeping initial load, group switches, and bulk updates anchored at the start of the rail.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls a newly shelved chip DOM node into view synchronously before paint/flight measurement
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reveal new chips before the canvas measures animation targets
   useLayoutEffect(() => {
-    revealNewlyShelvedChip(groupId, chipKeysSignature);
-  }, [groupId, chipKeysSignature]);
-
-  if (chips.length === 0) return null;
+    revealNewlyShelvedChip(groupId, chipKeys, runningKeys);
+  }, [groupId, chipKeys, runningKeys]);
 
   return (
     <>
-      {chips.map((item) => (
-        <GroupThreadShelfChip
-          key={item.threadKey}
-          item={item}
-          groupContext={groupContext}
-          onChipNode={handleChipNode}
-        />
-      ))}
+      <div
+        ref={railRef}
+        data-multi-column-shelf-rail=""
+        className="flex h-full min-w-0 flex-1 items-end justify-start gap-1.5 overflow-x-auto px-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {chips.map((item) => (
+          <GroupThreadItem
+            key={item.threadKey}
+            item={item}
+            groupContext={groupContext}
+            onChipNode={handleChipNode}
+          />
+        ))}
+        {children}
+      </div>
+      {groupContext.collapsedCardCount ? (
+        <div className="mb-2.5 shrink-0 [-webkit-app-region:no-drag]">
+          <MultiColumnRestoreCardsButton
+            threadRef={groupContext.focusedThreadRef}
+            count={groupContext.collapsedCardCount}
+          />
+        </div>
+      ) : null}
+      {running.length > 0 ? (
+        <RunningMenu key={groupId} running={running} groupContext={groupContext} />
+      ) : null}
     </>
   );
 }

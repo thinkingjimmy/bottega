@@ -800,13 +800,17 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg("beta compact compaction context window summarize pause codex claude pi opencode"),
     ],
   },
+  // bottega: Fast worktree checkout moved from Labs to Settings → Worktrees → Advanced.
   {
     id: "worktree-fast-checkout",
     title: msg("Fast worktree checkout"),
-    to: "/settings/labs",
+    to: "/settings/worktrees",
     scope: "environment",
     fastWorktreeCheckoutOnly: true,
-    searchTerms: [msg("beta fast worktree checkout clone apfs copy-on-write cache macos speed")],
+    searchTerms: [
+      msg({ context: "settings section about creating worktrees" })`Creation`,
+      msg("fast worktree checkout clone apfs copy-on-write cache macos speed"),
+    ],
   },
   {
     id: "delete-old-tool-calls",
@@ -2019,7 +2023,7 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/appearance",
   "/settings/diffs",
   "/settings/connections",
-  // bottega: Redirect legacy Labs sidebar anchors to Appearance.
+  // bottega: Redirect legacy Labs anchors (sidebar -> Appearance, fast worktree checkout -> Worktrees).
   "/settings/labs",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);

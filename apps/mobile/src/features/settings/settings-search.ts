@@ -297,11 +297,12 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`branch prefix`,
     msg({ context: "settings search keyword" })`submodules`,
     msg({ context: "settings search keyword" })`start from remote`,
+    // bottega: Fast worktree checkout moved from Labs to Worktrees → Advanced.
+    msg({ context: "settings search keyword" })`fast worktree checkout`,
+    msg({ context: "settings search keyword" })`clone cache`,
   ],
   SettingsLabs: [
     msg({ context: "settings search keyword" })`beta`,
-    msg({ context: "settings search keyword" })`fast worktree checkout`,
-    msg({ context: "settings search keyword" })`clone cache`,
     // bottega: Background compaction stays hidden until Bottega decides on the feature.
     ...(isHidden("background-compaction")
       ? []

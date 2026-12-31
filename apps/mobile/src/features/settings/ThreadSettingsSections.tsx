@@ -149,15 +149,7 @@ export function SettingsLabsRouteScreen() {
             }
           />
         ) : null}
-        {!isHidden("worktrees") ? (
-          <MachineBetaSection
-            title={gt`Fast worktree checkout`}
-            icon="bolt.circle"
-            capability="fastWorktreeCheckout"
-            setting="fastWorktreeCheckout"
-            description={gt`On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.`}
-          />
-        ) : null}
+        {/* bottega: Fast worktree checkout moved to SettingsWorktreesRouteScreen under Advanced. */}
         {/* bottega: Delete old tool calls stays hidden until Bottega decides on the feature. */}
         {!isHidden("step-retention-labs") ? (
           <MachineBetaSection
@@ -440,7 +432,6 @@ export function NewThreadSettingsSection() {
 }
 
 type MachineBetaSetting =
-  | "fastWorktreeCheckout"
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
   | "backgroundCompactionEnabled";
@@ -537,7 +528,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "fastWorktreeCheckout" | "deleteOldToolCalls" | "threadGroups";
+  readonly capability?: "deleteOldToolCalls" | "threadGroups";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {
