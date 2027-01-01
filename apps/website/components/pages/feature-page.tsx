@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses locale/slug, localized feature copy, routes/features.css, page structured data, landing showcase articles, DownloadSection, and site chrome.
- * [OUTPUT]: Exports FeaturePageView rendering homepage-style static landing pages with closing DownloadSection for all localized feature routes.
+ * [INPUT]: Uses locale/slug, localized feature copy, routes/features.css, page structured data, landing showcase articles and site chrome.
+ * [OUTPUT]: Exports FeaturePageView with the shared download footer and an All-in-one closing message.
  * [POS]: Locale-neutral feature landing page composition for All-in-one and Remote Control.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,6 @@
 import "@/app/styles/routes/features.css";
 import { notFound } from "next/navigation";
 import { getCatalog, type Locale } from "@/lib/i18n";
-import { DownloadSection } from "../download-section";
 import { AllInOneFeatureArticle } from "../features/all-in-one-feature-article";
 import { RemoteControlFeatureArticle } from "../features/remote-control-feature-article";
 import { featuresFor } from "../features/catalog";
@@ -47,21 +46,12 @@ export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string
       ) : (
         <RemoteControlFeatureArticle catalog={catalog} locale={locale} />
       )}
-      <DownloadSection
-        catalog={
-          isAllInOne
-            ? {
-                download: catalog.download,
-                downloadSection: {
-                  ...catalog.downloadSection,
-                  title: closing[0],
-                  description: closing[1],
-                },
-              }
-            : catalog
-        }
+      <SiteFooter
+        locale={locale}
+        logicalPath={logicalPath}
+        catalog={catalog}
+        download={isAllInOne ? { title: closing[0], description: closing[1] } : true}
       />
-      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
     </div>
   );
 }

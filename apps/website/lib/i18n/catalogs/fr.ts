@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete French website catalog, including interactive design comparisons
+ * [OUTPUT]: Exports the complete French website catalog, including the download and footer copy
  * [POS]: French translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -216,19 +216,22 @@ export const fr = {
   downloadSection: {
     title: "Démarrez avec vos Agents habituels.",
     highlightPhrase: "Agents habituels.",
-    description:
-      "Téléchargement gratuit pour Mac Apple Silicon. Vos abonnements actuels, vos fichiers locaux et zéro télémétrie.",
-    note: "Cœur MIT · Mac Apple Silicon · Zéro télémétrie",
+    description: "Gardez vos abonnements. Vos fichiers restent en local.",
+    platformNote: {
+      mac: "Gratuit pour Mac Apple Silicon",
+      windows: "Gratuit pour Windows (x64)",
+      linux: "Gratuit pour Linux (x64)",
+    },
+    note: "Cœur MIT · Zéro télémétrie",
     github: "Voir sur GitHub",
   },
   footer: {
     navigation: "Navigation du pied de page",
-    tagline: "Un seul espace local pour vos Agents IA, vos données et vos éditeurs visuels.",
-    contact: "Support et contact",
     groups: {
       product: "Produit",
       compare: "Comparer",
       resources: "Ressources",
+      support: "Support et contact",
     },
     links: {
       pricing: "Tarifs",
@@ -240,9 +243,9 @@ export const fr = {
       terms: "Conditions",
       thanks: "Remerciements",
       github: "GitHub",
-      issues: "Issues",
+      issues: "Signaler un problème",
       status: "État des services",
-      download: "Télécharger",
+      releases: "Toutes les versions",
     },
   },
   common: { readMore: "En savoir plus" },

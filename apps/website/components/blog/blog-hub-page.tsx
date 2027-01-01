@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses Locale, optional BlogTopic and page number, SiteCatalog, readBlogPosts, topic and pagination helpers, BlogHubContent, PageStructuredData, DownloadSection, and shared site chrome.
+ * [INPUT]: Uses Locale, optional BlogTopic and page number, SiteCatalog, readBlogPosts, topic and pagination helpers, BlogHubContent, PageStructuredData and shared site chrome with downloads.
  * [OUTPUT]: Exports BlogHubPageView rendering the localized /blog/, /blog/page/[page]/, and /blog/topic/[topic]/ directories with topic counts and pagination.
  * [POS]: Locale-neutral Blog hub composition for all posts and topic-filtered views.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,7 +22,6 @@ import {
 } from "@/lib/blog/topics";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
-import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
@@ -91,9 +90,8 @@ export function BlogHubPageView({
           topic={topic}
           topicTabs={topicTabs}
         />
-        <DownloadSection catalog={catalog} />
       </main>
-      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} download />
     </div>
   );
 }

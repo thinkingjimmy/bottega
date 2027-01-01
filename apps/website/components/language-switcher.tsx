@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Uses current locale/copy, shared language navigation, locale paths, optional in-place locale callback, and Disclosure
- * [OUTPUT]: Exports the footer language menu.
+ * [OUTPUT]: Exports the footer's globe trigger and language menu.
  * [POS]: Footer control for route-preserving or in-place locale switching.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,6 +27,7 @@ export function LanguageSwitcher({
   return (
     <Disclosure className="language-menu">
       <summary className="language-trigger" aria-label={copy.label} title={copy.label}>
+        <Stroke d={D.globe} size={16} width={1.7} />
         <span aria-hidden="true">{languageMark(locale)}</span>
         <Stroke d={D.chevronDown} size={12} width={1.8} />
       </summary>

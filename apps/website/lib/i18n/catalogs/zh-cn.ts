@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including interactive design comparisons
+ * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including the download and footer copy
  * [POS]: Simplified Chinese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -182,18 +182,22 @@ export const zhCN = {
   downloadSection: {
     title: "用你已有的 Agent，立刻开始。",
     highlightPhrase: "立刻开始。",
-    description: "Apple 芯片 Mac 免费下载。沿用已有订阅，文件留在本地，绝无遥测。",
-    note: "核心代码 MIT · Apple 芯片 Mac · 零遥测",
+    description: "沿用已有订阅，文件留在本地。",
+    platformNote: {
+      mac: "Apple 芯片 Mac 免费下载",
+      windows: "Windows（x64）免费下载",
+      linux: "Linux（x64）免费下载",
+    },
+    note: "核心代码 MIT · 零遥测",
     github: "在 GitHub 查看",
   },
   footer: {
     navigation: "页脚导航",
-    tagline: "本地优先的多 AI Agent 工作台，集对话、可视化编辑与数据于一体。",
-    contact: "客服与联系",
     groups: {
       product: "产品",
       compare: "产品对比",
       resources: "资源",
+      support: "客服与联系",
     },
     links: {
       pricing: "定价",
@@ -205,9 +209,9 @@ export const zhCN = {
       terms: "服务条款",
       thanks: "特别感谢",
       github: "GitHub",
-      issues: "问题",
+      issues: "反馈问题",
       status: "服务状态",
-      download: "下载",
+      releases: "全部版本",
     },
   },
   common: { readMore: "了解更多" },

@@ -1,0 +1,74 @@
+/**
+ * [INPUT]: Shared heading markup from SectionAccent, cobalt ink and local serif subsets.
+ * [OUTPUT]: Serif emphasis and the hand-drawn underline in Latin, Chinese and Japanese headings.
+ * [POS]: Shared by homepage sections and the optional download heading in the site footer.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+@font-face {
+  font-family: "Noto Serif Display";
+  src: url("/fonts/noto-serif-display-medium-italic-2.009.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* The CJK subsets contain only the emphasized phrases. Keep native serif fallbacks for new copy. */
+@font-face {
+  font-family: "Noto Serif SC Headings";
+  src: url("/fonts/noto-serif-sc-headings-v1.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif JP Headings";
+  src: url("/fonts/noto-serif-jp-headings-v1.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+.home-section-accent {
+  position: relative;
+  display: inline-block;
+  font-family: "Noto Serif Display", Georgia, serif;
+  font-synthesis: none;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.home-section-accent > svg {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -0.32em;
+  width: min(96%, 3.5em);
+  height: 0.18em;
+  color: var(--cobalt);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-section-accent:lang(zh) {
+  font-family:
+    "Noto Serif Display", "Noto Serif SC Headings", "Songti SC", "Noto Serif CJK SC", serif;
+}
+
+.home-section-accent:lang(ja) {
+  font-family:
+    "Noto Serif Display", "Noto Serif JP Headings", "Hiragino Mincho ProN", "Noto Serif CJK JP",
+    serif;
+}
+
+.home-section-accent:is(:lang(zh), :lang(ja)) {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.05em;
+  letter-spacing: -0.025em;
+}
+
+.home-section-accent:is(:lang(zh), :lang(ja)) > svg {
+  bottom: -0.16em;
+}

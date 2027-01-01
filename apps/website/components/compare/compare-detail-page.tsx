@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized product comparisons, shared brand icons, page metadata and site chrome.
- * [OUTPUT]: Product choices, a responsive table, key differences and the T3 Code thank-you letter.
+ * [OUTPUT]: Product choices, a responsive table, key differences, the T3 Code thank-you letter and the download footer.
  * [POS]: Server composition for every localized /compare/[slug]/ route.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,7 +12,6 @@ import { notFound } from "next/navigation";
 import { compareBySlug } from "@/lib/compare";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { DownloadButton } from "../download";
-import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { D, Stroke } from "../icons";
 import { PageStructuredData } from "../pages/structured-data";
@@ -193,8 +192,7 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
         </section>
         {backLink}
       </main>
-      <DownloadSection catalog={siteCatalog} />
-      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={siteCatalog} />
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={siteCatalog} download />
     </div>
   );
 }

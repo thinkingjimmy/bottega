@@ -1,15 +1,15 @@
 /**
- * [INPUT]: Localized download copy, optional heading markup, REPO URL, next/image, shared icons and DownloadButton.
- * [OUTPUT]: Exports DownloadSection: the shared full-bleed D1 Airy Gallery Vellum closing band with radial skylight mist, masked drafting dots, sculpted 5-tile Agent + Bottega fan, tactile macOS split keycap, and silver GitHub keycap.
- * [POS]: Shared page-closing download callout positioned directly above SiteFooter across Home, Blog, Compare, and Feature pages.
+ * [INPUT]: Localized download copy, optional page closing, release assets, Agent marks and SectionAccent.
+ * [OUTPUT]: Centered download actions with a platform-specific availability note.
+ * [POS]: Optional opening section of the shared website footer.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Image from "next/image";
-import type { ReactNode } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
-import { REPO } from "@/lib/release";
+import { downloadUrl, PLATFORMS, REPO } from "@/lib/release";
 import { DownloadButton } from "./download";
+import { SectionAccent } from "./home/section-accent";
 import { D, Glyph, Stroke } from "./icons";
 
 const FAN_PATHS = {
@@ -26,60 +26,75 @@ const FAN_PATHS = {
 
 export function DownloadSection({
   catalog,
-  title,
+  closing,
 }: {
   catalog: Pick<SiteCatalog, "download" | "downloadSection">;
-  title?: ReactNode;
+  closing?: Pick<SiteCatalog["downloadSection"], "title" | "description">;
 }) {
   const copy = catalog.downloadSection;
 
   return (
     <section className="download-band" id="download" aria-labelledby="download-band-title">
-      <div className="download-band-dots" aria-hidden="true" />
-      <div className="download-band-inner">
-        <div className="download-band-fan" aria-hidden="true">
-          <span className="download-band-tile download-band-tile--codex">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d={FAN_PATHS.codex} />
-            </svg>
-          </span>
-          <span className="download-band-tile download-band-tile--claude">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d={FAN_PATHS.claude} />
-            </svg>
-          </span>
-          <span className="download-band-app-tile">
-            <Image src="/app-icon.png" alt="" width={56} height={56} />
-          </span>
-          <span className="download-band-tile download-band-tile--kimi">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-              <path d={FAN_PATHS.kimiDot} />
-              <path d={FAN_PATHS.kimiBody} />
-            </svg>
-          </span>
-          <span className="download-band-tile download-band-tile--opencode">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd">
-              <path d={FAN_PATHS.opencode} />
-            </svg>
-          </span>
-        </div>
-
-        <h2 className="download-band-title" id="download-band-title">
-          {title ?? copy.title}
-        </h2>
-        <p className="download-band-description">{copy.description}</p>
-
-        <div className="download-band-actions">
-          <DownloadButton copy={catalog.download} variant="hero" />
-          <a className="download-band-github" href={REPO} rel="noreferrer" target="_blank">
-            <Glyph d={D.github} size={16} />
-            <span>{copy.github}</span>
-            <Stroke d={D.arrowUpRight} size={13} width={2} />
-          </a>
-        </div>
-
-        <p className="download-band-meta">{copy.note}</p>
+      <div className="download-band-fan" aria-hidden="true">
+        <span className="download-band-tile download-band-tile--codex">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d={FAN_PATHS.codex} />
+          </svg>
+        </span>
+        <span className="download-band-tile download-band-tile--claude">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d={FAN_PATHS.claude} />
+          </svg>
+        </span>
+        <span className="download-band-app-tile">
+          <Image src="/app-icon.png" alt="" width={56} height={56} />
+        </span>
+        <span className="download-band-tile download-band-tile--kimi">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d={FAN_PATHS.kimiDot} />
+            <path d={FAN_PATHS.kimiBody} />
+          </svg>
+        </span>
+        <span className="download-band-tile download-band-tile--opencode">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd">
+            <path d={FAN_PATHS.opencode} />
+          </svg>
+        </span>
       </div>
+
+      <h2 className="download-band-title" id="download-band-title">
+        {closing?.title ?? (
+          <SectionAccent phrase={copy.highlightPhrase}>{copy.title}</SectionAccent>
+        )}
+      </h2>
+      <p className="download-band-description">{closing?.description ?? copy.description}</p>
+
+      <div className="download-band-actions">
+        <DownloadButton copy={catalog.download} variant="hero" />
+        <a
+          className="download-band-github"
+          href={REPO}
+          rel="noreferrer"
+          target="_blank"
+          aria-label={copy.github}
+        >
+          <Glyph d={D.github} size={18} />
+          <span>{copy.github}</span>
+          <Stroke d={D.arrowUpRight} size={13} width={2} />
+        </a>
+      </div>
+
+      <p className="download-band-meta">
+        {PLATFORMS.map(
+          (platform) =>
+            downloadUrl(platform) && (
+              <span key={platform} className="download-platform-note" data-for={platform}>
+                {copy.platformNote[platform]}
+              </span>
+            ),
+        )}
+        <span>{copy.note}</span>
+      </p>
     </section>
   );
 }

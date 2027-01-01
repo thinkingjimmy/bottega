@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site colors, type, page geometry, and the Bottega wordmark asset.
- * [OUTPUT]: Defines typography, the page frame, shared page introductions and rules, and the responsive sticky header.
+ * [OUTPUT]: Defines typography, the page frame, full-width section rules and the responsive sticky header.
  * [POS]: Foundation layer consumed by every route before feature- or section-specific presentation
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -372,18 +372,6 @@ h3 {
   position: relative;
   z-index: 1;
   background: var(--ground);
-}
-
-/* Home and Design Details place <SiteFooter> in a second sibling .content after
-   <main>. Raise main > .content above that footer wrapper so overflowing menus
-   in DownloadSection paint above the footer instead of clipping at its border,
-   while letting an open upward footer language menu rise above main if needed. */
-main > .content {
-  z-index: 2;
-}
-
-.content:has(> .site-footer .language-menu[open]) {
-  z-index: 3;
 }
 
 .section {

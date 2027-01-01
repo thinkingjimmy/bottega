@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized design details, the shared hero background and download actions, category filters, and picker, prompt stash, image, and thread comparisons.
- * [OUTPUT]: Provides metadata and numbered comparisons with a mobile product switcher for every website locale.
+ * [OUTPUT]: Provides metadata, numbered comparisons, a mobile product switcher and the shared download footer.
  * [POS]: Server-rendered content shared by the English and localized design notes routes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,6 @@ import { ModelPickerComparison } from "../design-notes/model-picker-comparison";
 import { PromptStashComparison } from "../design-notes/prompt-stash-comparison";
 import { ThreadDirectoryComparison } from "../design-notes/thread-directory-comparison";
 import { DownloadButton } from "../download";
-import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
@@ -118,13 +117,8 @@ export function DesignNotesPageView({ locale }: { locale: Locale }) {
             notes={notes}
           />
         </div>
-        <div className="content">
-          <DownloadSection catalog={catalog} />
-        </div>
       </main>
-      <div className="content">
-        <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
-      </div>
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} download />
     </>
   );
 }

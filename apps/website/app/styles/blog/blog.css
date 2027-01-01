@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the site theme, BlogCover and BlogMeta.
- * [OUTPUT]: Styles the dotted backdrop, shared article artwork and metadata.
+ * [OUTPUT]: Styles the dotted backdrop, article artwork, metadata and spacing before the footer.
  * [POS]: Shared presentation for the blog directory and article routes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -63,8 +63,7 @@
   padding-inline: var(--edge);
 }
 
-.blog-page main > .download-band {
-  margin-inline: calc(-1 * var(--edge));
+.blog-page > .site-footer {
   margin-top: clamp(58px, 6vw, 90px);
 }
 
