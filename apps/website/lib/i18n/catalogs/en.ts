@@ -500,16 +500,13 @@ export const en = {
       },
     },
     agents: {
-      title: [
-        "Prompt from your phone. Run on your computer.",
-        "With the Agents you already pay for",
-      ],
+      title: "Prompt from your phone. Run on your computer.",
+      subtitle: "With the Agents you already pay for.",
       phoneAnchor: "your phone.",
       highlightPhrase: "your phone.",
-      agentsAnchor: "Agents",
       phoneWidgetLabel: "Switch remote control scene on phone",
       agentsWidgetLabel: "Highlight an Agent in the supported plans grid",
-      lede: "Kick off tasks, follow live progress, and approve changes right from your phone. Every Agent runs locally on your computer with the subscriptions you already pay for, and your project files stay on your machine.",
+      lede: "Start tasks, follow progress, and approve changes from your phone. Your Agents run locally and your files stay on your computer.",
       featureCta: "Explore Remote Control",
       showcase: {
         ariaLabel: "Remote control and multi-Agent capabilities",

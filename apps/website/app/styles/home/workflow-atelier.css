@@ -311,7 +311,7 @@
 
 /* ── Row 2: Lede + Tactile Dark Keycap CTA ────────────────────────── */
 .wfa-subrow {
-  margin-top: 16px;
+  margin-top: clamp(16px, 1.8vw, 22px);
   display: flex;
   align-items: center;
   justify-content: space-between;

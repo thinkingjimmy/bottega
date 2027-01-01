@@ -3,7 +3,7 @@
 /**
  * [INPUT]: Uses React refs/state, localized FAQ section copy, one Locale and localizedPath, next/link, the repository issues URL, Reveal, and the Stroke/D primitives.
  * [OUTPUT]: Exports the localized FaqSection with the shared heading, question picker and single-open disclosures.
- * [POS]: Last homepage content section before DownloadSection, aligned on the 960px editorial axis.
+ * [POS]: Homepage FAQ section before CommunitySection and DownloadSection.
  * [PROTOCOL]: Update this header when making changes.
  */
 

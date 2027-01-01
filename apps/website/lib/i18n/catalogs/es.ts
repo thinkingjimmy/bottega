@@ -504,16 +504,13 @@ export const es = {
       },
     },
     agents: {
-      title: [
-        "Da órdenes desde tu teléfono. Ejecuta en tu ordenador.",
-        "Con los Agentes que ya pagas",
-      ],
+      title: "Da órdenes desde tu teléfono. Ejecuta en tu ordenador.",
+      subtitle: "Con los Agentes que ya pagas.",
       phoneAnchor: "tu teléfono.",
       highlightPhrase: "tu teléfono.",
-      agentsAnchor: "Agentes",
       phoneWidgetLabel: "Cambiar la escena de control remoto en el teléfono",
       agentsWidgetLabel: "Destacar un Agente en la cuadrícula de planes compatibles",
-      lede: "Inicia tareas, sigue el avance en directo y aprueba cambios desde tu teléfono. Cada Agente se ejecuta en local en tu ordenador con las suscripciones que ya pagas, y los archivos del proyecto permanecen siempre en tu equipo.",
+      lede: "Inicia tareas, sigue su progreso y aprueba cambios desde tu teléfono. Tus Agentes se ejecutan en tu ordenador y tus archivos se quedan allí.",
       featureCta: "Explorar Control remoto",
       showcase: {
         ariaLabel: "Control remoto y capacidades multi-Agente",

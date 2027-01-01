@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Atelier Tactile tokens (--ground, --surface, --ink, --ink-2, --ink-3, --line, --cobalt, --cobalt-ink, --font-display, --font-sans, --ease-spring) and shared panel classes from ./remote-agents-showcase.css and ./workflow-atelier.css.
- * [OUTPUT]: Styles the Remote Control heading artwork, scene tabs, plan grid and handoff reel. Shared heading and action styles live in sections.css.
+ * [OUTPUT]: Styles the Remote Control phone heading, Agent subtitle, scene tabs, plan grid and handoff reel. Shared heading and action styles live in sections.css.
  * [POS]: Homepage-only presentation for components/home/agents-section.tsx and components/home/remote-agents/remote-agents-bento.tsx, imported after ./remote-agents-showcase.css in app/styles/routes/home.css.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,15 +18,26 @@
 
 /* ── Section Header (aligned with Hero and WorkflowSection rail) ──── */
 .rab-head {
-  width: 100%;
+  container-type: inline-size;
 }
 
-.rab-title-line {
-  display: block;
+.rab-head .rab-title {
+  font-size: min(4.4cqi, 2.625rem);
+  line-height: 1.21;
 }
 
-.rab-title-line:first-child {
-  line-height: 1.35;
+.rab-title:lang(es) {
+  font-size: min(4cqi, 2.375rem);
+}
+
+.rab-title:not(:lang(zh), :lang(ja)) {
+  letter-spacing: -0.038em;
+}
+
+.rab-title:not(:lang(zh), :lang(ja)) .home-section-accent > svg {
+  width: 76%;
+  height: 0.24em;
+  bottom: -0.27em;
 }
 
 /* Reserve the width of the accented phrase beside the phone while the serif font loads. */
@@ -47,12 +58,8 @@
   min-inline-size: 4em;
 }
 
-.rab-title-keep,
-.rab-title-sentence {
-  display: inline-block;
-}
-
 .rab-title-keep {
+  display: inline-block;
   white-space: nowrap;
 }
 
@@ -83,6 +90,12 @@
   transition:
     transform 260ms var(--ease-spring),
     box-shadow 220ms ease;
+}
+
+.rab-iphone-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -0.16em -8px -12px;
 }
 
 .rab-title:lang(zh) .rab-iphone-btn,
@@ -267,30 +280,36 @@
   background: rgba(255, 255, 255, 0.42);
 }
 
-/* ── R2-A Inline Widget 2: Flat Real Agent Ceramic Keycaps ────────── */
-.rab-agent-row {
-  display: inline-flex;
+/* ── Subscription subtitle and interactive Agent keycaps ─────────── */
+.rab-subtitle {
+  display: flex;
   align-items: center;
-  gap: 0.09em;
-  margin-inline-end: 0.18em;
-  vertical-align: middle;
-  transform: translateY(-0.06em);
+  gap: 12px;
+  margin-block: 24px 14px;
+  font-family: var(--font-display);
+  font-size: 1.4375rem;
+  font-weight: 470;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.rab-title:lang(ja) .rab-agent-row {
-  margin-inline: 0.14em;
-  transform: translateY(-0.07em);
+.rab-agent-row {
+  display: flex;
+  flex: none;
+  gap: 4px;
 }
 
 .rab-agent-tile {
+  position: relative;
   display: inline-grid;
   place-items: center;
   font-size: inherit;
   line-height: 1;
-  width: 0.72em;
-  height: 0.72em;
+  width: 32px;
+  aspect-ratio: 1;
   padding: 0;
-  border-radius: 0.17em;
+  border-radius: 25%;
   border: 1px solid rgba(22, 22, 24, 0.12);
   background: #f9f9fb;
   color: var(--ink);
@@ -315,11 +334,17 @@
 
 .rab-agent-tile svg {
   display: block;
-  width: 0.43em;
-  height: 0.43em;
+  width: 60%;
+  height: 60%;
 }
 
-.rab-agent-tile[data-active="true"] {
+.rab-agent-tile::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+
+.rab-agent-tile[aria-pressed="true"] {
   border-color: rgba(22, 22, 24, 0.32);
   background: #ffffff;
   box-shadow:
@@ -329,7 +354,7 @@
   transform: translateY(-0.07em) scale(1.06);
 }
 
-[data-theme="dark"] .rab-agent-tile[data-active="true"] {
+[data-theme="dark"] .rab-agent-tile[aria-pressed="true"] {
   border-color: rgba(255, 255, 255, 0.42);
   background: #31313a;
   box-shadow:
@@ -347,21 +372,24 @@
 }
 
 .rab-subrow {
-  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px 48px;
+  gap: 40px;
 }
 
 .rab-lede {
   margin: 0;
-  max-width: 748px;
+  max-width: 620px;
   font-size: 16px;
-  line-height: 1.62;
+  line-height: 1.6;
   letter-spacing: -0.008em;
   color: var(--ink-2);
-  text-wrap: pretty;
+  text-wrap: balance;
+}
+
+.rab-subrow .home-section-cta {
+  min-height: 44px;
 }
 
 /* ── Bento Grid Root ──────────────────────────────────────────────── */
@@ -763,16 +791,51 @@
     min-height: 496px;
   }
 
+  .rab-head .rab-title {
+    font-size: min(8.35cqi, 2.625rem);
+    line-height: 1.32;
+  }
+
+  .rab-title:lang(es) {
+    font-size: min(7cqi, 2.375rem);
+  }
+
+  .rab-title-sentence {
+    display: block;
+  }
+
+  .rab-subtitle {
+    margin-block: 18px 13px;
+    gap: 9px;
+    font-family: var(--font-sans);
+    font-size: clamp(0.8rem, 4.15cqi, 1.125rem);
+    font-weight: 530;
+    letter-spacing: -0.01em;
+  }
+
+  .rab-agent-row {
+    gap: 3px;
+  }
+
+  .rab-agent-tile {
+    width: clamp(24px, 7.5cqi, 29px);
+  }
+
   .rab-subrow {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 18px;
   }
 }
 
 @media (max-width: 767px) {
   .home-section.home-section--agents {
     padding: 40px 0 64px;
+  }
+
+  .rab-lede {
+    font-size: 15px;
+    line-height: 1.55;
   }
 
   .rab-grid {

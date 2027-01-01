@@ -504,16 +504,13 @@ export const fr = {
       },
     },
     agents: {
-      title: [
-        "Pilotez votre ordinateur depuis votre téléphone.",
-        "Avec les Agents que vous payez déjà",
-      ],
+      title: "Pilotez votre ordinateur depuis votre téléphone.",
+      subtitle: "Avec les Agents que vous payez déjà.",
       phoneAnchor: "votre téléphone.",
       highlightPhrase: "votre téléphone.",
-      agentsAnchor: "Agents",
       phoneWidgetLabel: "Changer la scène de contrôle à distance sur téléphone",
       agentsWidgetLabel: "Mettre en avant un Agent dans la grille des abonnements pris en charge",
-      lede: "Lancez des tâches, suivez l’avancement en direct et approuvez les modifications depuis votre téléphone. Chaque Agent tourne localement sur votre ordinateur avec les abonnements que vous payez déjà, et vos fichiers restent sur votre machine.",
+      lede: "Depuis votre téléphone, lancez des tâches, suivez leur progression et approuvez les modifications. Vos Agents s’exécutent sur votre ordinateur, où restent aussi vos fichiers.",
       featureCta: "Découvrir le contrôle à distance",
       showcase: {
         ariaLabel: "Contrôle à distance et multi-Agents",

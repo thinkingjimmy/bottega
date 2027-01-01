@@ -460,13 +460,13 @@ export const zhCN = {
       },
     },
     agents: {
-      title: ["用手机遥控电脑干活，", "继续用你已有的 Agent 和订阅"],
+      title: "用手机遥控电脑干活。",
+      subtitle: "继续用你已有的 Agent 和订阅。",
       phoneAnchor: "用手机",
       highlightPhrase: "遥控电脑",
-      agentsAnchor: "Agent",
       phoneWidgetLabel: "切换手机远程控制场景",
       agentsWidgetLabel: "在已支持订阅列表中高亮对应 Agent",
-      lede: "人在外面也能用手机给电脑上的 Agent 派活、看进度、批准修改。直接接入你已有的 AI 订阅，不用另买套餐，项目文件也始终留在你的电脑里。",
+      lede: "在手机上派任务、看进度、批准修改。Agent 在你的电脑上运行，项目文件也留在电脑上。",
       featureCta: "了解远程控制",
       showcase: {
         ariaLabel: "远程控制与多 Agent 能力",

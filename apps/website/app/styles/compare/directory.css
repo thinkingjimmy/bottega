@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Shared comparison styles and the site's display and keycap tokens.
- * [OUTPUT]: Interactive paired marks and a responsive directory with brand-black hover and focus states.
+ * [OUTPUT]: Interactive paired marks and a responsive directory with subtle surface hover and focus states.
  * [POS]: Styles for the comparison overview.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -110,18 +110,8 @@
   justify-self: end;
 }
 
-.compare-product:is(:hover, :focus-visible) {
-  color: light-dark(var(--ground), var(--ink));
-}
-
 .compare-product:is(:hover, :focus-visible)::after {
-  background: light-dark(var(--ink), var(--on-action-primary));
-  box-shadow: inset 0 0 0 1px var(--line-2);
-}
-
-.compare-product:is(:hover, :focus-visible) p {
-  color: inherit;
-  opacity: 0.8;
+  background: var(--surface);
 }
 
 /* The backdrop extends past the link, so draw the focus ring around it. */
