@@ -579,8 +579,11 @@ async function checkAppSettings(
   );
   NodeAssert.ok(provider && model);
   NodeAssert.ok(
-    provider.enabled && provider.availability !== "unavailable" && provider.status !== "error",
-    `The fixture provider must be available. Status: ${provider.status}, availability: ${provider.availability}, detail: ${provider.message}`,
+    provider.enabled &&
+      provider.availability !== "unavailable" &&
+      provider.status !== "error" &&
+      provider.auth.status === "authenticated",
+    `The fixture provider must be available. Status: ${provider.status}, availability: ${provider.availability}, auth: ${provider.auth.status}, detail: ${provider.message}`,
   );
   await phone(["press", 'role=button label="Use global setting"']);
   const modelName = model.name ?? model.slug;
