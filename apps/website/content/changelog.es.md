@@ -2,6 +2,18 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2027-01-01 — v0.2.13
+
+- En las aplicaciones independientes puedes abrir enlaces y páginas fijadas junto a la página que estás leyendo.
+- En la vista de varias columnas, vuelve a las conversaciones en segundo plano desde el menú En curso, junto a Cerradas.
+- Las tarjetas de conversación estrechas dejan más espacio para los mensajes y borradores.
+- Las imágenes del historial de lectura se ven más nítidas sin conexión.
+- En los ajustes del móvil, elige los modelos predeterminados, la carpeta para nuevos proyectos y las reglas de limpieza de los árboles de trabajo.
+- En Ajustes → Diffs, elige los colores, ignora los cambios de espacios o muestra los archivos contraídos de forma predeterminada.
+- Desde el móvil, detén el servidor de desarrollo en el menú del terminal de la conversación.
+- En iOS y Android, las cuentas con contraseña pueden iniciar sesión sin un código por correo electrónico.
+- Antes de compartir datos con la IA desde tu móvil, revisa qué servicios los recibirán. Puedes retirar el permiso en Ajustes → Acerca de.
+
 ## 2026-12-30 — v0.2.12
 
 - Haz preguntas sobre las tablas de Base de otro ordenador conectado.
