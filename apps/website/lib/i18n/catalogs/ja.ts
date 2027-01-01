@@ -482,13 +482,13 @@ export const ja = {
       },
     },
     agents: {
-      title: ["スマホからパソコンへ指示を出し、", "いつもの Agent とプランで動かす"],
+      title: "スマホからパソコンへ指示を出す。",
+      subtitle: "いつもの Agent とプランで。",
       phoneAnchor: "スマホ",
       highlightPhrase: "パソコンへ",
-      agentsAnchor: "Agent",
       phoneWidgetLabel: "スマホのリモート操作シーンを切り替える",
       agentsWidgetLabel: "対応プラン一覧で対象の Agent をハイライトする",
-      lede: "外出先からでもスマホでタスクを依頼し、進捗を確認し、変更を承認できます。すでにお持ちの AI サブスクリプションをそのまま使え、プロジェクトファイルも手元のパソコンに残ります。",
+      lede: "スマホからタスクを依頼し、進捗を確認し、変更を承認できます。Agent は手元のパソコンで動き、ファイルもそこに残ります。",
       featureCta: "リモート操作を詳しく見る",
       showcase: {
         ariaLabel: "リモート操作とマルチ Agent 機能",

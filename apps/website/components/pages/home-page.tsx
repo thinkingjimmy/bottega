@@ -61,6 +61,11 @@ export function HomePageView({ locale }: { locale: Locale }) {
             <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
           )}
           <FaqSection locale={locale} copy={catalog.home.faq} />
+          <CommunitySection
+            locale={locale}
+            copy={catalog.thanks.home}
+            notes={catalog.thanks.libraries}
+          />
           <DownloadSection
             catalog={catalog}
             title={
@@ -68,11 +73,6 @@ export function HomePageView({ locale }: { locale: Locale }) {
                 {catalog.downloadSection.title}
               </SectionAccent>
             }
-          />
-          <CommunitySection
-            locale={locale}
-            copy={catalog.thanks.home}
-            notes={catalog.thanks.libraries}
           />
         </div>
       </main>

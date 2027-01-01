@@ -20,7 +20,7 @@
 .trust-head {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(16px, 1.8vw, 22px);
 }
 
 .trust-title-line {

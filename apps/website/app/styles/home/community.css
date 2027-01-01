@@ -1,326 +1,381 @@
 /**
- * [INPUT]: Website type and theme tokens, the Bottega wordmark and shared project marks.
- * [OUTPUT]: Responsive open source credits and a tactile keyboard with a branded space bar.
- * [POS]: Homepage closing section above the footer. Project credit directory styles stay separate.
+ * [INPUT]: Website heading and theme tokens, the Bottega app icon and shared project marks.
+ * [OUTPUT]: Centered open-source credits with animated stickers and stationary click targets.
+ * [POS]: Homepage before DownloadSection. The Special Thanks directory keeps its own mark styles.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 .community {
+  --cool: rgba(73, 124, 226, 0.069);
+  --warm: rgba(247, 81, 73, 0.054);
   container-type: inline-size;
   overflow: clip;
+  background:
+    radial-gradient(ellipse 29% 39% at 24% 38%, var(--cool), transparent),
+    radial-gradient(ellipse 26% 37% at 75% 33%, var(--warm), transparent);
+}
+
+[data-theme="dark"] .community {
+  --cool: rgba(80, 135, 245, 0.105);
+  --warm: rgba(248, 86, 99, 0.062);
 }
 
 .community-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  align-items: center;
-  gap: min(5cqw, 50px);
-  min-height: clamp(390px, 55cqw, 555px);
-  padding: clamp(45px, 7cqw, 84px) min(5.9cqw, 60px);
-}
-
-.community-copy {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(10px, 1.25cqw, 15px);
+  align-items: center;
+  justify-content: center;
+  min-height: 576px;
+  padding: 44px 20px;
+  text-align: center;
 }
 
-.community-copy h2 {
-  font-size: clamp(34px, 6.05cqw, 62px);
+.community-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4.3cqw, 45px);
+  width: 100%;
+}
+
+.community-heading h2 {
+  font-size: clamp(27px, 5.1cqw, 52px);
   font-weight: 480;
-  line-height: 1.04;
+  line-height: 1.1;
   letter-spacing: -0.045em;
 }
 
-.community-copy .home-section-accent {
-  display: block;
-  line-height: 1.07;
-  letter-spacing: -0.049em;
-}
-
-.community-copy h2:is(:lang(fr), :lang(es)) {
-  font-size: min(5.2cqw, 53px);
-}
-
-.community-copy h2:lang(ja) {
-  font-size: min(4.4cqw, 45px);
-}
-
-.community-copy h2:is(:lang(zh), :lang(ja)),
-.community-copy .home-section-accent:is(:lang(zh), :lang(ja)) {
+.community-heading h2:is(:lang(zh), :lang(ja)) {
   line-height: 1.21;
   letter-spacing: -0.025em;
 }
 
-.community-copy p {
-  display: flex;
+.community-heading h2:where(:lang(ja)) {
+  font-size: min(4.4cqw, 45px);
+}
+
+.community button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.community-reset,
+.community-heart {
+  flex: none;
+  aspect-ratio: 108 / 100;
+}
+
+.community-reset {
+  width: clamp(50px, 9.1cqw, 94px);
+  border-radius: 25%;
+  background: none;
+}
+
+.community-reset:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.community-reset::before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  left: 22%;
+  width: 73%;
+  aspect-ratio: 1;
+  border-radius: 25%;
+  transform: translateY(-2%) rotate(-12deg);
+  background:
+    linear-gradient(144deg, #ffffff2e, transparent 42%),
+    url("/app-icon.png") center / cover #161618;
+  box-shadow:
+    inset 0 1.3px 1px #ffffff96,
+    inset 0.8px 0 0.8px #ffffff47,
+    inset -1px -1px 1px #ffffff25,
+    0 2px 0 #101013,
+    0 4px 0 #252529,
+    0 5px 1px #151519,
+    0 10px 10px -3px #14152933,
+    0 16px 22px -8px #17162b35;
+}
+
+[data-theme="dark"] .community-reset::before {
+  box-shadow:
+    inset 0 1px 1px #ffffff96,
+    0 0 0 1px #ffffff47,
+    0 3px #131314,
+    0 5px #09090b,
+    0 12px 17px #09090b70;
+}
+
+.community-reset svg {
+  position: absolute;
+  top: -2%;
+  left: -6%;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.community-heart {
+  width: clamp(48px, 8.4cqw, 87px);
+  transform: translateY(-8px);
+  overflow: visible;
+  filter: drop-shadow(1.2px 7px 6px #a7312e2e);
+}
+
+/* Each sticker spans two tracks so shorter rows can start half a sticker in. */
+.community-stickers {
+  --size: min(8.15cqw, 83px);
+  --gap: min(0.62cqw, 7px);
+  --columns: 18;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), calc((var(--size) + var(--gap)) / 2));
+  justify-items: center;
+  row-gap: clamp(13px, 2.12cqw, 22px);
+  margin-block: clamp(34px, 4.7cqw, 48px) clamp(32px, 4.4cqw, 45px);
+}
+
+.community-stickers button {
+  --shift: var(--offset);
+  --upright: rotate(calc(-1 * var(--tilt)));
+  grid-column: span 2;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: none;
+  transform: rotate(var(--tilt)) translateY(var(--shift));
+}
+
+.community-stickers button:nth-child(10) {
+  grid-column: 2 / span 2;
+}
+
+/* Lift the paper and the mark together without moving the button under the pointer. */
+.community-stickers button::before,
+.community-stickers .project-mark {
+  position: absolute;
+  pointer-events: none;
+  transform: var(--lift, none);
+}
+
+.community-stickers button::before {
+  content: "";
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(175deg, #fff 78%, #f3f3f4);
+  box-shadow:
+    inset 0 1px 2px #fff,
+    0 0 0 0.7px #1011230a,
+    0 1px 0.5px #18182129,
+    0 2.7px 0.4px #e3e4e8,
+    0 3.5px 0.6px #22213345,
+    0 5px 6px -2px #14142a25,
+    0 12px 17px -7px #13224531;
+}
+
+[data-theme="dark"] .community-stickers button::before {
+  box-shadow:
+    0 1px 1px #0007,
+    0 6px 13px -3px #0008;
+}
+
+.community-stickers .project-mark[data-project] {
+  inset: 5.3%;
+  border-radius: 21%;
+  color: var(--sticker-ink, white);
+  background: var(--glaze, linear-gradient(145deg, #fff8, transparent)), var(--sticker-tint);
+  box-shadow:
+    inset 0 1px 0.6px #fffc,
+    inset 0 -1px 2px #0b0d3410,
+    inset 0 0 0 0.65px #1214290c;
+}
+
+.community-stickers .project-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #ffffff24, transparent 42%);
+}
+
+.community-stickers :is([data-project="t3code"], [data-project="effect"], [data-project="expo"]) {
+  --glaze: linear-gradient(150deg, #37373e, transparent 90%);
+}
+
+.community-stickers
+  :is([data-project="lucide"], [data-project="nodejs"], [data-project="tailwind"]) {
+  --glaze: linear-gradient(145deg, #fff4, transparent 70%);
+}
+
+.community-stickers .project-mark[data-project] :is(svg, img) {
+  width: 65%;
+  height: 65%;
+  border-radius: 12%;
+}
+
+.community-stickers .project-mark[data-project] img {
+  border-radius: 19%;
+}
+
+.community-stickers .project-mark[data-project="t3code"] svg {
+  width: 74%;
+}
+
+.community-stickers .project-mark:is([data-project="tanstack"], [data-project="zustand"]) img {
+  width: 82%;
+  height: 82%;
+}
+
+.community-layout p {
+  display: grid;
   align-items: center;
-  max-width: 20.5em;
-  min-height: 3lh;
-  font-size: clamp(14px, 1.9cqw, 18px);
-  line-height: 1.51;
+  width: min(100%, 29em);
+  min-height: 2lh;
+  font-size: clamp(15px, 1.65cqw, 17px);
+  line-height: 1.52;
   color: var(--ink-2);
-  letter-spacing: -0.013em;
-  text-wrap: pretty;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.community-layout p:is(:lang(zh), :lang(ja)) {
+  word-break: auto-phrase;
 }
 
 .community-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.52em;
+  gap: 0.6em;
   min-height: 44px;
-  font-size: clamp(14px, 1.65cqw, 16px);
-  font-weight: 540;
-  letter-spacing: -0.016em;
+  margin-top: 9px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
 }
 
-.community-keyboard {
-  --case: linear-gradient(156deg, #f9f9fa 2%, #e7e7ea 62%, #c5c6cb);
-  --well: linear-gradient(#9c9fa4, #c2c3c8);
-  --rim: #909299;
-  --light-key: linear-gradient(to top, #a6a7ae, #d6d7db 15%, #c6c7ca 28%, #f5f5f8 89%);
-  --light-face: linear-gradient(#fafafa, #fff 86%, #f9f9f9);
-  --dark-key: linear-gradient(to top, #101013, #19191d 9%, #26262b 40%, #414147 96%);
-  --dark-face: linear-gradient(#2c2c31, #18181a);
-  --key: var(--light-key);
-  --face: var(--light-face);
-  --space: var(--dark-key);
-  --space-face: var(--dark-face);
-  --radius: clamp(10px, 1.5cqw, 16px);
-  position: relative;
-  isolation: isolate;
-  width: min(44cqw, 436px);
-  margin: auto;
+.community-link:hover {
+  color: var(--cobalt);
 }
 
-[data-theme="dark"] .community-keyboard {
-  --case: linear-gradient(145deg, #64656b, #39393e 71%, #2e2e33);
-  --well: linear-gradient(#141417, #232327);
-  --rim: #1f1f23;
-  --key: var(--dark-key);
-  --face: linear-gradient(#49494e, #303035);
-  --space: var(--light-key);
-  --space-face: var(--light-face);
-}
-
-.community-keyboard::before {
-  content: "";
-  position: absolute;
-  inset: -22% -32%;
-  z-index: -1;
-  background: radial-gradient(circle, var(--drafting-dot) 1px, transparent 1.14px) center / 17px
-    17px;
-  mask-image: radial-gradient(ellipse, black 42%, transparent 72%);
-  pointer-events: none;
-}
-
-.community-keys {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  gap: 1.5% 1.22%;
-  padding: 5.1% 4.7% 4.7%;
-  aspect-ratio: 1.235;
-  transform: perspective(1100px) rotateX(17deg) rotateZ(-6.5deg);
-  background: var(--case);
-  border: 1px solid #11131f24;
-  border-radius: 7.8% / 9.7%;
-  box-shadow:
-    inset 0 1.6px 1.5px #ffffffe3,
-    0 2px 0 var(--rim),
-    0 5px 0 -1px var(--rim),
-    0 8px 1px -2px var(--rim),
-    1px 14px 12px -8px #0b0e2040,
-    2px 34px 45px -17px #14183345;
-}
-
-.community-keys::before {
-  content: "";
-  position: absolute;
-  inset: 4.5% 3.7%;
-  border-radius: 5% / 6%;
-  background: var(--well);
-  box-shadow:
-    0 1px 0.5px #fff9,
-    inset 0 2px 3px #0008,
-    inset 0 0 0 1px #0006;
-}
-
-.community-keys button {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius);
-  transform: translateY(-4.3%);
-  background: var(--key);
-  box-shadow:
-    0 1px 0 1px #30303b4f,
-    0 3px 4px #10122044,
-    inset 0 1px 1px #ffffff88;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.community-key-face {
-  position: absolute;
-  inset: 2.6% 6.1% 12%;
-  display: grid;
-  place-items: center;
-  border-radius: calc(var(--radius) * 0.8);
-  background: var(--face);
-  box-shadow:
-    inset 0 0 1px #ffffffaa,
-    0 1px 2px #13131e50,
-    0 -1px 0 #ffffff66;
-  pointer-events: none;
-}
-
-.community-keys .community-space {
-  grid-column: span 3;
-  background: var(--space);
-  color: var(--ground);
-}
-
-.community-space .community-key-face {
-  inset-inline: 2.5%;
-  background: var(--space-face);
-}
-
-.community-space .bottega-wordmark {
-  width: 36%;
-  height: auto;
-  aspect-ratio: 952 / 298;
-}
-
-.community-keys button:focus-visible {
+.community-stickers button:focus-visible {
   z-index: 1;
-  outline: 2px solid var(--cobalt-ink);
-  outline-offset: 2px;
+  outline: none;
 }
 
-.community-keys button:is(:active, [aria-pressed="true"]) {
-  transform: translateY(2%);
-  box-shadow: 0 1px 3px #10122040;
+.community-reset:focus-visible,
+.community-link:focus-visible,
+.community-stickers button:focus-visible::before {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 3px;
 }
 
-.community-keys [aria-pressed="true"] .community-key-face {
-  box-shadow:
-    inset 0 0 0 1.5px var(--ink),
-    0 1px 2px #36363756;
+.community-stickers [aria-pressed="true"] .project-mark {
+  outline: 2px solid var(--cobalt);
 }
 
-/* Print the artwork on the key face without the directory tile behind it. */
-.community-keys .project-mark[data-project] {
-  width: 52%;
-  color: var(--ink);
-  background: transparent;
-  border-radius: 0;
-}
-
-.community-keys .project-mark[data-project] :is(svg, img) {
-  width: 100%;
-  height: 100%;
-}
-
-.community-keys .project-mark img {
-  border-radius: 20%;
-}
-
-.community-keys .project-mark[data-project="react"] {
-  color: #03add3;
-}
-.community-keys .project-mark[data-project="nodejs"] {
-  color: #49913d;
-}
-.community-keys .project-mark[data-project="electron"] {
-  color: #338796;
-}
-.community-keys .project-mark[data-project="lucide"] {
-  color: #fa5151;
-}
-.community-keys .project-mark[data-project="tailwind"] {
-  color: #09b9d9;
-}
-.community-keys .project-mark[data-project="sqlite"] {
-  color: #1972a2;
-}
-.community-keys .project-mark[data-project="maplibre"] {
-  color: #336ac8;
-}
-.community-keys .project-mark[data-project="echarts"] {
-  color: #b02e48;
-}
-
-[data-theme="dark"] .community-keys .project-mark {
-  filter: brightness(1.22);
-}
-[data-theme="dark"] .community-keys [data-project="electron"] {
-  color: #9fe9f6;
-}
-[data-theme="dark"] .community-keys [data-project="sqlite"] {
-  color: #69bbf2;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .community-keys button,
+@media (prefers-reduced-motion: no-preference) {
+  .community-stickers button::before,
+  .community-stickers .project-mark,
+  .community-reset::before,
   .community-link svg {
-    transition:
-      transform 160ms ease,
-      box-shadow 160ms ease;
+    transition: transform 220ms var(--ease-spring);
   }
 
-  .community-keys button:hover:not(:active, [aria-pressed="true"]) {
-    transform: translateY(-9%);
-    box-shadow:
-      0 1px 0 1px #30303b44,
-      0 6px 8px #10122044;
+  .community-stickers button:focus-visible {
+    --lift: var(--upright) translateY(-7px) scale(1.08);
   }
 
-  .community-link:hover svg {
-    transform: translateX(3px);
+  @media (hover: hover) {
+    .community-stickers button:hover {
+      --lift: var(--upright) translateY(-7px) scale(1.08);
+      z-index: 2;
+    }
+
+    .community-reset:enabled:hover::before {
+      transform: translateY(-7%) rotate(-7deg);
+    }
+
+    .community-link:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  .community-stickers button:active {
+    --lift: var(--upright) scale(0.97);
   }
 }
 
-@container (max-width: 599px) {
+@container (max-width: 640px) {
   .community-layout {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 40px 19px 58px;
+    min-height: 0;
+    padding: 48px 18px;
   }
 
-  .community-copy {
-    align-items: center;
-    gap: 8px;
-    text-align: center;
+  .community-heading {
+    gap: 2.8cqw;
   }
 
-  .community-copy h2:lang(en),
-  .community-copy h2:lang(zh) {
-    font-size: min(9.9cqw, 44px);
+  .community-heading h2 {
+    font-size: 6.28cqw;
   }
 
-  .community-copy h2:is(:lang(fr), :lang(es), :lang(ja)) {
-    font-size: min(8.3cqw, 40px);
+  .community-heading .home-section-accent:lang(ja) {
+    display: block;
   }
 
-  .community-copy .home-section-accent {
-    display: inline;
-    white-space: nowrap;
+  .community-heart,
+  .community-reset {
+    width: 11.6cqw;
   }
 
-  .community-copy p {
-    max-width: 28em;
-    text-wrap: balance;
+  .community-heart {
+    filter: drop-shadow(0 4px 3px #21162426);
   }
 
-  .community-keyboard {
-    --radius: clamp(9px, 3.1cqw, 12px);
-    width: min(81cqw, 342px);
+  .community-reset::before {
+    box-shadow:
+      inset 0 1px 1px #ffffff96,
+      0 1px #101013,
+      0 2px #252529,
+      0 3px 0.6px #151519,
+      0 6px 8px -2px #1415293b;
+  }
+
+  .community-reset::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  .community-stickers {
+    --size: clamp(44px, 13.6cqw, 65px);
+    --gap: clamp(4px, 2cqw, 10px);
+    --columns: 10;
+    row-gap: clamp(12px, 3.24cqw, 18px);
+    margin-block: 36px 30px;
+  }
+
+  .community-stickers button {
+    --shift: 0px;
+  }
+
+  .community-stickers button:is(:first-child, :nth-child(14)) {
+    grid-column: 2 / span 2;
+  }
+
+  .community-layout p {
+    width: min(95%, 30em);
+    min-height: 3lh;
+    font-size: 15px;
+  }
+
+  .community-link {
+    margin-top: 4px;
+    font-size: 15px;
   }
 }

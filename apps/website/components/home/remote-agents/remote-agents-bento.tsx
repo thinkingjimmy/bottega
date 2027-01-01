@@ -2,7 +2,7 @@
 
 /**
  * [INPUT]: Localized Agent and workflow copy, demo data, remote panels, HandoffReel, PlanBrandMark and PlanGrid.
- * [OUTPUT]: RemoteAgentsBento with an accented interactive heading, Remote Control preview, supported plans and Multi-Agent Handoff.
+ * [OUTPUT]: RemoteAgentsBento with an interactive phone heading, Agent subtitle, Remote Control preview, supported plans and Multi-Agent Handoff.
  * [POS]: Homepage Remote Control & Agents section client showcase rendered inside AgentsSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -41,7 +41,7 @@ type WorkflowShowcaseCopy = SiteCatalog["home"]["workflow"]["showcase"];
 const STAGE_NATURAL_HEIGHT = 476;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-const TITLE_AGENTS = [
+const SUBTITLE_AGENTS = [
   { id: "claude", name: "Claude" },
   { id: "codex", name: "Codex" },
   { id: "gemini", name: "Gemini" },
@@ -88,7 +88,7 @@ export function RemoteAgentsBento({
   const [autoStopped, setAutoStopped] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const stageId = useId();
-  const titleGeminiGradId = useId();
+  const subtitleGeminiGradId = useId();
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stageColRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -161,14 +161,7 @@ export function RemoteAgentsBento({
   const activeSceneCopy = copy.bento.scenes[currentScene.id];
   const activeTabId = `${stageId}-tab-${currentScene.id}`;
   const sameAnchorAndHighlight = agentsCopy.phoneAnchor === agentsCopy.highlightPhrase;
-  const [l1BeforePhone, l1Phone, l1AfterPhone] = splitPhrase(
-    agentsCopy.title[0],
-    agentsCopy.phoneAnchor,
-  );
-  const [l2BeforeAgents, l2Agents, l2AfterAgents] = splitPhrase(
-    agentsCopy.title[1],
-    agentsCopy.agentsAnchor,
-  );
+  const [beforePhone, phone, afterPhone] = splitPhrase(agentsCopy.title, agentsCopy.phoneAnchor);
 
   const phoneWidget = (
     <button
@@ -211,58 +204,39 @@ export function RemoteAgentsBento({
     <div ref={frame}>
       <div className="rab-head">
         <h2 className="home-section-title rab-title">
-          <span className="rab-title-line">
-            {l1BeforePhone}
-            {sameAnchorAndHighlight ? (
-              <span className="rab-title-keep">
-                <SectionAccent>{l1Phone}</SectionAccent>
-                {phoneWidget}
-              </span>
-            ) : (
-              <>
-                {l1Phone}
-                {phoneWidget}
-                <SectionAccent phrase={agentsCopy.highlightPhrase}>{l1AfterPhone}</SectionAccent>
-              </>
-            )}
-            {sameAnchorAndHighlight && l1AfterPhone.trimStart() ? (
-              <>
-                {" "}
-                <span className="rab-title-sentence">{l1AfterPhone.trimStart()}</span>
-              </>
-            ) : null}
+          {beforePhone}
+          <span className="rab-title-keep">
+            {sameAnchorAndHighlight ? <SectionAccent>{phone}</SectionAccent> : phone}
+            {phoneWidget}
           </span>
-          <span className="rab-title-line">
-            {l2BeforeAgents}
-            <span className="rab-title-keep">
-              <span
-                className="rab-agent-row"
-                role="group"
-                aria-label={agentsCopy.agentsWidgetLabel}
-                data-markdown-ignore="true"
-              >
-                {TITLE_AGENTS.map((agent) => {
-                  const isSelected = featuredAgent === agent.id;
-                  return (
-                    <button
-                      key={agent.id}
-                      type="button"
-                      className="rab-agent-tile"
-                      data-active={isSelected ? "true" : undefined}
-                      aria-label={agent.name}
-                      aria-pressed={isSelected}
-                      onClick={() => setFeaturedAgent(agent.id)}
-                    >
-                      <PlanBrandMark id={agent.id} size={18} geminiGradId={titleGeminiGradId} />
-                    </button>
-                  );
-                })}
-              </span>
-              {l2Agents}
-            </span>
-            {l2AfterAgents}
-          </span>
+          {sameAnchorAndHighlight ? (
+            afterPhone && <span className="rab-title-sentence">{afterPhone}</span>
+          ) : (
+            <SectionAccent phrase={agentsCopy.highlightPhrase}>{afterPhone}</SectionAccent>
+          )}
         </h2>
+        <div className="rab-subtitle">
+          <span
+            className="rab-agent-row"
+            role="group"
+            aria-label={agentsCopy.agentsWidgetLabel}
+            data-markdown-ignore="true"
+          >
+            {SUBTITLE_AGENTS.map((agent) => (
+              <button
+                key={agent.id}
+                type="button"
+                className="rab-agent-tile"
+                aria-label={agent.name}
+                aria-pressed={featuredAgent === agent.id}
+                onClick={() => setFeaturedAgent(agent.id)}
+              >
+                <PlanBrandMark id={agent.id} size={18} geminiGradId={subtitleGeminiGradId} />
+              </button>
+            ))}
+          </span>
+          <span>{agentsCopy.subtitle}</span>
+        </div>
         <div className="rab-subrow">
           <p className="rab-lede">{agentsCopy.lede}</p>
           {cta}
