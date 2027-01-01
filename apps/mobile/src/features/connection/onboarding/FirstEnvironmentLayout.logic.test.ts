@@ -141,16 +141,16 @@ describe("onboarding helpers", () => {
 
   it("keeps email codes first even when Clerk lists a password before the code", () => {
     const email = { strategy: "email_code", emailAddressId: "email_1" };
-    expect(resolveEmailSignInFactor("ios", [{ strategy: "password" }, email])).toEqual(email);
-    expect(resolveEmailSignInFactor("android", [email])).toEqual(email);
+    expect(resolveEmailSignInFactor([{ strategy: "password" }, email])).toEqual(email);
+    expect(resolveEmailSignInFactor([email])).toEqual(email);
   });
 
-  it("offers a password only on iOS when Clerk allows it and there is no email code", () => {
+  it("offers a password only when Clerk allows it and no usable email code is available", () => {
     const password = { strategy: "password" };
-    expect(resolveEmailSignInFactor("ios", [password])).toEqual(password);
-    expect(resolveEmailSignInFactor("android", [password])).toBeNull();
-    expect(resolveEmailSignInFactor("ios", [{ strategy: "oauth_google" }])).toBeNull();
-    expect(resolveEmailSignInFactor("ios", null)).toBeNull();
+    expect(resolveEmailSignInFactor([password])).toEqual(password);
+    expect(resolveEmailSignInFactor([{ strategy: "email_code" }, password])).toEqual(password);
+    expect(resolveEmailSignInFactor([{ strategy: "oauth_google" }])).toBeNull();
+    expect(resolveEmailSignInFactor(null)).toBeNull();
   });
 
   it("normalizes 6-digit OTP input", () => {

@@ -401,7 +401,6 @@ export function sortOnboardingCloudEnvironments<T extends { readonly available: 
 }
 
 export function resolveEmailSignInFactor(
-  platform: string,
   factors: readonly { readonly strategy: string; readonly emailAddressId?: string }[] | null,
 ) {
   // A regular account can offer both methods. Keep its existing code flow.
@@ -411,7 +410,7 @@ export function resolveEmailSignInFactor(
   if (email?.emailAddressId) {
     return { strategy: "email_code", emailAddressId: email.emailAddressId } as const;
   }
-  if (platform === "ios" && factors?.some((factor) => factor.strategy === "password")) {
+  if (factors?.some((factor) => factor.strategy === "password")) {
     return { strategy: "password" } as const;
   }
   return null;

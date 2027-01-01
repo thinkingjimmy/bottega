@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk Expo headless auth hooks (useSSO, useSignIn, useSignUp) and onboarding UI primitives.
- * [OUTPUT]: FirstEnvironmentAuth, with email codes, iOS password sign-in, social sign-in and privacy information.
+ * [OUTPUT]: FirstEnvironmentAuth, with email codes, password sign-in, social sign-in and privacy information.
  * [POS]: Replaces Clerk's third-party AuthView inside first-environment onboarding.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -91,7 +91,7 @@ async function startEmailAttempt(
 > {
   try {
     const attempt = await signIn.create({ identifier: targetEmail });
-    const factor = resolveEmailSignInFactor(Platform.OS, attempt.supportedFirstFactors);
+    const factor = resolveEmailSignInFactor(attempt.supportedFirstFactors);
     if (!factor) return { ok: false, error: messages.socialOnly };
     if (factor.strategy === "password") return { ok: true, step: { stage: "password" } };
     await signIn.prepareFirstFactor(factor);
@@ -192,7 +192,7 @@ function PasswordStep({ email, onBack }: { readonly email: string; readonly onBa
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
-          textContentType="password"
+          autoComplete="current-password"
           returnKeyType="go"
           editable={!busy}
           value={password}
@@ -476,7 +476,7 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
             autoComplete="email"
             keyboardType="email-address"
             textContentType="emailAddress"
-            returnKeyType={Platform.OS === "ios" ? "next" : "send"}
+            returnKeyType="next"
             editable={ready && !busy}
             placeholder={gt`you@example.com`}
             value={email}
@@ -494,31 +494,25 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
         <OnboardingButton
           fullWidth
           tone="primary"
-          label={Platform.OS === "ios" ? gt`Continue` : gt`Send code`}
+          label={gt`Continue`}
           trailingIcon="arrow.right"
           loading={busyAction === "email"}
           disabled={!ready || busy}
           onPress={handleEmail}
         />
 
-        {Platform.OS === "ios" ? (
-          <View className="items-center gap-1 px-2">
-            <Text className="text-center text-xs leading-relaxed text-foreground-muted">
-              {gt`An account is created automatically on first sign-in.`}
-            </Text>
-            <Pressable
-              accessibilityRole="link"
-              hitSlop={8}
-              onPress={() => void WebBrowser.openBrowserAsync(policy)}
-            >
-              <Text className="text-xs font-t3-medium text-foreground-muted underline">{gt`Privacy Policy`}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <Text className="px-2 pt-0.5 text-center text-xs leading-relaxed text-foreground-muted">
+        <View className="items-center gap-1 px-2">
+          <Text className="text-center text-xs leading-relaxed text-foreground-muted">
             {gt`An account is created automatically on first sign-in.`}
           </Text>
-        )}
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={() => void WebBrowser.openBrowserAsync(policy)}
+          >
+            <Text className="text-xs font-t3-medium text-foreground-muted underline">{gt`Privacy Policy`}</Text>
+          </Pressable>
+        </View>
 
         {error ? <SetupNotice kind="error" title={error} /> : null}
       </View>
