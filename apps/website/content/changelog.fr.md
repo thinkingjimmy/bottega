@@ -2,6 +2,18 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2027-01-01 — v0.2.13
+
+- Dans une application autonome, ouvrez les liens et les pages épinglées à côté de la page que vous consultez.
+- En vue multicolonne, le menu En cours, à côté de Fermées, permet de retrouver les conversations en arrière-plan.
+- Les cartes de conversation étroites laissent plus de place aux messages et aux brouillons.
+- Les images de l’historique de lecture restent plus nettes hors connexion.
+- Sur votre téléphone, choisissez les modèles par défaut, le dossier des nouveaux projets et les règles de nettoyage des arbres de travail dans les réglages.
+- Dans Paramètres → Diffs, choisissez les couleurs, ignorez les changements d’espaces ou repliez les fichiers par défaut.
+- Sur votre téléphone, arrêtez le serveur de développement depuis le menu du terminal de la conversation.
+- Sur iOS et Android, les comptes avec mot de passe peuvent se connecter sans code envoyé par e-mail.
+- Avant de partager des données avec une IA sur votre téléphone, vérifiez les services destinataires. Vous pouvez retirer votre accord dans Paramètres → À propos.
+
 ## 2026-12-30 — v0.2.12
 
 - Posez des questions sur les tables Base d’un autre ordinateur connecté.

@@ -4,6 +4,18 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2027-01-01 — v0.2.13
+
+- In standalone Apps, open links and pinned pages beside the page you are reading.
+- In Multi-column, the Running menu beside Closed brings background conversations back into view.
+- Narrow conversation cards now leave more room for messages and drafts.
+- Images in saved reading history stay sharper when you are offline.
+- On your phone, choose default models, set the folder for new projects and manage worktree cleanup in Settings.
+- In Settings → Diffs, choose a color scheme, ignore whitespace changes or start with files collapsed.
+- Stop a conversation’s development server from the terminal menu on your phone.
+- On iOS and Android, accounts without email codes can now sign in with a password.
+- Before sharing with AI on your phone, review which services will receive your data. You can withdraw permission in Settings → About.
+
 ## 2026-12-30 — v0.2.12
 
 - Ask about Base tables on another connected computer.
