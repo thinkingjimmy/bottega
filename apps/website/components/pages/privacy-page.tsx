@@ -22,7 +22,7 @@ const SECTIONS = [
       3: "purchase",
       5: "payment-details",
       9: "account-deletion",
-      10: "questions",
+      11: "questions",
     },
   },
 ] as const;

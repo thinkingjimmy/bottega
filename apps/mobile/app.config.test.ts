@@ -34,6 +34,8 @@ it.each([
   // bottega: The shipped manifest must not opt into tracking.
   expect(config.ios?.privacyManifests?.NSPrivacyTracking).toBe(false);
   expect(config.android?.package).toBe(identifier);
+  // bottega: Only the development client needs the overlay for its debugging tools.
+  expect(config.android?.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
   const host = new URL(DEFAULT_HOSTED_APP_URL).host;
   expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
   expect(config.android?.intentFilters?.[0]?.data).toEqual([
