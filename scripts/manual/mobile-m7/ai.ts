@@ -56,6 +56,20 @@ export async function configureAi(home: string) {
 const args = process.argv.slice(2);
 if (args.includes("--version")) {
   console.log("2.1.100 (Claude Code)");
+} else if (args.includes("--input-format") && args.includes("stream-json")) {
+  const { createInterface } = await import("node:readline");
+  for await (const line of createInterface({ input: process.stdin })) {
+    const message = JSON.parse(line);
+    if (message.type !== "control_request") continue;
+    const { subtype } = message.request;
+    const result = subtype === "initialize"
+      ? { commands: [], agents: [], models: [], account: { tokenSource: "claude.ai", subscriptionType: "pro" } }
+      : subtype === "get_settings" ? { effective: { env: { ANTHROPIC_BASE_URL: "" } }, sources: [] } : undefined;
+    const response = result
+      ? { subtype: "success", response: result }
+      : { subtype: "error", error: "Unsupported fixture request" };
+    console.log(JSON.stringify({ type: "control_response", response: { request_id: message.request_id, ...response } }));
+  }
 } else if (args.includes("--json-schema")) {
   let prompt = "";
   process.stdin.setEncoding("utf8");
