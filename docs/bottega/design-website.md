@@ -1,7 +1,7 @@
 # Bottega Website Design System — Editorial Workshop
 
 <!--
-[INPUT]: apps/website/app/styles/tokens.css, apps/website/app/styles/base.css, apps/website/app/styles/motion.css, and apps/website/README.md.
+[INPUT]: apps/website/app/styles/tokens.css, apps/website/app/styles/base.css, apps/website/app/styles/bands.css, apps/website/app/styles/motion.css, and apps/website/README.md.
 [OUTPUT]: Visual grammar, page-frame geometry, palette roles, typography, motion, and localization rules for the public marketing website (apps/website).
 [POS]: Website visual reference indexed by root DESIGN.md; loaded on demand when designing or editing apps/website.
 [PROTOCOL]: Update this header when making changes.
@@ -18,7 +18,8 @@ Every page ships in light and dark mode (`[data-theme="light"]` / `[data-theme="
 ## Page Frame & Shared Chrome
 
 - **Continuous rail**: `body` is centered at `min(var(--site-max), 100% - 2 * var(--site-margin))` (`--site-max: 1280px`) with continuous `1px solid var(--line)` side borders from header to footer. Content insets use `--edge: clamp(12px, 2vw, 24px)`.
-- **Full-bleed horizontal rules**: major structural boundaries (`.site-header`, `.site-hero`, `.page-intro`, `#faq`, `.download-band`, `.site-footer`) extend their `1px` bottom rule past the rail via `border-image` without widening the viewport scroll area.
+- **Full-bleed horizontal rules** extend past the page frame via `border-image` at the end of `.page-intro` and `#faq` and the start of `.site-footer`.
+- **Shared footer** keeps the optional download invitation and navigation on one surface. Anchor the fading dots to the invitation so opening a navigation group on mobile leaves the background in place.
 - **Sticky header & shared chrome**: `SiteHeader` (`52px` tall, `88%` `--ground` over `blur(16px)`) and `SiteFooter` are the only site chrome. The Bottega wordmark (`83px × 31px` mask) sits at the leading edge shifted `translate: 0 -2px` to center optically with nav links. Header menus use native `<details>/<summary>` so navigation works without client JS.
 - **Narrow screens (`<=900px`)**: stack split sections to one column and hide secondary phone overlays. Never shrink embedded desktop window scale (`--z`) into unreadable thumbnails—narrow the frame so readable partial UI beats a tiny illegible whole window.
 

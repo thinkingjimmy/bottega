@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Japanese website catalog, including interactive design comparisons
+ * [OUTPUT]: Exports the complete Japanese website catalog, including the download and footer copy
  * [POS]: Japanese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -195,19 +195,22 @@ export const ja = {
   downloadSection: {
     title: "いつもの Agent で、今すぐ始めよう。",
     highlightPhrase: "今すぐ始めよう。",
-    description:
-      "Apple シリコン搭載 Mac 向けに無料配布。お持ちのプランとローカルデータのまま、テレメトリーなし。",
-    note: "コア MIT · Apple シリコン Mac · テレメトリーゼロ",
+    description: "今のプランをそのまま使えて、ファイルはローカルに保存。",
+    platformNote: {
+      mac: "Apple シリコン搭載 Mac 向けに無料配布",
+      windows: "Windows（x64）向けに無料配布",
+      linux: "Linux（x64）向けに無料配布",
+    },
+    note: "コア MIT · テレメトリーなし",
     github: "GitHub で見る",
   },
   footer: {
     navigation: "フッターナビゲーション",
-    tagline: "AI Agent・ビジュアル編集・ローカルデータをひとつにまとめたワークスペース。",
-    contact: "サポート・連絡先",
     groups: {
       product: "プロダクト",
       compare: "比較",
       resources: "リソース",
+      support: "サポート・連絡先",
     },
     links: {
       pricing: "料金",
@@ -219,9 +222,9 @@ export const ja = {
       terms: "利用規約",
       thanks: "特別感謝",
       github: "GitHub",
-      issues: "Issues",
+      issues: "問題を報告",
       status: "サービス状況",
-      download: "ダウンロード",
+      releases: "すべてのリリース",
     },
   },
   common: { readMore: "詳しく見る" },

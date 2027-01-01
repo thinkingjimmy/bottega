@@ -1,32 +1,9 @@
 /**
- * [INPUT]: Site colors, spacing and type from ../tokens.css, plus local Noto Serif heading subsets.
- * [OUTPUT]: Home section spacing, dividers, accented headings, CTA buttons, responsive grids, coming-soon labels and case lists.
+ * [INPUT]: Site colors, spacing and display type from ../tokens.css.
+ * [OUTPUT]: Home section spacing, dividers, titles, CTA buttons, responsive grids, coming-soon labels and case lists.
  * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
  * [PROTOCOL]: Update this header when making changes.
  */
-
-@font-face {
-  font-family: "Noto Serif Display";
-  src: url("/fonts/noto-serif-display-medium-italic-2.009.woff2") format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-
-/* The CJK subsets contain only the emphasized phrases. Keep native serif fallbacks for new copy. */
-@font-face {
-  font-family: "Noto Serif SC Headings";
-  src: url("/fonts/noto-serif-sc-headings-v1.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Noto Serif JP Headings";
-  src: url("/fonts/noto-serif-jp-headings-v1.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
 
 .home-section-title {
   margin: 0;
@@ -53,66 +30,6 @@
   word-break: auto-phrase;
 }
 
-.home-section-accent {
-  position: relative;
-  display: inline-block;
-  font-family: "Noto Serif Display", Georgia, serif;
-  font-synthesis: none;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
-
-.home-section-accent > svg {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: -0.32em;
-  width: min(96%, 3.5em);
-  height: 0.18em;
-  color: var(--cobalt);
-  overflow: visible;
-  pointer-events: none;
-}
-
-.home-section-accent:lang(zh) {
-  font-family:
-    "Noto Serif Display", "Noto Serif SC Headings", "Songti SC", "Noto Serif CJK SC", serif;
-}
-
-.home-section-accent:lang(ja) {
-  font-family:
-    "Noto Serif Display", "Noto Serif JP Headings", "Hiragino Mincho ProN", "Noto Serif CJK JP",
-    serif;
-}
-
-.home-section-accent:is(:lang(zh), :lang(ja)) {
-  font-style: normal;
-  font-weight: 600;
-  font-size: 1.05em;
-  letter-spacing: -0.025em;
-}
-
-.home-section-accent:is(:lang(zh), :lang(ja)) > svg {
-  bottom: -0.16em;
-}
-
-/* Keep the closing phrase on its own line in every locale. */
-.download-band-title:has(.home-section-accent) {
-  max-width: none;
-}
-
-.download-band-title .home-section-accent {
-  display: block;
-  width: fit-content;
-  margin: 0.1em auto 0;
-}
-
-.download-band-title:has(.home-section-accent) + .download-band-description {
-  margin-top: 24px;
-}
-
 @media (max-width: 424px) {
   .home-section-title {
     font-size: clamp(1.375rem, 6.6vw, 1.65rem);
@@ -124,10 +41,6 @@
 
   .home-section-title:is(:lang(zh), :lang(ja)) {
     font-size: clamp(1.15rem, 5.8vw, 1.42rem);
-  }
-
-  .download-band-title:has(.home-section-accent):lang(es) {
-    font-size: min(8vw, 32px);
   }
 }
 

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [INPUT]: Uses theme boot constants, system appearance, and localized theme labels.
- * [OUTPUT]: Exports ThemeRuntime and the footer's ThemeToggle.
+ * [INPUT]: Uses theme boot constants, system appearance, localized labels and shared icons.
+ * [OUTPUT]: Exports ThemeRuntime and the footer's three icon buttons for theme selection.
  * [POS]: Owns the auto/light/dark theme mode and resolves it to the rendered <html data-theme>
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,9 +10,11 @@
 import { useEffect, useState } from "react";
 import type { SiteCatalog } from "@/lib/i18n";
 import { THEME_KEY as KEY, THEME_QUERY as QUERY } from "./boot";
+import { D, Stroke } from "./icons";
 
 type Theme = "light" | "dark";
 type ThemeMode = "auto" | Theme;
+const MODE_ICON = { auto: D.monitor, light: D.sun, dark: D.moon };
 
 function readMode(value?: string): ThemeMode {
   return value === "light" || value === "dark" ? value : "auto";
@@ -71,10 +73,12 @@ export function ThemeToggle({ copy }: { copy: SiteCatalog["theme"] }) {
           type="button"
           value={option}
           className={mode === option ? "site-theme-option is-active" : "site-theme-option"}
+          aria-label={copy[option]}
+          title={copy[option]}
           aria-pressed={mode === option}
           onClick={() => select(option)}
         >
-          {copy[option]}
+          <Stroke d={MODE_ICON[option]} size={16} width={1.7} />
         </button>
       ))}
     </div>

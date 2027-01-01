@@ -1,74 +1,58 @@
 /**
- * [INPUT]: Uses Atelier Tactile site tokens and markup for the shared D1 vellum closing download band, footer, language/theme preferences and contact links.
- * [OUTPUT]: Styles the full-bleed D1 vellum download band, responsive footer, upward language menu, theme toggle and email links.
- * [POS]: Presentation for site preferences, editorial pages, and the page tail.
+ * [INPUT]: Shared website tokens, footer navigation, download actions and preference menus.
+ * [OUTPUT]: A continuous download and navigation surface, collapsible groups and a compact legal row.
+ * [POS]: Shared marketing and utility page footer, with the download invitation enabled per route.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-/* ── 页面底部下载区块：D1 浅纸网格 + 悬浮 Agent 图标扇面 ────────
- * 全宽浅暖纸面与柔和天光雾效承接各页末尾，居中呈现 5 枚雕塑图标扇面、
- * 展示大标题与主次物理键帽按钮；外层不裁切，确保平台下拉菜单自由溢出。
- * ────────────────────────────────────────────────────────── */
-.download-band {
+.site-footer {
   position: relative;
-  z-index: 2;
-  isolation: isolate;
-  margin-inline: calc(50% - 50vw);
+  z-index: 1;
   border-block-start: 1px solid var(--line);
-  background:
-    radial-gradient(
-      64% 68% at 50% 0%,
-      rgba(231, 240, 250, 0.78) 0%,
-      rgba(243, 247, 252, 0.28) 54%,
-      rgba(247, 247, 246, 0) 90%
-    ),
-    var(--surface);
-  color: var(--ink);
+  padding-inline: var(--edge);
 }
 
-[data-theme="dark"] .download-band {
-  background:
-    radial-gradient(
-      64% 68% at 50% 0%,
-      rgba(92, 149, 255, 0.16) 0%,
-      rgba(27, 37, 53, 0.34) 54%,
-      rgba(33, 33, 37, 0) 90%
-    ),
-    var(--surface);
-}
-
-.download-band-dots {
+/* Anchor the fade to the title so opening a group won't stretch the pattern. */
+.site-footer:has(> .download-band)::before,
+.site-footer:has(> .download-band)::after {
+  content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 calc(50% - 50vw) auto;
+  height: min(100%, 800px);
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(var(--drafting-dot) 0.9px, transparent 1.1px) center / 16px 16px;
-  -webkit-mask-image: radial-gradient(76% 86% at 50% 42%, #000000 18%, transparent 86%);
-  mask-image: radial-gradient(76% 86% at 50% 42%, #000000 18%, transparent 86%);
 }
 
-.download-band-inner {
-  width: min(var(--site-max), 100% - 2 * var(--site-margin));
-  margin-inline: auto;
+.site-footer:has(> .download-band)::before {
+  background:
+    radial-gradient(ellipse 70% 540px at 50% 0%, var(--sky-mist), transparent 82%),
+    linear-gradient(to bottom, var(--sky-wash), var(--ground) 700px);
+}
+
+.site-footer:has(> .download-band)::after {
+  background: radial-gradient(var(--drafting-dot) 0.9px, transparent 1.1px) center top / 16px 16px;
+  mask-image: radial-gradient(ellipse 68% 424px at 50% 96px, black 3%, transparent 94%);
+}
+
+.download-band {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 80px var(--edge) 76px;
+  padding-block: 58px 56px;
 }
 
 .download-band-fan {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 28px;
+  gap: 9px;
+  margin-bottom: 23px;
 }
 
 .download-band-tile {
-  width: 44px;
-  height: 44px;
+  width: 43px;
+  height: 43px;
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -136,47 +120,69 @@
 }
 
 .download-band-title {
-  margin: 0;
-  max-width: 18ch;
-  font-family: var(--font-display);
-  font-size: clamp(32px, 3.6vw, 50px);
-  font-weight: 450;
+  max-width: 20ch;
+  font-size: clamp(37px, 4.15vw, 45px);
+  font-weight: 455;
   line-height: 1.08;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  text-wrap: balance;
+  letter-spacing: -0.037em;
 }
 
-.download-band-title:lang(zh),
-.download-band-title:lang(ja) {
-  max-width: 20ch;
-  font-size: clamp(28px, 3vw, 44px);
+.download-band-title:is(:lang(zh), :lang(ja)) {
   font-weight: 500;
   line-height: 1.22;
   letter-spacing: -0.02em;
+  line-break: strict;
+}
+
+.download-band-title:has(.home-section-accent) {
+  max-width: none;
+}
+
+.download-band-title .home-section-accent {
+  display: block;
+  width: fit-content;
+  margin: 0.085em auto 0;
+  line-height: 1.04;
+}
+
+.download-band-title .home-section-accent > svg {
+  width: min(90%, 4em);
+  bottom: -0.26em;
 }
 
 .download-band-description {
   max-width: 52ch;
-  margin-top: 16px;
+  margin-top: 23px;
   color: var(--ink-2);
-  font-size: 17px;
-  line-height: 1.58;
+  font-size: 16px;
+  line-height: 1.56;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
 .download-band-actions {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 12px;
-  margin-top: 30px;
+  margin-top: 26px;
+  max-width: 100%;
 }
 
 .download-band .download {
   --site-control-radius: 12px;
-  z-index: 20;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.download-band .download-caret {
+  width: 44px;
+}
+
+.download-band .download-panel {
+  inset-inline: 0 auto;
+  max-width: calc(100vw - 2 * var(--edge) - 72px);
+  white-space: normal;
 }
 
 .download-band-github {
@@ -185,7 +191,7 @@
   justify-content: center;
   gap: 8px;
   min-block-size: 48px;
-  padding: 0 20px;
+  padding: 0 18px;
   border-radius: 12px;
   background-color: var(--surface-keycap);
   background-image: var(--keycap-light-face);
@@ -222,153 +228,180 @@
 }
 
 .download-band-meta {
-  margin-top: 18px;
-  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  row-gap: 4px;
+  margin-top: 15px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ink-3);
 }
 
-/* ── Shared footer ────────────────────────────────────────────── */
-.site-footer {
-  border-block-start: 1px solid var(--line);
-  background: var(--ground);
-}
-.site-footer a {
-  color: inherit;
-}
-.site-footer a:hover {
-  color: var(--ink);
+.download-platform-note::after {
+  content: "·";
+  margin-inline: 8px;
 }
 
-.footer-grid {
-  display: grid;
-  grid-template-areas:
-    "brand links"
-    "contact links"
-    "bottom links";
-  grid-template-columns: minmax(280px, 1.15fr) minmax(0, 2.4fr);
-  grid-template-rows: auto auto 1fr;
-  gap: 24px 48px;
-  padding: 60px var(--edge) 54px;
+.footer-columns:first-child {
+  padding-top: 52px;
 }
 
-.footer-brand {
-  grid-area: brand;
+.footer-col {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.download-band + .footer-columns {
+  border-top: 1px solid var(--line);
+}
+
+.footer-col > summary {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 525;
+  letter-spacing: -0.012em;
 }
 
-.footer-bottom {
-  grid-area: bottom;
-  align-self: end;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+.footer-col > summary::-webkit-details-marker {
+  display: none;
 }
 
-.footer-brand-link {
-  color: var(--ink);
-}
-
-.footer-brand-link .bottega-wordmark {
-  width: 88px;
-  height: 28px;
-}
-
-.footer-tagline {
-  max-width: 30ch;
-  color: var(--ink-2);
-  font-size: 14.5px;
-  line-height: 1.55;
-}
-
-.footer-contact {
-  grid-area: contact;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.footer-contact-heading {
-  margin: 0;
+.footer-col > summary svg {
   color: var(--ink-3);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
+  transition: transform 170ms ease;
+}
+
+.footer-col[open] > summary svg {
+  transform: rotate(45deg);
+}
+
+.footer-col-heading {
+  display: none;
+  margin-bottom: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.085em;
   text-transform: uppercase;
+  color: var(--ink-3);
 }
 
-.footer-contact-links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+.footer-col-list {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.45;
 }
 
-.footer-contact-link {
+.footer-col-list a,
+.footer-legal a,
+.footer-brand-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   transition: color 140ms ease;
 }
 
 .footer-contact-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 15px;
-  height: 15px;
   flex: none;
   color: var(--ink-3);
-  transition: color 140ms ease;
 }
 
-.footer-contact-link:hover .footer-contact-icon {
-  color: var(--ink);
+.footer-col-list a:hover,
+.footer-col-list a:hover .footer-contact-icon,
+.footer-legal a:hover,
+.footer-col > summary:hover {
+  color: var(--cobalt-ink);
 }
 
-.footer-columns {
-  grid-area: links;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 36px;
+/* Keep one list of links per group. Browsers without ::details-content
+   continue to offer the native disclosures at all sizes. */
+@supports selector(details::details-content) {
+  @media (min-width: 760px) {
+    .footer-columns {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr minmax(200px, 1.12fr);
+      gap: clamp(16px, 16vw - 110px, 64px);
+      padding-bottom: 33px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .download-band + .footer-columns {
+      border-top: 0;
+    }
+
+    .footer-col {
+      border-bottom: 0;
+    }
+
+    .footer-col > summary {
+      display: none;
+    }
+
+    .footer-col::details-content {
+      content-visibility: visible;
+      display: block;
+    }
+
+    .footer-col-heading {
+      display: block;
+    }
+
+    .footer-col-list {
+      padding: 0;
+      font-size: 14.5px;
+    }
+
+    .footer-col-list a {
+      min-height: 40px;
+    }
+  }
 }
 
-.footer-col-heading {
-  margin: 0 0 16px;
-  color: var(--ink-3);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.footer-col-list {
+.footer-bottom {
   display: flex;
-  flex-direction: column;
-  gap: 11px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-  font-size: 14.5px;
-  line-height: 1.45;
+  align-items: center;
+  gap: 23px;
+  padding-block: 19px 24px;
 }
 
-.footer-col-list a {
-  transition: color 140ms ease;
+.footer-brand-link .bottega-wordmark {
+  width: 90px;
+  height: 29px;
 }
 
-.footer-note {
+.footer-legal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 18px;
   font-size: 13px;
-  line-height: 1.5;
   color: var(--ink-3);
 }
+
+.footer-preferences {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+  color: var(--ink-2);
+}
+
 .language-menu {
   position: relative;
 }
@@ -378,11 +411,11 @@
 .language-menu summary::-webkit-details-marker {
   display: none;
 }
-.language-trigger svg {
+.language-trigger svg:last-child {
   color: inherit;
   transition: transform 150ms ease;
 }
-.language-menu[open] .language-trigger svg {
+.language-menu[open] .language-trigger svg:last-child {
   transform: rotate(180deg);
 }
 .language-panel {
@@ -421,7 +454,7 @@
 .language-panel a {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 16px;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
@@ -449,105 +482,70 @@
   outline-offset: 2px;
 }
 
-.footer-preferences {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-2);
-}
-
-.language-menu .language-trigger {
-  position: relative;
+.language-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-block-size: 32px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ground);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--ink-2);
+  gap: 7px;
+  min-height: 44px;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition:
-    background 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
 }
 
-.language-menu .language-trigger:hover,
+.language-trigger:hover,
 .language-menu[open] .language-trigger {
-  background: var(--surface);
-  color: var(--ink);
+  color: var(--cobalt-ink);
 }
 
 .site-theme-segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-block-size: 32px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-2);
+  display: flex;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ground-2) 76%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .site-theme-option {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 26px;
-  padding: 0 9px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 30px;
+  margin: 3px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1;
-  text-transform: capitalize;
+  color: var(--ink-3);
   cursor: pointer;
-  transition:
-    background 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
+  transition: color 140ms ease;
 }
 
-.site-theme-option:hover {
+/* Enlarge the hit area without making the entire strip taller. */
+.site-theme-option::before {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.site-theme-option:hover,
+.site-theme-option.is-active {
   color: var(--ink);
 }
 
 .site-theme-option.is-active {
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  background: var(--ground);
+  box-shadow: 0 1px 3px rgba(20, 22, 25, 0.1);
 }
 
 [data-theme="dark"] .site-theme-option.is-active {
-  background: #32323a;
-  color: var(--ink);
+  background: #3b3b43;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .site-theme-option:focus-visible {
   outline: 2px solid var(--cobalt);
   outline-offset: 2px;
-}
-
-@media (pointer: coarse) {
-  .language-menu .language-trigger::before,
-  .site-theme-option::before {
-    position: absolute;
-    inset: -6px 0;
-    content: "";
-  }
 }
 
 .legal-email-link {
@@ -578,99 +576,141 @@
   }
 }
 
-@media (max-width: 900px) {
-  .download-band-inner {
-    padding: 56px var(--edge) 60px;
+@media (max-width: 759px) {
+  .download-band {
+    padding-block: 50px 40px;
   }
-  .download-band-fan {
-    gap: 8px;
-    margin-bottom: 22px;
+
+  .footer-columns:first-child {
+    padding-top: 20px;
   }
-  .download-band-tile {
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
-  }
-  .download-band-app-tile {
-    width: 50px;
-    height: 50px;
-    border-radius: 13px;
-  }
-  .download-band-description {
-    font-size: 15.5px;
-  }
-  .footer-grid {
-    grid-template-areas:
-      "brand brand contact"
-      "links links links"
-      "bottom bottom bottom";
-    /* Reserve enough room for the full support address above Resources. */
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(192px, 1fr);
-    gap: 32px 20px;
-    padding-block: 38px 32px;
-  }
-  .footer-brand {
-    gap: 12px;
-  }
-  .footer-columns {
-    grid-template-columns: inherit;
-    column-gap: inherit;
-  }
-  .footer-col-heading {
-    margin-bottom: 12px;
-  }
-  .footer-col-list {
-    gap: 10px;
-    font-size: 14px;
-  }
+
   .footer-bottom {
-    flex-flow: row wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 20px;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    padding-block: 18px 20px;
+  }
+
+  .footer-brand-link .bottega-wordmark {
+    width: 81px;
+    height: 26px;
+  }
+
+  .footer-legal {
+    order: 1;
+    width: 100%;
+    gap: 0 13px;
+    font-size: 12px;
+  }
+
+  .footer-legal span {
+    margin-inline-end: auto;
+  }
+
+  .footer-preferences {
+    gap: 10px;
   }
 }
 
 @media (max-width: 560px) {
-  .footer-grid {
-    grid-template-areas:
-      "brand"
-      "contact"
-      "links"
-      "bottom";
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 26px;
-    padding-block: 32px 28px;
+  .download-band {
+    padding-block: 45px 34px;
   }
-  .footer-contact-links {
-    flex-flow: row wrap;
-    column-gap: 18px;
+
+  .download-band-fan {
+    gap: 7px;
   }
-  .footer-columns,
-  .footer-col:last-child .footer-col-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
+
+  .download-band-tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
   }
-  .footer-col:last-child {
-    grid-column: 1 / -1;
+
+  .download-band-app-tile {
+    width: 49px;
+    height: 49px;
+    border-radius: 13px;
   }
+
+  .download-band-title {
+    font-size: clamp(27px, 8.15vw, 37px);
+  }
+
+  .download-band-title:lang(es) {
+    font-size: clamp(24px, 7.4vw, 33px);
+  }
+
+  .download-band-description {
+    margin-top: 18px;
+    font-size: 14.5px;
+  }
+
+  .download-band-actions {
+    margin-top: 22px;
+    gap: 10px;
+  }
+
+  .download-band .download {
+    min-height: 46px;
+  }
+
+  .download-band .download-action {
+    padding-block: 6px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
   .download-band-github {
-    min-block-size: 44px;
-    padding: 0 16px;
-    font-size: 14px;
+    flex: none;
+    width: 46px;
+    min-height: 46px;
+    padding: 0;
+  }
+
+  .download-band-github svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+
+  .download-band-github span,
+  .download-band-github svg:last-child,
+  .download-platform-note::after {
+    display: none;
+  }
+
+  .download-band-meta {
+    flex-direction: column;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .footer-brand-link .bottega-wordmark {
+    width: 68px;
+  }
+
+  .footer-preferences,
+  .language-trigger {
+    gap: 5px;
+  }
+
+  .download-band .download-action {
+    gap: 5px;
+    padding-inline: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .download-band-github,
   .download-band-github svg:last-child,
-  .language-trigger svg,
+  .language-trigger svg:last-child,
   .language-panel,
   .legal-email-link,
-  .footer-contact-link,
-  .footer-contact-icon,
+  .footer-col > summary svg,
+  .footer-col-list a,
+  .footer-legal a,
+  .footer-brand-link,
   .site-theme-option {
     transition: none;
   }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the site tokens and the download control's platform and release markup.
- * [OUTPUT]: Styles the text-only header link, split hero control, and start-aligned menu.
+ * [OUTPUT]: Styles the header link, split download control, menu and platform visibility for actions and footer notes.
  * [POS]: Shared download styles for the site header, hero introduction, and latest release.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -76,16 +76,19 @@
  * 无障碍树里，否则读屏听到的是三颗下载按钮。
  * 脚本不跑时 data-platform 仍是构建期写死的 mac，于是按钮照样能按。
  * ────────────────────────────────────────────────────────── */
-.download-action {
+.download-action,
+.download-platform-note {
   display: none;
+}
+.download-action {
   align-items: center;
   gap: 9px;
   padding: 0 20px 0 22px;
   border-radius: var(--site-control-radius) 0 0 var(--site-control-radius);
 }
-[data-platform="mac"] .download-action[data-for="mac"],
-[data-platform="windows"] .download-action[data-for="windows"],
-[data-platform="linux"] .download-action[data-for="linux"] {
+[data-platform="mac"] :is(.download-action, .download-platform-note)[data-for="mac"],
+[data-platform="windows"] :is(.download-action, .download-platform-note)[data-for="windows"],
+[data-platform="linux"] :is(.download-action, .download-platform-note)[data-for="linux"] {
   display: inline-flex;
 }
 

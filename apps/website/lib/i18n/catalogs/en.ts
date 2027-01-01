@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Has no runtime dependencies
- * [OUTPUT]: Exports the complete English website copy baseline, including interactive design comparisons
+ * [OUTPUT]: Exports the complete English website copy baseline, including the download and footer copy
  * [POS]: Canonical catalog whose structure defines every translated catalog
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -211,19 +211,22 @@ export const en = {
   downloadSection: {
     title: "Start with the Agents you already use.",
     highlightPhrase: "you already use.",
-    description:
-      "Free to download for Apple silicon Mac. Keep your own subscriptions, local files, and zero telemetry.",
-    note: "MIT Core · Apple silicon Mac · Zero telemetry",
+    description: "Keep your own subscriptions. Your files stay local.",
+    platformNote: {
+      mac: "Free for Apple silicon Macs",
+      windows: "Free for Windows (x64)",
+      linux: "Free for Linux (x64)",
+    },
+    note: "MIT core · Zero telemetry",
     github: "View on GitHub",
   },
   footer: {
     navigation: "Footer navigation",
-    tagline: "One local workspace for your AI Agents, data, and visual editors.",
-    contact: "Support",
     groups: {
       product: "Product",
       compare: "Compare",
       resources: "Resources",
+      support: "Support",
     },
     links: {
       pricing: "Pricing",
@@ -235,9 +238,9 @@ export const en = {
       terms: "Terms",
       thanks: "Special Thanks",
       github: "GitHub",
-      issues: "Issues",
+      issues: "Report an issue",
       status: "Service status",
-      download: "Download",
+      releases: "All releases",
     },
   },
   common: {

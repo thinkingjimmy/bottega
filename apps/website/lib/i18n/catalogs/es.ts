@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Spanish website catalog, including interactive design comparisons
+ * [OUTPUT]: Exports the complete Spanish website catalog, including the download and footer copy
  * [POS]: Spanish translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -216,19 +216,22 @@ export const es = {
   downloadSection: {
     title: "Empieza con los Agentes que ya usas.",
     highlightPhrase: "que ya usas.",
-    description:
-      "Descarga gratuita para Mac con chip de Apple. Conserva tus suscripciones y archivos locales, sin telemetría.",
-    note: "Núcleo MIT · Mac Apple Silicon · Cero telemetría",
+    description: "Conserva tus suscripciones y tus archivos locales.",
+    platformNote: {
+      mac: "Gratis para Mac con chip de Apple",
+      windows: "Gratis para Windows (x64)",
+      linux: "Gratis para Linux (x64)",
+    },
+    note: "Núcleo MIT · Sin telemetría",
     github: "Ver en GitHub",
   },
   footer: {
     navigation: "Navegación del pie de página",
-    tagline: "Un solo espacio local para tus Agentes de IA, tus datos y tus editores visuales.",
-    contact: "Soporte y contacto",
     groups: {
       product: "Producto",
       compare: "Comparar",
       resources: "Recursos",
+      support: "Soporte y contacto",
     },
     links: {
       pricing: "Precios",
@@ -240,9 +243,9 @@ export const es = {
       terms: "Términos",
       thanks: "Agradecimientos",
       github: "GitHub",
-      issues: "Issues",
+      issues: "Informar de un problema",
       status: "Estado de los servicios",
-      download: "Descargar",
+      releases: "Todas las versiones",
     },
   },
   common: { readMore: "Más información" },

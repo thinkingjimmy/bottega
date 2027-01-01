@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Locale, localized comparison entries, page metadata and shared site chrome.
- * [OUTPUT]: Product links and the shared download band on the comparison overview.
+ * [OUTPUT]: Product links and the shared download footer on the comparison overview.
  * [POS]: Server composition for the five localized /compare/ routes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,7 +9,6 @@ import "@/app/styles/compare/directory.css";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { DownloadButton } from "../download";
-import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
@@ -56,8 +55,7 @@ export function CompareHubPageView({ locale }: { locale: Locale }) {
           action={<DownloadButton copy={catalog.download} variant="hero" />}
         />
       </main>
-      <DownloadSection catalog={catalog} />
-      <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} />
+      <SiteFooter locale={locale} logicalPath={LOGICAL_PATH} catalog={catalog} download />
     </div>
   );
 }

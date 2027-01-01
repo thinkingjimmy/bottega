@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses localized blog posts, related posts, MDX, FeatureSidebar, blog artwork, author profiles and site chrome.
- * [OUTPUT]: Exports BlogPostPageView with a compact masthead, responsive contents and Keep reading.
+ * [OUTPUT]: Exports BlogPostPageView with a compact masthead, responsive contents, Keep reading and the download footer.
  * [POS]: Locale-neutral Blog article composition.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,7 +19,6 @@ import {
   DEVELOPER_GITHUB_URL,
   DEVELOPER_X_URL,
 } from "@/lib/seo/structured-data";
-import { DownloadSection } from "../download-section";
 import { featuresFor } from "../features/catalog";
 import { FeatureSidebar } from "../features/feature-sidebar";
 import { D, Glyph, Stroke } from "../icons";
@@ -142,9 +141,8 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
             </div>
           </section>
         )}
-        <DownloadSection catalog={catalog} />
       </main>
-      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} download />
     </div>
   );
 }
