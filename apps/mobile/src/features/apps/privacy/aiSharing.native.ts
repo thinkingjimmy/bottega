@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Live host configuration, Connect identity and the user's explicit iOS choices.
+ * [INPUT]: Live host configuration, Connect identity and the user's explicit mobile choices.
  * [OUTPUT]: A foreground permission request and a noninteractive delivery check.
  * [POS]: Only this device keeps the approvals. No message content enters the store.
  * [PROTOCOL]: Update this header when making changes.
@@ -13,6 +13,7 @@ import {
 import { uuidv4 } from "../../../lib/uuid";
 import * as SecureStore from "expo-secure-store";
 import { getMessages, msg } from "gt-react-native";
+import { Platform } from "react-native";
 import * as Dialog from "../../../components/ui/Dialog";
 import { appAtomRegistry } from "../../../state/atom-registry";
 import { serverEnvironment } from "../../../state/server";
@@ -21,7 +22,8 @@ import { readCachedCloudAccount } from "../connect/cachedCloudAccount";
 import { createSharingGate, resolveSharingTarget } from "./aiSharing.logic";
 import type { AiRequest, MobileAiSharing } from "./aiSharing";
 
-const key = "bottega.ios.ai-sharing.v1";
+// Preserve the original key so an update does not ask iOS users to consent a second time.
+const key = `bottega.${Platform.OS}.ai-sharing.v1`;
 const deviceOnly = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const listeners = new Set<() => void>();
 const account = () => readCachedCloudAccount()?.accountId ?? "local";
@@ -237,7 +239,7 @@ export const aiSharing: MobileAiSharing = {
                   );
               }
             };
-            void Dialog.confirm({
+            const presented = Dialog.confirm({
               title: m(msg("Allow sharing with AI?")),
               message: [
                 detail(),
@@ -250,7 +252,9 @@ export const aiSharing: MobileAiSharing = {
                 resolve(false);
               },
               onConfirm: () => resolve(true),
-            }).catch(reject);
+            });
+            // Android presents synchronously. On both platforms, only the user's action decides.
+            void Promise.resolve(presented).catch(reject);
           }),
       );
     } catch {

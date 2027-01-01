@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A mobile action and the selected computer and model.
  * [OUTPUT]: Platform policy for disclosure and delivery checks.
- * [POS]: Non-iOS behavior. Metro selects aiSharing.ios.ts on Apple devices.
+ * [POS]: Non-native fallback. Metro selects aiSharing.native.ts on both mobile platforms.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ApprovedAi, ApprovedQueue } from "@t3tools/contracts/bottega";
