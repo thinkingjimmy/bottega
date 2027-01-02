@@ -93,15 +93,15 @@ A candidate builds once and is published as it is; nothing is built twice.
 2. Without waiting for the APK upload, run `build-desktop.yml` on the same `main` commit with `version` set to `X.Y.Z` and `sign_macos` on. Start the [native check](#native-mobile-check), other checks and website preparation in parallel. Neither device discovery nor the cloud build holds up the desktop checks. The macOS and Linux legs check the candidate as an upgrade: they start the newest published release on a seeded home, then start the candidate on the home it leaves (on macOS only for a signed candidate, because an unsigned one cannot read the signed release's keychain entry). A candidate that cannot start there fails its leg, and nothing is published. Windows has no such check in the workflow; test the upgrade on it by hand before the promotion, as [Testing an update](#testing-an-update) says.
 3. When the run ends green, run `build-desktop.yml` again with `promote_run_id` set to the candidate's run id. With `promote_dry_run` on it verifies the candidate and reports only. With `promote_dry_run` off it verifies the candidate again, creates the tag `vX.Y.Z` at the candidate's commit, and publishes the GitHub Release from the candidate's artifacts. It refuses a candidate whose macOS build was not signed. The tag the workflow makes does not start a second build: GitHub never starts workflows for refs the workflow token creates.
 4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
-5. After verifying publication, the live website and any requested device installs, [finish local cache cleanup](#local-build-cache) on the build Mac. This also applies to desktop-only releases.
+5. Both publication paths [start TestFlight](#automatic-testflight) for a stable release. Track it separately while verifying the installers and the live website. Finish any requested device installs and [clean the local cache](#local-build-cache) on the build Mac. Apple review can continue after cleanup.
 
 ### Mobile versions and store builds
 
-Use the desktop version `X.Y.Z` for all mobile packages in that release, including iPhone, iPad, TestFlight, APK and AAB. Start device builds with the frozen desktop commit and `VERSION`. For a later mobile build, use the published desktop tag and its exact commit. A newer `main` needs its own desktop release. Mobile may skip desktop versions. Desktop publication does not wait for a store.
+Use the desktop version `X.Y.Z` for all mobile packages in that release, including iPhone, iPad, TestFlight, APK and AAB. Start device builds with the frozen desktop commit and `VERSION`. For a later mobile build, use the published desktop tag and its exact commit. A newer `main` needs its own desktop release. Every stable desktop release includes TestFlight. Android delivery and direct device installs remain optional.
 
 Keep iOS `CFBundleVersion` and Android `versionCode` independent. Before switching between local and EAS builds, check the last number used for that app on that platform, including installed builds and pending uploads. Advance a lagging counter before the next build. Never lower it. A rebuild of the same source keeps `X.Y.Z` and takes a new build number.
 
-Run **Bottega Mobile Build** on `main` only when requested. The workflow and the local `eas:ios:prod`, `eas:android:prod` and `eas:prod` scripts use `bottega-store-release.ts --build`. It reads the latest public desktop tag with `gh`, sets `T3CODE_MOBILE_VERSION` in a temporary EAS production profile and verifies each returned build. TestFlight inherits production. These commands stop before store submission.
+For additional builds, run **Bottega Mobile Build** on `main` only when requested. Select `android` for the AAB when TestFlight already covers iOS. This manual workflow and the local `eas:ios:prod`, `eas:android:prod` and `eas:prod` scripts use `bottega-store-release.ts --build`. It reads the latest public desktop tag with `gh`, sets `T3CODE_MOBILE_VERSION` in a temporary EAS production profile and verifies each returned build. TestFlight inherits production. These commands stop before store submission.
 
 For a local inspection, set `STAGE` to a new absolute path under the release scratch space. This command checks the local tag and commit. It does not check publication or start a build.
 
@@ -113,7 +113,20 @@ Start signed store builds with the workflow or the production commands above. Th
 
 The temporary store and device APK profiles select [Connect session tokens](connect-setup.md#session-tokens-and-legacy-jwt-templates). EAS can still have a named template for older builds. Check that the packaged `EXConstants.bundle/app.config` has the desktop version and `extra.clerk.jwtTemplate` set to `@session`. Check the relay URL and publishable key against the production configuration without logging them.
 
-For TestFlight, verify the signed IPA and both extensions against the version, build number and bundle IDs. Upload once, wait for valid processing and check internal availability in App Store Connect. Assign only the intended internal group. Keep invitations, external testing and App Store review separate. When preparing a public submission, match the App Store version record to the selected build.
+### Automatic TestFlight
+
+After GitHub publishes `vX.Y.Z`, the desktop workflow dispatches **Bottega TestFlight** on `main` with the published version and full commit. A promotion creates its tag with the workflow token, so the explicit dispatch covers that path too. Candidates, dry runs, prereleases and failed publications skip delivery. Check the separate run while the website deploys.
+
+1. The job checks the public release, tag and commit, then builds or recovers one EAS `testflight` IPA for that exact source. It saves the EAS build ID in the run's `testflight-source` artifact. The runner checks production Connect settings, the distribution signature and profiles, and the version and build number of the app and both extensions.
+2. The Apple step checks the existing **Personal Testing** and **External Testing** groups. It uploads once, waits for valid processing and compares Apple's original file checksum with the verified IPA. It supplies missing English and Simplified Chinese test notes and enables automatic notification before external review.
+3. Record the build number, external review state and `autoNotifyEnabled: true`. A queued review is a successful handoff. [Apple notifies external testers after approval](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/). Preserve the existing group's link, limits and membership. Keep reviewer credentials in App Store Connect. App Store publication and Google Play submission require separate instructions.
+
+Keep the desktop release live if TestFlight fails. Never send a second notification manually.
+
+- If dispatch failed, confirm no TestFlight run exists before starting `gh workflow run testflight.yml --ref main -f version="$VERSION" -f commit="$SHA"`.
+- For a failed run, fix the reported error and use `gh run rerun "$TESTFLIGHT_RUN_ID" --failed`. Only the original run can restore its saved EAS build ID. If an EAS job exists without a receipt or the records conflict, stop and reconcile the build with Expo before continuing.
+
+The workflow uses the repository `EXPO_TOKEN` and the [existing signing environment](../../.github/workflows/README.md#macos-signing). Its App Store Connect key must also have access to Bottega iOS builds and TestFlight review. On a Mac with a verified release directory, omit `--submit` from `node scripts/bottega-testflight.ts --version "$VERSION" --commit "$SHA" --dir "$DIR"` for read-only inspection.
 
 ### Android device build
 
@@ -177,5 +190,5 @@ When the updater itself changed, also test its own path after the release: insta
 
 - No nightly channel.
 - No CLI archive and no npm package: `bottega update` needs a release mirror (`BOTTEGA_RELEASE_BASE_URL`).
-- [Mobile store builds](#mobile-versions-and-store-builds) go through `mobile.yml` and EAS. The internal APK and the iOS simulator check run separately.
+- The [manual mobile workflow](#mobile-versions-and-store-builds) builds only. The internal APK and the iOS simulator check run separately from automatic TestFlight delivery.
 - The relay goes through `relay.yml`.

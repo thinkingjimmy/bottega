@@ -1,5 +1,5 @@
 # [INPUT]: Bottega source, GitHub-hosted desktop runners, optional Mac signing for manual builds, and the promote inputs that publish a verified candidate.
-# [OUTPUT]: Mac DMG and ZIP, Windows NSIS EXE, and Linux AppImage and DEB as Actions artifacts; a version tag or a promoted candidate also publishes one GitHub Release with the installers and the electron-updater manifests.
+# [OUTPUT]: Desktop installers and update manifests. Stable publications also dispatch TestFlight for the published tag and commit.
 # [POS]: Packages version tags, release candidates, and manual main builds with the existing Bottega desktop packager, and releases tagged versions.
 # [PROTOCOL]: Update this header when making changes.
 
@@ -225,6 +225,9 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
+    outputs:
+      tag: ${{ github.ref_name }}
+      commit: ${{ github.sha }}
     if: >-
       github.repository == 'thinkingjimmy/bottega' &&
       startsWith(github.ref, 'refs/tags/v')
@@ -276,6 +279,9 @@ jobs:
   promote:
     name: Publish the candidate
     if: github.repository == 'thinkingjimmy/bottega' && inputs.promote_run_id != ''
+    outputs:
+      tag: v${{ steps.candidate.outputs.version }}
+      commit: ${{ steps.candidate.outputs.sha }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -375,3 +381,33 @@ jobs:
         run: |
           echo "Dry run: the candidate of version ${{ steps.candidate.outputs.version }} at ${{ steps.candidate.outputs.sha }} is verified."
           echo "No tag and no release were created."
+
+  testflight:
+    name: Start TestFlight for the published release
+    needs: [release, promote]
+    # Exactly one publish path runs. A promotion uses GITHUB_TOKEN, so a release
+    # event would miss it. Dispatch separately so Apple cannot hold up desktop.
+    if: >-
+      !cancelled() && github.repository == 'thinkingjimmy/bottega' &&
+      (needs.release.result == 'success' ||
+       (needs.promote.result == 'success' && inputs.promote_dry_run == false))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the exact stable version on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag || needs.promote.outputs.tag }}
+          COMMIT: ${{ needs.release.outputs.commit || needs.promote.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" == *-* ]]; then
+            echo "Skipping TestFlight for a prerelease."
+            exit 0
+          fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          gh workflow run testflight.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f version="${TAG#v}" -f commit="$COMMIT"
