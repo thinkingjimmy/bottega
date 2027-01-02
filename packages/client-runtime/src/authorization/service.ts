@@ -67,7 +67,7 @@ import {
   isUndelivered,
   shouldEvictMintedRelayTokenOnSocketFailure,
   shouldPreserveCachedRelayTokenOnSocketFailure,
-  tryDirectConnectTokenRenewal,
+  renewThroughConnectTunnel,
 } from "../bottega/connectFastPath.ts";
 
 // bottega: Keep renewal sharing separate from route-local bootstrap and identity checks.
@@ -601,8 +601,12 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     lanRenewal: options.connectLanRenewal === true,
     bootstrap: exchangeDpopToken,
     renew: (grant, cached) =>
-      tryDirectConnectTokenRenewal({
+      renewThroughConnectTunnel({
         cached,
+        fetchDescriptor: (httpBaseUrl) =>
+          fetchDescriptor(httpBaseUrl, "relay").pipe(
+            Effect.provideService(HttpClient.HttpClient, httpClient),
+          ),
         accountId: grant.identity.accountId,
         thumbprint: grant.thumbprint,
         clientMetadata: {
