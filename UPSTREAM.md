@@ -721,6 +721,8 @@ These commits are in Bottega, but one part of each is not, because that part bel
 
 ### Features that Bottega changed
 
+**Images in agent replies** (pingdotgg/t3code#71696, sent from Bottega on 2027-01-02). A reply keeps a copy of each local image it embeds, so a file that is deleted or overwritten later does not change it. The code is the same as in that pull request, at the same paths and without `// bottega:` marks or a file header, so that a merge upstream meets no conflict. When upstream merges it, take upstream's version. When upstream fixes #54039 in another way, compare the two and keep one. #70206 (images move with a thread) must send the copy when the original file is gone.
+
 **Agent feedback** (`fe9c98c98f`). Upstream sends a report through its analytics service and has an automatic mode. Bottega has neither: see [docs/bottega/privacy.md](docs/bottega/privacy.md#agent-feedback). A later pick that touches these files meets these differences:
 
 | File                                                                    | Difference                                                                                                                                                |

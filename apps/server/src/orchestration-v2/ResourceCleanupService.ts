@@ -10,10 +10,12 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 // bottega: Cancel pending Base writebacks and scheduled retries when a thread is deleted.
 import { ThreadGeneratedMedia } from "../bottega/threadGeneratedMedia.ts";
 
+import { mediaCopyPath, removeThreadCopies } from "../assets/MediaCopies.ts";
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 import {
   parseAttachmentFileExtension,
@@ -45,6 +47,11 @@ export class ResourceCleanupService extends Context.Reference<{
   readonly cleanupAttachments: (
     attachmentIds: ReadonlyArray<string>,
   ) => Effect.Effect<void, ResourceCleanupError>;
+  /** Removes the image copies of a deleted thread, except those a live fork still shows. */
+  readonly cleanupMediaCopies: (
+    threadId: ThreadId,
+    retained: ReadonlySet<string>,
+  ) => Effect.Effect<void, ResourceCleanupError>;
 }>("bottega/orchestration-v2/ResourceCleanupService", {
   defaultValue: () => ({
     cleanupScheduledTasks: () => Effect.void,
@@ -52,6 +59,7 @@ export class ResourceCleanupService extends Context.Reference<{
     cleanupPreviews: () => Effect.void,
     cleanupDevices: () => Effect.void,
     cleanupAttachments: () => Effect.void,
+    cleanupMediaCopies: () => Effect.void,
   }),
 }) {}
 
@@ -63,6 +71,7 @@ export const layer = Layer.effect(
     const devices = yield* DeviceService.DeviceService;
     const fileSystem = yield* FileSystem.FileSystem;
     const config = yield* ServerConfig.ServerConfig;
+    const path = yield* Path.Path;
     const scheduledTasks = yield* ScheduledTaskService.ScheduledTaskService;
     // bottega: Cancel pending Base writebacks on thread deletion when the service is mounted.
     const generatedMedia = Option.getOrUndefined(yield* Effect.serviceOption(ThreadGeneratedMedia));
@@ -126,7 +135,8 @@ export const layer = Layer.effect(
           attachmentIds,
           (attachmentId) => {
             const extension = parseAttachmentFileExtension(attachmentId);
-            const path =
+            const file =
+              mediaCopyPath(config.attachmentsDir, attachmentId) ??
               resolveAttachmentPathById({
                 attachmentsDir: config.attachmentsDir,
                 attachmentId,
@@ -137,11 +147,11 @@ export const layer = Layer.effect(
                     relativePath: `${attachmentId}.${extension}`,
                   })
                 : null);
-            return path === null
+            return file === null
               ? Effect.void
-              : removeAttachmentFiles(fileSystem, path).pipe(
+              : removeAttachmentFiles(fileSystem, file).pipe(
                   // bottega: The private editable drawing has the same lifetime as its PNG.
-                  Effect.andThen(fileSystem.remove(`${path}.sketch`, { force: true })),
+                  Effect.andThen(fileSystem.remove(`${file}.sketch`, { force: true })),
                   Effect.mapError(
                     (cause) =>
                       new ResourceCleanupError({ operation: "attachment", attachmentId, cause }),
@@ -151,6 +161,17 @@ export const layer = Layer.effect(
           { discard: true, concurrency: 4 },
         );
       }),
+      cleanupMediaCopies: Effect.fn("ResourceCleanupService.cleanupMediaCopies")(
+        (threadId: ThreadId, retained: ReadonlySet<string>) =>
+          removeThreadCopies(threadId, retained).pipe(
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+            Effect.provideService(ServerConfig.ServerConfig, config),
+            Effect.mapError(
+              (cause) => new ResourceCleanupError({ operation: "attachment", threadId, cause }),
+            ),
+          ),
+      ),
     };
   }),
 );
