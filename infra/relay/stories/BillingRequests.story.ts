@@ -152,6 +152,34 @@ describe("Billing on: an ended plan and a device that connects", () => {
     );
   });
 
+  it.effect(
+    "a slow billing service holds up no device, and an end it reported still counts",
+    () => {
+      const story = billingOn("billing-requests-connect-slow");
+      const user = Story.User.ref("user_req_slow");
+      const host = Story.Host.ref("env-req-slow");
+      return story(
+        Story.User.link(user, host),
+        endedFor(user, DAY),
+        accountChanged(user),
+        Story.do("the answer takes longer than a device waits", (state) =>
+          whileThePlanIsLookedUp(state, TestClock.adjust("1 second")),
+        ),
+        Story.User.connect(user, host),
+        Story.response("the device connects", (res) => expect(res.status).toBe(200)),
+
+        Story.do("the end is reported in time, and only its confirmation is slow", (state) =>
+          whileThePlanIsLookedUp(
+            state,
+            Effect.sync(() => whileThePlanIsLookedUp(state, TestClock.adjust("3 seconds"))),
+          ),
+        ),
+        Story.User.connect(user, host),
+        Story.response("the ended plan gives no credential", expectError(403, "plan_expired")),
+      );
+    },
+  );
+
   it.effect("the credential follows a plan that changes while it is looked up", () => {
     const story = billingOn("billing-requests-connect-races");
     const ending = Story.User.ref("user_req_race_ending");
@@ -190,12 +218,12 @@ describe("Billing on: an ended plan and a device that connects", () => {
         expectError(403, "plan_expired")(res),
       ),
 
-      // The same without a notice: the answer says the plan ends in 2 seconds, and takes 3.
+      // The same without a notice: the answer says the plan ends in 400 ms, and takes 800.
       setAccount(timed, PRO),
       Story.User.link(timed, timedHost),
       Story.do("the plan ends by time while it is looked up", (state) =>
         Effect.gen(function* () {
-          const endsAt = yield* service(state).timeFromNow(2_000);
+          const endsAt = yield* service(state).timeFromNow(400);
           service(state).setAccount(timed.userId, {
             ...PRO,
             validUntil: endsAt,
@@ -205,7 +233,7 @@ describe("Billing on: an ended plan and a device that connects", () => {
           whileThePlanIsLookedUp(
             state,
             Effect.gen(function* () {
-              yield* TestClock.adjust("3 seconds");
+              yield* TestClock.adjust("800 millis");
               service(state).setAccount(timed.userId, {
                 status: "expired",
                 limit: 0,

@@ -581,9 +581,13 @@ With billing on, these rules hold, and each is enforced in one place.
 
 Known limits of these requests, each covered elsewhere:
 
-- A plan that ends in the seconds while the computer makes a credential is
-  not caught by that request: the computer's own pause and the cron, within
-  five minutes, end what the credential opened.
+- A device that connects waits one second for the billing service, which may
+  take five. Without an answer it gets its credential. Once the service said
+  that the plan ended, the confirmation is waited for.
+- A plan that ends in the seconds while the computer makes a credential, or
+  that the billing service reports late, is not caught by that request: the
+  computer's own pause and the cron, within five minutes, end what the
+  credential opened.
 - A plan that ends in the seconds after a recovery's second check, while its
   record is written, is not caught by that request either: the same two
   cover it.

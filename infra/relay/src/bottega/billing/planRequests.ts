@@ -25,6 +25,8 @@ const START_SPREAD_MILLIS = 10 * 60 * 1_000;
 // The memory is of one version of the plan: it is dropped when the relay hears of a newer one.
 const PUSH_PAUSE_MEMO_MILLIS = 60_000;
 const PUSH_PAUSE_MEMO_ACCOUNTS = 2_000;
+// A person looks at a computer that is connecting. The billing service may take 5 seconds.
+const CONNECT_PATIENCE = "1 second";
 
 // Worker-instance state, as the billing module's: the relay builds its services again for a request.
 const pushPaused = new Map<string, { readonly untilMillis: number; readonly version: number }>();
@@ -42,7 +44,11 @@ type Computer = { readonly userId: string; readonly environmentId: string };
  * for after the end first showed. Null when the relay has no plan, cannot check the reading,
  * or could not confirm it: without a plan nothing is refused.
  */
-const endedPlan = (billing: Billing["Service"], account: Account) =>
+const endedPlan = (
+  billing: Billing["Service"],
+  account: Account,
+  onSuspected: () => void = () => undefined,
+) =>
   billing
     .withPlan(
       account,
@@ -52,6 +58,7 @@ const endedPlan = (billing: Billing["Service"], account: Account) =>
           return yield* new PlanUnconfirmed({ reason: "stale" });
         }
         if (plan.answer.status !== "expired") return null;
+        onSuspected();
         if (!plan.afterRefusal) return yield* new PlanUnconfirmed({ reason: "refusal" });
         return plan.answer;
       }),
@@ -59,16 +66,25 @@ const endedPlan = (billing: Billing["Service"], account: Account) =>
     .pipe(Effect.catchTags({ BillingPersistenceError: () => Effect.succeed(null) }));
 
 /**
- * For EnvironmentConnector: a device gets no credential to connect to a computer of an
- * account whose plan has ended, also after the computer's tunnel is gone. A computer whose
- * remote control is off is not asked about: the connector answers "off" for it.
+ * For EnvironmentConnector: no credential to connect to a computer that is on when the account's
+ * plan has ended. A service that is late refuses nothing. An end it reported is confirmed first.
  */
 export const connectGate = Effect.gen(function* () {
   const billing = yield* Billing;
+  const endedInTime = (computer: Computer) =>
+    Effect.suspend(() => {
+      let suspected = false;
+      return endedPlan(billing, computer, () => (suspected = true)).pipe(
+        Effect.timeoutOrElse({
+          duration: CONNECT_PATIENCE,
+          orElse: () => (suspected ? endedPlan(billing, computer) : Effect.succeed(null)),
+        }),
+      );
+    });
   return (computer: Computer, link: { readonly endpoint: { readonly providerKind: string } }) =>
-    link.endpoint.providerKind !== "cloudflare_tunnel"
+    link.endpoint.providerKind !== "cloudflare_tunnel" || !billing.enabled
       ? Effect.void
-      : Effect.flatMap(endedPlan(billing, computer), (ended) =>
+      : Effect.flatMap(endedInTime(computer), (ended) =>
           ended === null
             ? Effect.void
             : Effect.fail(
