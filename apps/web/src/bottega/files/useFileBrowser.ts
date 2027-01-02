@@ -14,6 +14,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { loadFileAncestors } from "~/components/files/loadFileAncestors";
 import type { useDirectoryEntries } from "~/components/files/useDirectoryEntries";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
@@ -34,6 +35,7 @@ export function useFileBrowser(
   onOpen: (path: string, mode: FileTabMode) => void,
 ) {
   const { fileView, folderView, query } = layout;
+  const filtering = Boolean(query.trim());
   const motion = useFileMotion(fileView);
   const navigation = useFileNavigation(path, revealId, kinds, listing.directories);
   const { directory, selected } = navigation;
@@ -43,19 +45,22 @@ export function useFileBrowser(
     const kind = kinds.get(target);
     if (!kind) return;
     // A filtered selection has no matching reveal in the full tree.
-    treeSelectionPathRef.current = query.trim() ? null : target;
+    treeSelectionPathRef.current = filtering ? null : target;
     if (kind === "file") layout.openResult(target);
     navigation.select({ path: target, kind });
   });
-  const readFolder = useEffectEvent((directory: string) => {
+  const readFolder = useEffectEvent((directory: string, tree: boolean) => {
+    // Changing a search can remove the selected folder from the tree before its parents load.
+    if (directory && !kinds.has(directory)) void loadFileAncestors(directory, listing.load);
+    if (tree) return;
     const upgrade = listing.needsDetails(directory);
     if (directory || upgrade) void listing.load(directory, upgrade);
     listing.revalidate(directory);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Only the visible folder needs a first read or a richer listing after tree navigation.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Connect the active folder to the root after search and request details for folder views.
   useEffect(() => {
-    if (folderView) readFolder(directory);
-  }, [directory, folderView]);
+    if (!filtering) readFolder(directory, fileView === "tree");
+  }, [directory, fileView, filtering]);
 
   const open = (target: string, mode: FileTabMode = "preview") => {
     const panel = motion.panel.current;
@@ -83,7 +88,7 @@ export function useFileBrowser(
     navigation,
     followTreeSelection,
     treeSelectionPathRef,
-    treePath: !folderView && !query.trim() ? (selected ?? directory) : null,
+    treePath: !folderView && !filtering ? (selected ?? directory) : null,
     folderCount: listing.directories.get(directory)?.length,
     selectedFile: folderView && selected && kinds.get(selected) === "file" ? selected : null,
     open,
