@@ -113,8 +113,13 @@ describe("device notices", () => {
     await store.read(store.getSnapshot().pending[0]!, "review");
     await store.observe(host([device("b")], "two"), inspect);
     expect(store.getSnapshot().review.map((entry) => entry.canConfirm)).toEqual([true, true]);
+    const late = Promise.withResolvers<ConnectNoticeResult>();
+    const refresh = store.observe(host([device("b")], "two"), () => late.promise);
     expect(await store.confirm(store.getSnapshot().review[0]!)).toBe(true);
-    expect(store.getSnapshot().review.map((entry) => entry.confirmed)).toEqual([true, true]);
+    late.resolve(reply("b", "unread"));
+    await refresh;
+    await store.observe(host([device("c")], "three"), inspect);
+    expect(store.getSnapshot().review.map((entry) => entry.confirmed)).toEqual([true, true, true]);
   });
 
   it("keeps a renewed trust apart from its login, and skips only the explicitly approved event", async () => {
@@ -264,27 +269,14 @@ describe("device notices", () => {
       expect(announced(updated)).toEqual([]);
     });
 
-    it("settles a login that was confirmed on its own computer, for the ones that joined with it", async () => {
-      const start = makeClient();
-      const first = start();
-      for (const id of ["one", "two"]) await first.observe(host([], id), unavailable);
-      settle();
-      await first.observe(host([device("b")], "two"), unavailable);
-      await first.observe(host([device("a")], "one"), async () => ({
-        ...reply("a", "read"),
-        confirmed: true,
-      }));
-      expect(announced(first)).toEqual([]);
-      const restarted = start();
-      await restarted.observe(host([device("b")], "two"), unavailable);
-      expect(announced(restarted)).toEqual([]);
-    });
-
     it("keeps a warning that only another event, or an unnamed computer, answered", async () => {
       const store = makeClient()();
       for (const id of ["one", "two", "three"]) await store.observe(host([], id), unavailable);
       settle();
-      await store.observe(host([device("a")], "one"), async () => reply("a", "read"));
+      await store.observe(host([device("a")], "one"), async () => ({
+        ...reply("a", "read"),
+        confirmed: true,
+      }));
       await store.observe(host([device("b")], "two"), inspect);
       await store.observe(host([device("c")], "three"), async () => ({
         ...reply("c", "recognized"),
@@ -407,6 +399,19 @@ describe("device notices", () => {
       await second.observe(host([]), unavailable);
       await second.observe(host([device("new")]), unavailable);
       expect(announced(second)).toEqual([]);
+
+      // A receipt that arrives in the other window must not weaken the user's own answer.
+      const waiting = Promise.withResolvers<ConnectNoticeResult>();
+      const arrival = device("next", 600, "tablet");
+      const inspecting = second.observe(host([device("new"), arrival]), () => waiting.promise);
+      await first.observe(host([device("new"), arrival]), unavailable);
+      await first.read(first.getSnapshot().pending[0]!);
+      waiting.resolve(reply("next", "read"));
+      await inspecting;
+      await first.observe(host([{ ...arrival, notice: arrival.notice! }], "later"), unavailable);
+      const restarted = start();
+      await restarted.observe(host([arrival], "later"), unavailable);
+      expect(announced(restarted)).toEqual([]);
     });
 
     it("forgets a login that its computer dropped while this client was closed", async () => {
