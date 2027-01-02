@@ -282,7 +282,7 @@ export class Billing extends Context.Service<
     /**
      * Runs `decide` with the account's plan, read before `decide` opens its transaction, and again
      * with a fresh plan after PlanUnconfirmed, twice at most, then without one. With billing off the
-     * plan is null. `patience` limits the wait for the first answer, not for its confirmation.
+     * plan is null. `patience` limits each wait for an answer until one reports an end.
      */
     readonly withPlan: <A, E, R>(
       input: {
@@ -624,7 +624,12 @@ const make = Effect.gen(function* () {
         (unconfirmed) =>
           refreshesLeft === 0
             ? onPlanUnconfirmed(decide(UNAVAILABLE), impossible)
-            : readPlan({ ...input, uncached: true }).pipe(
+            : readPlan({
+                ...input,
+                uncached: true,
+                // Only a reported end is worth a longer wait.
+                patience: refusedBefore || unconfirmed.reason === "refusal" ? undefined : patience,
+              }).pipe(
                 Effect.flatMap((fresh) =>
                   attempt(
                     fresh,
