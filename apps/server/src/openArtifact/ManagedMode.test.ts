@@ -330,7 +330,8 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
         "GET /board/redirect",
       ]);
       missingCover = true;
-      expect(yield* Effect.isFailure(capture(mount, "data"))).toBe(true);
+      const failed = yield* Effect.flip(capture(mount, "data"));
+      expect(String(failed.cause)).toContain("/board/project/ds/cover.svg");
     }),
   ),
 );

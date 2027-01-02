@@ -6,6 +6,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+// bottega: The desktop tab snapshot test reserves its port.
 import * as NetService from "@t3tools/shared/Net";
 import { it } from "@effect/vitest";
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
@@ -3729,11 +3730,15 @@ it.live("a desktop tab's first snapshot lists what its page logged and requested
       const fs = yield* FileSystem.FileSystem;
       const profile = yield* fs.makeTempDirectoryScoped();
       // bottega: Chromium can write DevToolsActivePort after the launch resolves, so choose the port here.
-      const port = yield* (yield* NetService.NetService).reserveLoopbackPort();
+      const port = yield* NetService.NetService.pipe(
+        Effect.flatMap((net) => net.reserveLoopbackPort()),
+        Effect.provide(NetService.layer),
+      );
       const desktop = yield* Effect.acquireRelease(
         Effect.promise(() =>
           chromium.launchPersistentContext(profile, {
             headless: true,
+            // bottega: The port reserved above.
             args: [`--remote-debugging-port=${port}`],
           }),
         ),
@@ -3779,7 +3784,7 @@ it.live("a desktop tab's first snapshot lists what its page logged and requested
         ]),
       );
     }),
-  ).pipe(Effect.provide([layer, NetService.layer])),
+  ).pipe(Effect.provide(layer)),
 );
 
 it.live.each([
