@@ -734,6 +734,45 @@ describe("Connect LAN renewal", () => {
     }),
   );
 
+  // With header sockets the descriptor is the only request that shows a tunnel is gone.
+  it.effect.each([
+    ["another computer", { ...checkedHost.descriptor, environmentId: "other" }],
+    ["an error page", Response.json({}, { status: 530 })],
+  ] as const)("asks the relay when the tunnel answers as %s, and keeps the LAN", ([, answer]) =>
+    Effect.gen(function* () {
+      const relayAway = yield* Ref.make(false);
+      const unavailable = new ManagedRelay.ManagedRelayRequestTimeoutError({
+        activity: "Relay environment connection",
+        timeoutMs: 10_000,
+        traceId: null,
+      });
+      const harness = yield* makeHarness({
+        ...checkedHost,
+        descriptor: (origin) =>
+          origin === ENDPOINT.httpBaseUrl
+            ? answer instanceof Response
+              ? answer.clone()
+              : answer
+            : checkedHost.descriptor,
+        beforeBootstrap: Ref.get(relayAway).pipe(
+          Effect.flatMap((away) => (away ? Effect.fail(unavailable) : Effect.void)),
+        ),
+        responses: [checkedToken("initial")],
+      });
+      yield* Effect.gen(function* () {
+        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+        yield* remote.authorizeDpopHttp(lanRequest);
+        yield* Ref.set(relayAway, true);
+        for (const asked of [2, 3]) {
+          yield* remote.authorizeDpop(connectRequest).pipe(Effect.flip);
+          expect(yield* Ref.get(harness.bootstrapCalls)).toBe(asked);
+        }
+        const lan = yield* remote.authorizeDpopHttp(lanRequest);
+        expect(lan.httpAuthorization.accessToken).toBe("initial");
+      }).pipe(Effect.provide(harness.layer));
+    }),
+  );
+
   it.effect("rejects a late ticket recovery under a different account", () =>
     Effect.gen(function* () {
       const response = yield* gatedResponse;

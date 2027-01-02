@@ -186,18 +186,22 @@ export function makeConnectTokenCache(input: {
 
   // The host refused nothing, so direct addresses go on with the saved token. Bottega Connect asks
   // the relay for a new one, which can name another tunnel. Exchanges in flight stay valid.
-  const markTunnelFailed = Effect.fnUntraced(function* (grant: ConnectGrant, tunnelUrl: string) {
-    const revision = yield* read(grant);
-    const { token } = revision;
-    if (!belongsTo(grant, token) || token.endpoint.httpBaseUrl !== tunnelUrl) return;
-    if (token.tunnelFailed) return;
-    const marked = new RemoteDpopAccessToken({ ...token, tunnelFailed: true });
-    yield* input.store.put(marked, token).pipe(
-      Effect.tap(() => Effect.sync(() => (revision.token = marked))),
-      // Another window saved a newer token. The next read finds it.
-      Effect.ignore,
-    );
-  }, Effect.uninterruptible);
+  const markTunnelFailed = Effect.fn("bottega.connectTokenCache.markTunnelFailed")(
+    function* (grant: ConnectGrant, tunnelUrl: string) {
+      const revision = yield* read(grant);
+      const { token } = revision;
+      if (!belongsTo(grant, token) || token.endpoint.httpBaseUrl !== tunnelUrl) return;
+      if (token.tunnelFailed) return;
+      const marked = new RemoteDpopAccessToken({ ...token, tunnelFailed: true });
+      yield* input.store.put(marked, token);
+      revision.token = marked;
+    },
+    // Another window can save a newer token for the same tunnel between the read and the write.
+    (marking) =>
+      input.lock.withPermit(
+        marking.pipe(Effect.retry({ times: 1 }), Effect.ignore, Effect.uninterruptible),
+      ),
+  );
 
   const refuse = Effect.fnUntraced(function* (grant: ConnectGrant, error: ConnectionAttemptError) {
     if (grant.refused || !isGrantRefusal(error) || grants.get(grant.environmentId) !== grant) {
