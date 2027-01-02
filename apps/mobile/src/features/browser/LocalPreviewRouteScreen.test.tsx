@@ -136,9 +136,9 @@ vi.mock("../apps/space/spaceDesignDefaults", () => ({
   consumePendingSpaceDesignOptions: () => null,
   seedSpaceArtifactDesignDraft: () => false,
 }));
-vi.mock("../apps/workspace/BrowserBarButton", () => ({
-  BrowserBarControl: () => null,
-  BrowserBarGlass: Children,
+// bottega: The shared browser control exposes Ask agent as an accessible button.
+vi.mock("../apps/workspace/BrowserBarButton", async () => ({
+  BrowserBarControl: (await import("react-native")).Pressable,
 }));
 vi.mock("../../components/ui/Dialog", () => ({
   alert: (...args: unknown[]) => alertMock(...args),
@@ -588,9 +588,8 @@ it("injects the Open Artifact bridge script, replays held Space feedback, and su
     );
     expect(injectedScripts.at(-1)).toContain('"holdSendToAgent":true');
     expect(allowedOrigins.at(-1)).toBe("http://127.0.0.1:41234/a/art_2234567890");
-    expect(host.querySelector('[data-testid="artifact-preview-ask-agent"]')?.textContent).toBe(
-      "Ask agent",
-    );
+    // bottega: Identify the icon without opening the sheet before feedback arrives.
+    expect(host.querySelector('[aria-label="Ask agent"]')).not.toBeNull();
 
     act(() => {
       state.onPageMessage?.(

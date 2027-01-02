@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Ask agent pill state, settled/archived sheet visibility, owner thread title, and collaboration callbacks.
- * [OUTPUT]: Uniform "Ask agent" glass pill button for BrowserBar and native two-option BottomSheet for settled/archived threads.
+ * [INPUT]: Settled/archived sheet visibility, owner thread title, and collaboration callbacks.
+ * [OUTPUT]: Native two-option BottomSheet for settled/archived threads.
  * [POS]: Mobile collaboration UI paired with useLocalPreviewArtifact for Space/Dock Open Artifact previews.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,49 +13,6 @@ import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Sheet } from "../../../components/ui/Sheet";
 import { SheetScrollView } from "../../../components/ui/SheetScrollView";
-import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { BrowserBarGlass } from "../workspace/BrowserBarButton";
-
-/**
- * Uniform "Ask agent" pill button rendered in LocalPreview's BrowserBar when opened from Space/Sidebar/Dock.
- * Copy always stays "Ask agent" regardless of whether the bound thread is active, settled, archived, or none.
- */
-export function BrowserBarAskAgentButton(props: {
-  readonly loading?: boolean;
-  readonly onPress: () => void;
-}) {
-  const gt = useGT();
-  const { colorScheme } = useControlTheme();
-  const ink = colorScheme === "dark" ? "light" : "dark";
-  const fgColor = ink === "light" ? "#ffffff" : "#000000";
-
-  return (
-    <Pressable
-      testID="artifact-preview-ask-agent"
-      accessibilityRole="button"
-      accessibilityLabel={gt`Ask agent`}
-      accessibilityState={{ busy: Boolean(props.loading) }}
-      disabled={props.loading}
-      onPress={props.onPress}
-      className="h-11 justify-center active:opacity-75"
-    >
-      <BrowserBarGlass ink={ink} className="h-10 flex-row items-center gap-1.5 rounded-full px-3">
-        {props.loading ? (
-          <AppActivityIndicator color={fgColor} />
-        ) : (
-          <SymbolView name="text.bubble" size={15} tintColor={fgColor} type="monochrome" />
-        )}
-        <AppText
-          numberOfLines={1}
-          style={{ color: fgColor }}
-          className="text-[13px] font-t3-semibold"
-        >
-          {gt`Ask agent`}
-        </AppText>
-      </BrowserBarGlass>
-    </Pressable>
-  );
-}
 
 /**
  * Native two-option bottom sheet presented when tapping Ask agent / Send to agent on an artifact

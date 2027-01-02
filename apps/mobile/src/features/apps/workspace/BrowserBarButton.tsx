@@ -1,13 +1,13 @@
 /**
- * [INPUT]: BrowserBar theme ink, control metrics, surface resolution, and Android compact toolbar sizing hooks.
- * [OUTPUT]: Shared Glass surface, BrowserBarBackdrop, BrowserBarChromeProvider, unified BrowserBarControl button, and pane-layout hooks.
+ * [INPUT]: BrowserBar theme ink, control slots, address content, editor state, and pane sizing hooks.
+ * [OUTPUT]: Shared browser controls, grouped Open Artifact actions, scrolling, background and pane-layout hooks.
  * [POS]: Owns Bottega's uniform browser bar chrome and pane alignment so inherited BrowserBar.tsx stays minimal.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { BlurView } from "expo-blur";
-import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
-import { createContext, use, type ReactNode } from "react";
+import { GlassView } from "expo-glass-effect";
+import { createContext, use, useState, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -19,12 +19,14 @@ import {
 } from "react-native";
 import { withUniwind } from "uniwind";
 
+import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AndroidWorkspaceDetailPanelContext } from "../../../components/ui/Pane";
 import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
 import { useToolbarLayout } from "../../../components/ui/useToolbarLayout";
 import { WORKSPACE_PANEL_GUTTER } from "../../../lib/designTokens";
 import { isDarkThemeColor, themeColorWithAlpha } from "../../../lib/mobileTheme";
+import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 import { WorkspaceColumnMetricsContext } from "../../../native/v5-workspace-context";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useScaledTextRole } from "../../settings/appearance/useScaledTextRole";
@@ -38,11 +40,13 @@ import {
   type BrowserBarSurface,
 } from "./browserBarChrome.logic";
 import { useIsInlineInspector } from "./inspectorChrome";
+import type { BrowserBarSlotButton, BrowserBarSlots } from "./inspectorChrome.logic";
 
 export type BrowserBarInk = "light" | "dark";
 
 export interface BrowserBarChromeContextValue extends BrowserBarControlMetrics {
   readonly ink: BrowserBarInk;
+  readonly plain?: boolean;
 }
 
 const DEFAULT_BROWSER_BAR_CONTEXT: BrowserBarChromeContextValue = {
@@ -66,7 +70,7 @@ export function BrowserBarGlass(props: {
   readonly style?: StyleProp<ViewStyle>;
   readonly children: ReactNode;
 }) {
-  if (Platform.OS === "ios" && isGlassEffectAPIAvailable()) {
+  if (NATIVE_LIQUID_GLASS_SUPPORTED) {
     return (
       <StyledGlassView
         glassEffectStyle="regular"
@@ -104,22 +108,28 @@ export function BrowserBarControl(props: {
   readonly icon: AppSymbolName;
   readonly accessibilityLabel: string;
   readonly onPress?: () => void;
+  readonly loading?: boolean;
+  readonly testID?: string;
 }) {
-  const { ink, controlSize, touchSize, iconSize } = use(BrowserBarChromeContext);
+  const { ink, controlSize, touchSize, iconSize, plain } = use(BrowserBarChromeContext);
   const resolvedIcon: AppSymbolName =
     props.icon === "ellipsis" ? { ios: "ellipsis", android: "more_vert" } : props.icon;
   const boxStyle = { width: touchSize, height: touchSize } as const;
-  const circle = (
+  const color = ink === "light" ? "#ffffff" : "#000000";
+  const glyph = props.loading ? (
+    <AppActivityIndicator color={color} />
+  ) : (
+    <SymbolView name={resolvedIcon} size={iconSize} tintColor={color} />
+  );
+  const content = plain ? (
+    glyph
+  ) : (
     <BrowserBarGlass
       ink={ink}
       className="items-center justify-center rounded-full"
       style={{ width: controlSize, height: controlSize, borderRadius: controlSize / 2 }}
     >
-      <SymbolView
-        name={resolvedIcon}
-        size={iconSize}
-        tintColor={ink === "light" ? "#ffffff" : "#000000"}
-      />
+      {glyph}
     </BrowserBarGlass>
   );
 
@@ -132,15 +142,18 @@ export function BrowserBarControl(props: {
         className="items-center justify-center"
         style={boxStyle}
       >
-        {circle}
+        {content}
       </View>
     );
   }
 
   return (
     <Pressable
+      testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={{ busy: !!props.loading }}
+      disabled={props.loading}
       android_ripple={{
         color: ink === "light" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.12)",
         borderless: true,
@@ -150,25 +163,79 @@ export function BrowserBarControl(props: {
       style={boxStyle}
       onPress={props.onPress}
     >
-      {circle}
+      {content}
     </Pressable>
   );
 }
 
-/** Provides unified ink/sizing context and platform-aligned row spacing around BrowserBar controls. */
+function slotButton(button: BrowserBarSlotButton) {
+  return (
+    <BrowserBarControl
+      key={button.key}
+      icon={button.icon}
+      accessibilityLabel={button.label}
+      onPress={button.onPress}
+    />
+  );
+}
+
+/** Home shares a single glass background between actions on iOS and uses plain icons on Android. */
+function EditorActions({ children }: { readonly children: ReactNode }) {
+  const chrome = use(BrowserBarChromeContext);
+  if (!NATIVE_LIQUID_GLASS_SUPPORTED) {
+    return <View className="flex-row items-center">{children}</View>;
+  }
+  return (
+    <BrowserBarChromeContext value={{ ...chrome, plain: true }}>
+      <BrowserBarGlass
+        ink={chrome.ink}
+        className="flex-row items-center rounded-full"
+        style={{ height: chrome.controlSize, gap: 12 }}
+      >
+        {children}
+      </BrowserBarGlass>
+    </BrowserBarChromeContext>
+  );
+}
+
+/** An editor stays expanded and its scrolls must not collapse the next web page. */
+export function useBrowserBarScroll(artifact = false, holdExpanded = false) {
+  const [scrolledDown, setScrolledDown] = useState(false);
+  return {
+    compact: scrolledDown && !artifact && !holdExpanded,
+    setScrolledDown: (down: boolean) => setScrolledDown(!artifact && down),
+  };
+}
+
+/** A regular tab keeps its address. An editor leaves the same flexible space between actions. */
 export function BrowserBarRow(props: {
   readonly ink: BrowserBarInk;
   readonly metrics: BrowserBarControlMetrics;
   readonly narrow: boolean;
+  readonly slots: BrowserBarSlots;
+  readonly artifact: boolean;
+  readonly browserActions: ReactNode;
+  readonly trailing: ReactNode;
   readonly children: ReactNode;
 }) {
   const rowLayout = resolveBrowserBarRowLayout({
     platform: Platform.OS === "android" ? "android" : "ios",
     narrow: props.narrow,
   });
+  const plain = props.artifact && !NATIVE_LIQUID_GLASS_SUPPORTED;
   return (
-    <BrowserBarChromeContext value={{ ink: props.ink, ...props.metrics }}>
-      <View className={rowLayout.className}>{props.children}</View>
+    <BrowserBarChromeContext value={{ ink: props.ink, ...props.metrics, plain }}>
+      <View className={rowLayout.className}>
+        {props.slots.leading.map(slotButton)}
+        {props.artifact ? <View className="flex-1" /> : props.children}
+        {props.browserActions}
+        {props.artifact && props.trailing ? (
+          <EditorActions>{props.trailing}</EditorActions>
+        ) : (
+          props.trailing
+        )}
+        {props.slots.trailing.map(slotButton)}
+      </View>
     </BrowserBarChromeContext>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, open server browser tabs, and preview/navigation callbacks.
- * [OUTPUT]: Preview and tab selection, cached card verification, failed URL matching, and device or streamed opening.
+ * [OUTPUT]: Preview and tab selection, editor identification, cached card verification, failed URL matching, and device or streamed opening.
  * [POS]: Shared open-on-device flow for mobile timeline artifact cards, feedback links, composer tab pills, floating browser previews, and inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,7 @@ import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { browserTabUrl, latestBrowserTab, loopbackUrlForDevice } from "../../browser/browserTabs";
+import { resolveArtifactBridgeAllowedTarget } from "./artifactWebViewBridge.logic";
 import type { TunnelFailureCause } from "./previewTunnelBridge";
 
 export type ArtifactOpenStrategy = "device-resolve" | "device-via-open" | "streamed-browser";
@@ -63,21 +64,21 @@ export function artifactPreviewSessionKey(
 }
 
 /**
- * Resolves how a thread's server browser tab should open on mobile: Open Artifact tabs with a
- * loopback address open on this device whenever preview tunneling is available; other tabs or
- * non-tunnelable states open in the streamed browser.
+ * Thread cards prefer a local preview. A dedicated Space tab stays in the stream that owns
+ * its collaboration controls when reselected.
  */
 export function resolveThreadBrowserTabOpenTarget(input: {
   readonly panelThreadId: ThreadId;
   readonly tabs: ReadonlyArray<PreviewSessionSnapshot>;
   readonly tabId?: string;
+  readonly spaceArtifactTabId?: string | null;
   readonly strategy: ArtifactOpenStrategy;
 }): ThreadBrowserTabOpenTarget {
   const tab =
     (input.tabId !== undefined
       ? input.tabs.find((entry) => entry.tabId === input.tabId)
       : undefined) ?? latestBrowserTab(input.tabs);
-  if (tab && input.strategy !== "streamed-browser") {
+  if (tab && tab.tabId !== input.spaceArtifactTabId && input.strategy !== "streamed-browser") {
     const artifact = artifactRefForBrowserTab(input.panelThreadId, tab);
     if (artifact) {
       const deviceUrl = loopbackUrlForDevice(browserTabUrl(tab));
@@ -105,6 +106,14 @@ export function resolveArtifactOpenStrategy(input: {
   return input.serverConfig?.environment.capabilities.previewArtifactResolve === true
     ? "device-resolve"
     : "device-via-open";
+}
+
+/** A preview can navigate away without losing its original artifact metadata. */
+export function isArtifactPreviewPage(url: string, hasArtifact: boolean): boolean {
+  return (
+    hasArtifact &&
+    (!url || resolveArtifactBridgeAllowedTarget(loopbackUrlForDevice(url)) !== undefined)
+  );
 }
 
 /** WebKit reports the stand-in host as localhost, including for a 127.0.0.1 entry URL. */

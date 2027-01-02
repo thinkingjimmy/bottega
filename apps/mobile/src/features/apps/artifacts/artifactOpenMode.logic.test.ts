@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Simulated environment configs, permissions, inspector state, and preview RPC responses.
- * [OUTPUT]: Unit coverage for mobile Open Artifact on-device strategy, card retargeting, inspector routing, and tunnel fallback decisions.
+ * [OUTPUT]: Unit coverage for Open Artifact preview chrome, on-device strategy, card retargeting, inspector routing, and tunnel fallback.
  * [POS]: Guards direct on-device artifact opening, inspector preservation, and streamed-browser fallback rules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,7 @@ import { mergeInspectorLiveSelection } from "../workspace/inspector/threadInspec
 import {
   createRecentCards,
   artifactRefForBrowserTab,
+  isArtifactPreviewPage,
   openArtifactOnMobile,
   resolveArtifactOpenStrategy,
   resolveThreadBrowserTabOpenTarget,
@@ -123,6 +124,18 @@ describe("resolveArtifactOpenStrategy", () => {
       }),
     ).toBe("streamed-browser");
   });
+});
+
+it("keeps the address hidden only while an artifact preview is showing its editor", () => {
+  const url = "http://127.0.0.1:41234/a/art_0123456789";
+  expect(isArtifactPreviewPage(url, true)).toBe(true);
+  expect(isArtifactPreviewPage("http://localhost:41234/a/art_0123456789/?tab=1#page", true)).toBe(
+    true,
+  );
+  expect(isArtifactPreviewPage("", true)).toBe(true);
+  expect(isArtifactPreviewPage(url, false)).toBe(false);
+  expect(isArtifactPreviewPage("http://localhost:41234/report", true)).toBe(false);
+  expect(isArtifactPreviewPage("https://example.com/a/art_0123456789", true)).toBe(false);
 });
 
 describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
@@ -453,6 +466,17 @@ describe("resolveThreadBrowserTabOpenTarget", () => {
         artifactItemId: ITEM_ID,
       },
     });
+
+    // Returning to the dedicated Space stream keeps its Ask agent context.
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [olderRegular, latestArtifact],
+        tabId: latestArtifact.tabId,
+        spaceArtifactTabId: latestArtifact.tabId,
+        strategy: "device-resolve",
+      }),
+    ).toEqual({ kind: "streamedBrowser", tabId: latestArtifact.tabId });
 
     // Respects explicit tabId even when a newer artifact tab exists.
     expect(

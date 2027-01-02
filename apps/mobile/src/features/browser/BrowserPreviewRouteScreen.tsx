@@ -132,12 +132,16 @@ export function BrowserPreviewScreen({
   const pdfUri =
     tab?.navStatus._tag === "Success" ? previewPdfAssetUrl(tab.navStatus.url, httpBaseUrl) : null;
   const tabId = tab?.tabId ?? null;
+  // bottega: The editor's menu uses the same reload command and control permission as the address bar.
+  const ready = streaming && canControl;
+  const command: PreviewStreamRef["command"] = (input) => streamRef.current?.command(input);
   // bottega: Bridge streamed Space Open Artifact collaboration events and close dedicated host sessions on exit.
   const streamedSpace = useStreamedSpaceArtifact({
     environmentId,
     threadId,
     artifactTabId: initialTabId,
-    activeTabId: tabId ?? initialTabId,
+    tab,
+    onReload: ready ? () => command({ type: "reload" }) : undefined,
     spaceArtifact,
     closeTabOnExit,
     onClose: baseHandleClose,
@@ -155,11 +159,12 @@ export function BrowserPreviewScreen({
     setPictureInPicture({ supported: state.supported, active: state.active });
     if (detail) Dialog.alert(resolveMessage(msg("Picture in picture is unavailable")), detail);
   };
-  // bottega: Route Open Artifact tab selections back to on-device LocalPreview when tunneling is available.
+  // bottega: Keep the dedicated Space tab in its stream when switching back from a web page.
   const selectTab = useSelectBrowserPreviewTab({
     environmentId,
     threadId,
     inPane,
+    spaceArtifactTabId: spaceArtifact ? initialTabId : null,
     onSelectStreamedTab: (next) => {
       setPictureInPicture(NO_PICTURE_IN_PICTURE);
       setSelectedTabId(next);
@@ -167,8 +172,6 @@ export function BrowserPreviewScreen({
   });
   const live = (focused && foreground) || pictureInPicture.active;
 
-  const ready = streaming && canControl;
-  const command: PreviewStreamRef["command"] = (input) => streamRef.current?.command(input);
   const canGoBack = ready && (tab?.canGoBack ?? false);
   const goBackHistory = () => command({ type: "history", delta: -1 });
   const showPictureInPicture =
@@ -211,6 +214,8 @@ export function BrowserPreviewScreen({
         inPane={inPane}
         bar={{
           url: tab ? browserTabUrl(tab) : "",
+          // bottega: Leave the center blank until the tab is known and while viewing an editor.
+          artifact: !tab || streamedSpace.editor,
           editable: ready,
           canGoBack: paneMenu.showInlineBack,
           onClose: handleClose,
@@ -226,11 +231,9 @@ export function BrowserPreviewScreen({
             else command({ type: "navigate", url });
           },
           onMaximize: onMaximize ? () => onMaximize(tabId) : undefined,
-          trailing: (
+          // bottega: Keep PiP and Tabs outside the editor's shared action group.
+          browserActions: (
             <>
-              {/* bottega: Surface unified Ask agent action for streamed Space Open Artifact fallbacks. */}
-              {streamedSpace.askAgentButton}
-              {/* bottega: Render PiP and Tabs with the unified BrowserBar button chrome. */}
               {!inPane && showPictureInPicture ? (
                 <BrowserBarControl
                   icon={{
@@ -262,6 +265,12 @@ export function BrowserPreviewScreen({
                   />
                 </Menu>
               ) : null}
+            </>
+          ),
+          // bottega: Keep Ask agent next to More even when the browser has several tabs.
+          trailing: (
+            <>
+              {streamedSpace.askAgentButton}
               {tab ? (
                 <BrowserTabMenu
                   environmentId={environmentId}
