@@ -29,7 +29,7 @@ import {
   type ConnectionAttemptError,
   type DirectDpopConnection,
 } from "../connection/model.ts";
-import { isNearbyAddress } from "../connection/routes.ts";
+import { isLanAddress } from "../connection/routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
@@ -64,9 +64,10 @@ import {
   canReuseCachedRelayDescriptor,
   recoverDirectDpopWebSocketFailure,
   resolveDirectDpopWebSocketConnection as resolveBottegaDirectDpopWebSocketConnection,
+  isUndelivered,
   shouldEvictMintedRelayTokenOnSocketFailure,
   shouldPreserveCachedRelayTokenOnSocketFailure,
-  tryDirectConnectTokenRenewal,
+  renewThroughConnectTunnel,
 } from "../bottega/connectFastPath.ts";
 
 // bottega: Keep renewal sharing separate from route-local bootstrap and identity checks.
@@ -199,8 +200,9 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
 const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = 3_000;
 const CLOUD_SESSION_LOAD_GRACE_NANOS = 30_000_000_000n;
 const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
-// A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
-const NEARBY_DESCRIPTOR_TIMEOUT_MS = 3_000;
+// A LAN host answers well inside this, so one the device has left frees its attempt sooner. Loopback
+// gets the ordinary timeout: a silent server there is busy, not out of reach.
+const LAN_DESCRIPTOR_TIMEOUT_MS = 3_000;
 
 function mapDpopSocketError(
   error: RemoteEnvironmentAuthError | ConnectionAttemptError,
@@ -286,9 +288,8 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           : yield* fetchDescriptor(
               input.httpBaseUrl,
               input.connectionMethod,
-              // An SSH forward listens on loopback but reaches a remote host.
-              input.connectionMethod === "direct" && isNearbyAddress(input.httpBaseUrl)
-                ? NEARBY_DESCRIPTOR_TIMEOUT_MS
+              input.connectionMethod === "direct" && isLanAddress(input.httpBaseUrl)
+                ? LAN_DESCRIPTOR_TIMEOUT_MS
                 : undefined,
             ).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
       if (descriptor.environmentId !== input.expectedEnvironmentId) {
@@ -600,8 +601,12 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     lanRenewal: options.connectLanRenewal === true,
     bootstrap: exchangeDpopToken,
     renew: (grant, cached) =>
-      tryDirectConnectTokenRenewal({
+      renewThroughConnectTunnel({
         cached,
+        fetchDescriptor: (httpBaseUrl) =>
+          fetchDescriptor(httpBaseUrl, "relay").pipe(
+            Effect.provideService(HttpClient.HttpClient, httpClient),
+          ),
         accountId: grant.identity.accountId,
         thumbprint: grant.thumbprint,
         clientMetadata: {
@@ -840,6 +845,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       ReturnType<typeof authorized>,
       RemoteEnvironmentAuthError | ConnectionAttemptError
     >;
+    // bottega: The tunnel leads to another computer, or its descriptor could not be read.
     let staleRelayDescriptor = false;
     const openSocket = Effect.fnUntraced(function* (
       issued: IssuedDpopToken & { readonly grant: ConnectGrant },
@@ -868,7 +874,13 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         yield* Fiber.interrupt(reading);
         return Result.fail(opened.failure);
       }
-      const descriptor = yield* Fiber.join(reading);
+      // bottega: A tunnel whose descriptor fails is given up on like one that refuses the ticket.
+      const read = yield* Fiber.join(reading).pipe(Effect.result);
+      if (Result.isFailure(read)) {
+        staleRelayDescriptor = true;
+        return Result.fail(read.failure);
+      }
+      const descriptor = read.success;
       if (descriptor.environmentId !== input.expectedEnvironmentId) {
         staleRelayDescriptor = true;
         return Result.fail(
@@ -950,11 +962,19 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
         }
         yield* connectTokens.check(selected.grant);
+        // bottega: A token that never reached the host stays usable on direct addresses.
+        const undelivered = staleRelayDescriptor || isUndelivered(cachedSocket.failure);
+        if (undelivered) {
+          yield* connectTokens.markTunnelFailed(
+            selected.grant,
+            selected.token.endpoint.httpBaseUrl,
+          );
+        }
         selected = yield* getDpopToken(
           {
             ...request,
             expectedGrant: selected.grant,
-            rejectedAccessToken: selected.token.accessToken,
+            ...(undelivered ? {} : { rejectedAccessToken: selected.token.accessToken }),
           },
           "dial",
         );
@@ -967,8 +987,21 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           yield* connectTokens.refuse(selected.grant, error);
           return yield* error;
         }
-        // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+        // bottega: An error page of the tunnel gives up on the tunnel, not on the token.
         if (
+          endpoint === undefined &&
+          !selected.token.connectRenewalCapped &&
+          (staleRelayDescriptor ||
+            (socket.failure._tag === "RemoteEnvironmentAuthUndeclaredStatusError" &&
+              isUndelivered(socket.failure)))
+        ) {
+          yield* connectTokens.markTunnelFailed(
+            selected.grant,
+            selected.token.endpoint.httpBaseUrl,
+          );
+        }
+        // bottega: Keep freshly minted Relay tokens across transient ws-ticket timeouts/network blips.
+        else if (
           socket.failure._tag === "ConnectionBlockedError" ||
           (endpoint === undefined &&
             !selected.token.connectRenewalCapped &&
@@ -1063,11 +1096,17 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         reauthorizeDpop: Effect.fnUntraced(function* ({
           expectedEnvironmentId,
           rejectedAccessToken,
+          undelivered,
           directEndpoint,
         }) {
+          // bottega: Without a grant the token cannot carry the note, so it is replaced as if refused.
+          const delivered = !undelivered || !grant;
+          if (!delivered) {
+            yield* connectTokens.markTunnelFailed(grant, prepared.httpBaseUrl);
+          }
           const result = yield* authorizeDpop({
             expectedEnvironmentId,
-            rejectedAccessToken,
+            ...(delivered ? { rejectedAccessToken } : {}),
             ...(grant ? { expectedGrant: grant } : {}),
             ...(directEndpoint !== undefined ? { directEndpoint } : {}),
           });

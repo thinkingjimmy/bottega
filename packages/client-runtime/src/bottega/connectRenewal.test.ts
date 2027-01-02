@@ -685,53 +685,154 @@ describe("Connect LAN renewal", () => {
       }),
   );
 
+  // A device that always found its computer on the LAN has never used the tunnel.
+  it.effect(
+    "renews through a tunnel it checks first, without the relay or the account sign-in",
+    () =>
+      Effect.gen(function* () {
+        const signedIn = yield* Ref.make(true);
+        const harness = yield* makeHarness({
+          ...checkedHost,
+          clerkToken: Ref.get(signedIn).pipe(
+            Effect.flatMap((on) => (on ? Effect.succeed("clerk") : Effect.die("asked to sign in"))),
+          ),
+          responses: [checkedToken("initial"), checkedToken("renewed"), checkedToken("again")],
+        });
+        yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          yield* remote.authorizeDpopHttp(lanRequest);
+          yield* Ref.set(signedIn, false);
+          for (const token of ["renewed", "again"]) {
+            yield* TestClock.adjust("59 minutes");
+            const http = yield* remote.authorizeDpopHttp(lanRequest);
+            expect(http.httpAuthorization.accessToken).toBe(token);
+            expect(http.httpBaseUrl).toBe(directEndpoint.httpBaseUrl);
+          }
+          expect(yield* Ref.get(harness.bootstrapCalls)).toBe(1);
+          const toTunnel = harness.fetch.calls.filter(([url]) =>
+            String(url).startsWith(ENDPOINT.httpBaseUrl),
+          );
+          expect(toTunnel.map(([url]) => new URL(String(url)).pathname)).toEqual([
+            "/.well-known/t3/environment",
+            "/oauth/token",
+            "/oauth/token",
+          ]);
+          expect(toTunnel.map(([, init]) => init.redirect)).toEqual(["error", "error", "error"]);
+        }).pipe(Effect.provide(harness.layer));
+      }),
+  );
+
   it.effect.each([
-    "unverified",
-    "older host",
-    "disabled",
-    "manual",
-    "different origin",
-    "no login",
-  ] as const)("uses relay bootstrap for a learned address when renewal is %s", (mode) =>
+    ["another computer", { ...checkedHost.descriptor, environmentId: "other" }],
+    ["no Bottega", Response.json({}, { status: 530 })],
+  ] as const)("sends no token to a tunnel that answers as %s", ([, answer]) =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
         ...checkedHost,
-        connectLanRenewal: mode !== "disabled",
-        ...(mode === "manual"
-          ? {
-              bootstrap: {
-                ...BOOTSTRAP,
-                endpoint: { ...ENDPOINT, providerKind: "manual" as const },
-              },
-            }
-          : {}),
-        ...(mode === "different origin"
-          ? {
-              bootstrap: {
-                ...BOOTSTRAP,
-                endpoint: { ...ENDPOINT, wsBaseUrl: "wss://other.example.test" },
-              },
-            }
-          : {}),
-        ...(mode === "no login" ? { signInId: Effect.succeedNone } : {}),
-        responses: [
-          mode === "older host" ? accessToken("initial") : checkedToken("initial"),
-          checkedToken("fresh"),
-        ],
+        descriptor: (origin) => (origin === ENDPOINT.httpBaseUrl ? answer : checkedHost.descriptor),
+        responses: [checkedToken("initial"), checkedToken("fresh")],
       });
       yield* Effect.gen(function* () {
         const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
-        yield* remote.authorizeDpopHttp(mode === "unverified" ? lanRequest : connectRequest);
-        yield* TestClock.adjust("59 minutes");
         yield* remote.authorizeDpopHttp(lanRequest);
-        const [url, init] = harness.fetch.calls.at(-1)!;
-        expect(String(url)).toBe(`${directEndpoint.httpBaseUrl}/oauth/token`);
-        expect(new URLSearchParams(String(init.body)).get("subject_token")).toBe(
-          BOOTSTRAP.credential,
-        );
+        yield* TestClock.adjust("59 minutes");
+        const http = yield* remote.authorizeDpopHttp(lanRequest);
+        expect(http.httpAuthorization.accessToken).toBe("fresh");
         expect(yield* Ref.get(harness.bootstrapCalls)).toBe(2);
+        const toTunnel = harness.fetch.calls.filter(([url]) =>
+          String(url).startsWith(ENDPOINT.httpBaseUrl),
+        );
+        expect(toTunnel.map(([url]) => new URL(String(url)).pathname)).toEqual([
+          "/.well-known/t3/environment",
+        ]);
+        expect(JSON.stringify([...new Headers(toTunnel[0]![1].headers)])).not.toMatch(
+          /initial|dpop|authorization/iu,
+        );
       }).pipe(Effect.provide(harness.layer));
     }),
+  );
+
+  // With header sockets the descriptor is the only request that shows a tunnel is gone.
+  it.effect.each([
+    ["another computer", { ...checkedHost.descriptor, environmentId: "other" }],
+    ["an error page", Response.json({}, { status: 530 })],
+  ] as const)("asks the relay when the tunnel answers as %s, and keeps the LAN", ([, answer]) =>
+    Effect.gen(function* () {
+      const relayAway = yield* Ref.make(false);
+      const unavailable = new ManagedRelay.ManagedRelayRequestTimeoutError({
+        activity: "Relay environment connection",
+        timeoutMs: 10_000,
+        traceId: null,
+      });
+      const harness = yield* makeHarness({
+        ...checkedHost,
+        descriptor: (origin) =>
+          origin === ENDPOINT.httpBaseUrl
+            ? answer instanceof Response
+              ? answer.clone()
+              : answer
+            : checkedHost.descriptor,
+        beforeBootstrap: Ref.get(relayAway).pipe(
+          Effect.flatMap((away) => (away ? Effect.fail(unavailable) : Effect.void)),
+        ),
+        responses: [checkedToken("initial")],
+      });
+      yield* Effect.gen(function* () {
+        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+        yield* remote.authorizeDpopHttp(lanRequest);
+        yield* Ref.set(relayAway, true);
+        for (const asked of [2, 3]) {
+          yield* remote.authorizeDpop(connectRequest).pipe(Effect.flip);
+          expect(yield* Ref.get(harness.bootstrapCalls)).toBe(asked);
+        }
+        const lan = yield* remote.authorizeDpopHttp(lanRequest);
+        expect(lan.httpAuthorization.accessToken).toBe("initial");
+      }).pipe(Effect.provide(harness.layer));
+    }),
+  );
+
+  it.effect.each(["older host", "disabled", "manual", "different origin", "no login"] as const)(
+    "uses relay bootstrap for a learned address when renewal is %s",
+    (mode) =>
+      Effect.gen(function* () {
+        const harness = yield* makeHarness({
+          ...checkedHost,
+          connectLanRenewal: mode !== "disabled",
+          ...(mode === "manual"
+            ? {
+                bootstrap: {
+                  ...BOOTSTRAP,
+                  endpoint: { ...ENDPOINT, providerKind: "manual" as const },
+                },
+              }
+            : {}),
+          ...(mode === "different origin"
+            ? {
+                bootstrap: {
+                  ...BOOTSTRAP,
+                  endpoint: { ...ENDPOINT, wsBaseUrl: "wss://other.example.test" },
+                },
+              }
+            : {}),
+          ...(mode === "no login" ? { signInId: Effect.succeedNone } : {}),
+          responses: [
+            mode === "older host" ? accessToken("initial") : checkedToken("initial"),
+            checkedToken("fresh"),
+          ],
+        });
+        yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          yield* remote.authorizeDpopHttp(connectRequest);
+          yield* TestClock.adjust("59 minutes");
+          yield* remote.authorizeDpopHttp(lanRequest);
+          const [url, init] = harness.fetch.calls.at(-1)!;
+          expect(String(url)).toBe(`${directEndpoint.httpBaseUrl}/oauth/token`);
+          expect(new URLSearchParams(String(init.body)).get("subject_token")).toBe(
+            BOOTSTRAP.credential,
+          );
+          expect(yield* Ref.get(harness.bootstrapCalls)).toBe(2);
+        }).pipe(Effect.provide(harness.layer));
+      }),
   );
 
   it.effect("rejects a late ticket recovery under a different account", () =>

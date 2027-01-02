@@ -50,13 +50,18 @@ export const BOOTSTRAP: RelayEnvironmentConnectResponse = {
 
 type RecordedResponse = Response | ((init: RequestInit) => Response | Promise<Response>);
 
-function recordedFetch(responses: ReadonlyArray<RecordedResponse>, descriptor?: object) {
+function recordedFetch(
+  responses: ReadonlyArray<RecordedResponse>,
+  descriptor?: object | ((origin: string) => object),
+) {
   const calls: Array<readonly [RequestInfo | URL, RequestInit]> = [];
   let responseIndex = 0;
   const fetchFn = ((input, init) => {
     calls.push([input, init ?? {}]);
     if (descriptor !== undefined && String(input).endsWith("/.well-known/t3/environment")) {
-      return Promise.resolve(Response.json(descriptor));
+      const answer =
+        typeof descriptor === "function" ? descriptor(new URL(String(input)).origin) : descriptor;
+      return Promise.resolve(answer instanceof Response ? answer : Response.json(answer));
     }
     const response = responses[responseIndex++];
     return response === undefined
@@ -90,7 +95,7 @@ export const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(func
   readonly initialToken?: TokenStore.RemoteDpopAccessToken;
   readonly responses: ReadonlyArray<RecordedResponse>;
   /** Answers every descriptor read, so one that runs beside a ticket does not shift `responses`. */
-  readonly descriptor?: object;
+  readonly descriptor?: object | ((origin: string) => object);
   // Issue a distinct one-time credential on each relay request.
   readonly bootstrap?:
     | RelayEnvironmentConnectResponse

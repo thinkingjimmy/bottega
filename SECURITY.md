@@ -104,7 +104,9 @@ once it has one.
   arbitrary loads so it can reach these addresses.
   <!-- bottega: Renewal has a stricter transport requirement than a live connection. -->
   A client on a direct route sends Connect renewals only to the verified HTTPS
-  tunnel for that login and environment. Hosts accept HTTPS directly or through
+  tunnel for that login and environment. The relay names that address. A client
+  that has not used it yet reads which environment answers there, over HTTPS and
+  without the token, before it sends the first renewal. Hosts accept HTTPS directly or through
   a local TLS proxy. Enrolled hosts enforce the
   [two-hour access limit](docs/internals/environment-auth.md#connect-revocation-checks)
   on HTTP and open sockets. Device confirmation for alerts cannot approve a
