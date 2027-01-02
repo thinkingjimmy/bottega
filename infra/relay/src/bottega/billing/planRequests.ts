@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts/relay";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -46,8 +47,7 @@ type Computer = { readonly userId: string; readonly environmentId: string };
  */
 const endedPlan = (
   billing: Billing["Service"],
-  account: Account,
-  onSuspected: () => void = () => undefined,
+  account: Account & { readonly patience?: Duration.Input },
 ) =>
   billing
     .withPlan(
@@ -58,7 +58,6 @@ const endedPlan = (
           return yield* new PlanUnconfirmed({ reason: "stale" });
         }
         if (plan.answer.status !== "expired") return null;
-        onSuspected();
         if (!plan.afterRefusal) return yield* new PlanUnconfirmed({ reason: "refusal" });
         return plan.answer;
       }),
@@ -71,20 +70,10 @@ const endedPlan = (
  */
 export const connectGate = Effect.gen(function* () {
   const billing = yield* Billing;
-  const endedInTime = (computer: Computer) =>
-    Effect.suspend(() => {
-      let suspected = false;
-      return endedPlan(billing, computer, () => (suspected = true)).pipe(
-        Effect.timeoutOrElse({
-          duration: CONNECT_PATIENCE,
-          orElse: () => (suspected ? endedPlan(billing, computer) : Effect.succeed(null)),
-        }),
-      );
-    });
   return (computer: Computer, link: { readonly endpoint: { readonly providerKind: string } }) =>
-    link.endpoint.providerKind !== "cloudflare_tunnel" || !billing.enabled
+    link.endpoint.providerKind !== "cloudflare_tunnel"
       ? Effect.void
-      : Effect.flatMap(endedInTime(computer), (ended) =>
+      : Effect.flatMap(endedPlan(billing, { ...computer, patience: CONNECT_PATIENCE }), (ended) =>
           ended === null
             ? Effect.void
             : Effect.fail(

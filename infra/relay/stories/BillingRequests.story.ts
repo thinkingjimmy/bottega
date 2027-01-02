@@ -137,6 +137,26 @@ describe("Billing on: an ended plan and a device that connects", () => {
         expect(entitlementQuestions(state)).toBe(asked.current),
       ),
 
+      // A late first answer holds up no device. An end that came in time is confirmed, however
+      // long that takes, with the two questions that an end needs.
+      Story.do("the answer takes longer than a device waits", (state) =>
+        whileThePlanIsLookedUp(state, TestClock.adjust("1 second")),
+      ),
+      Story.User.connect(user, hostA),
+      expectCredential("with a slow service the credential is made"),
+      Story.do("only the confirmation is slow", (state) => {
+        asked.current = entitlementQuestions(state);
+        whileThePlanIsLookedUp(
+          state,
+          Effect.sync(() => whileThePlanIsLookedUp(state, TestClock.adjust("3 seconds"))),
+        );
+      }),
+      Story.User.connect(user, hostA),
+      Story.response("a slow confirmation still refuses", expectError(403, "plan_expired")),
+      Story.expect("and is asked for once", (state) =>
+        expect(entitlementQuestions(state)).toBe(asked.current + 2),
+      ),
+
       // Rule 19: the relay refuses nothing by a plan it cannot read.
       setDown(true),
       Story.User.connect(user, hostA),
@@ -151,34 +171,6 @@ describe("Billing on: an ended plan and a device that connects", () => {
       ),
     );
   });
-
-  it.effect(
-    "a slow billing service holds up no device, and an end it reported still counts",
-    () => {
-      const story = billingOn("billing-requests-connect-slow");
-      const user = Story.User.ref("user_req_slow");
-      const host = Story.Host.ref("env-req-slow");
-      return story(
-        Story.User.link(user, host),
-        endedFor(user, DAY),
-        accountChanged(user),
-        Story.do("the answer takes longer than a device waits", (state) =>
-          whileThePlanIsLookedUp(state, TestClock.adjust("1 second")),
-        ),
-        Story.User.connect(user, host),
-        Story.response("the device connects", (res) => expect(res.status).toBe(200)),
-
-        Story.do("the end is reported in time, and only its confirmation is slow", (state) =>
-          whileThePlanIsLookedUp(
-            state,
-            Effect.sync(() => whileThePlanIsLookedUp(state, TestClock.adjust("3 seconds"))),
-          ),
-        ),
-        Story.User.connect(user, host),
-        Story.response("the ended plan gives no credential", expectError(403, "plan_expired")),
-      );
-    },
-  );
 
   it.effect("the credential follows a plan that changes while it is looked up", () => {
     const story = billingOn("billing-requests-connect-races");
