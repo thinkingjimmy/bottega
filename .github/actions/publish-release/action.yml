@@ -4,6 +4,7 @@
 # [PROTOCOL]: Update this header when making changes.
 
 name: Verify and publish release assets
+description: Verify the desktop installers and update manifests, then optionally publish the release.
 inputs:
   tag:
     description: Release tag, form vX.Y.Z

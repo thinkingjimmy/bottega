@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A temporary main branch, desktop tag and local stand-ins for the installer and EAS.
- * [OUTPUT]: Checks isolated store staging and opt-in, at-most-once APK submission.
+ * [OUTPUT]: Checks isolated store staging, pinned TestFlight delivery and opt-in APK submission.
  * [POS]: Exercises the mobile release commands without uploading or building an app.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,7 +16,7 @@ const command = NodePath.join(import.meta.dirname, "bottega-android-release.ts")
 const store = NodePath.join(import.meta.dirname, "bottega-store-release.ts");
 const version = "1.2.3";
 
-function setup(root: string, testflight: Record<string, unknown> = {}) {
+function setup(root: string, overrides: Record<string, unknown> = {}) {
   const cwd = NodePath.join(root, "repo");
   const bin = NodePath.join(root, "bin");
   const work = NodePath.join(root, "bottega-work");
@@ -34,7 +34,7 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
   };
   const config = JSON.stringify({
     cli: { appVersionSource: "remote" },
-    build: { production, testflight: { extends: "production", ...testflight } },
+    build: { production, testflight: { extends: "production", ...overrides } },
   });
   NodeFS.writeFileSync(NodePath.join(mobile, "eas.json"), config);
   NodeFS.writeFileSync(NodePath.join(mobile, "app.ts"), "frozen");
@@ -72,7 +72,21 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
     NodeFS.writeFileSync(NodePath.join(bin, name), `#!${process.execPath}\n${code}`, {
       mode: 0o755,
     });
-  fake("gh", `console.log(process.argv.includes(".sha") ? "${commit}" : "v${version}");`);
+  fake(
+    "gh",
+    `
+    const pinned = process.argv.includes("repos/thinkingjimmy/bottega/releases/tags/v${version}");
+    const newer = require("node:fs").existsSync(${JSON.stringify(root)} + "/newer");
+    console.log(process.argv.includes(".sha") ? "${commit}" : (newer && !pinned ? "v1.2.4" : "v${version}"));
+  `,
+  );
+  fake(
+    "curl",
+    `
+    const path = process.argv[process.argv.indexOf("--output") + 1];
+    require("node:fs").writeFileSync(path, "test ipa");
+  `,
+  );
   fake(
     "pnpm",
     `
@@ -112,15 +126,24 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
       console.log(JSON.stringify(jobs));
       return;
     }
-    if (args.includes("testflight")) {
+    if (args.includes("testflight") || (args.includes("ios") && args.includes("store"))) {
       job.platform = "IOS";
       job.buildProfile = "testflight";
       job.distribution = "STORE";
       job.status = "FINISHED";
+      job.app = {id:"f4df513f-8b5f-4f65-a662-ccf1dc226f4f"};
+      job.artifacts = {applicationArchiveUrl: "https://expo.dev/artifacts/eas/fixture.ipa"};
       if (fs.existsSync(fixture + "/bad-id")) job.id = "invalid";
       if (fs.existsSync(fixture + "/stale")) job.appVersion = "0.1.1";
+      if (args.includes("build") && fs.existsSync(fixture + "/newer")) {
+        fs.writeFileSync(fixture + "/list", JSON.stringify([job]));
+      }
     }
-    if (args[0] === "build:list") console.log(fs.existsSync(fixture + "/list") ? fs.readFileSync(fixture + "/list", "utf8") : "[]");
+    if (args[0] === "build:list") {
+      const data = fs.existsSync(fixture + "/list") ? JSON.parse(fs.readFileSync(fixture + "/list", "utf8")) : [];
+      const profile = args.indexOf("--build-profile");
+      console.log(JSON.stringify(profile < 0 ? data : data.filter(item => !item.buildProfile || item.buildProfile === args[profile + 1])));
+    }
     else if (args[0] === "build:view" && args[1] === job.id) {
       if (fs.existsSync(fixture + "/canceled")) job.status = "CANCELED";
       console.log(JSON.stringify(!fs.existsSync(fixture + "/interrupt") || fs.existsSync(fixture + "/ready") ? job : { id: job.id }));
@@ -145,14 +168,67 @@ function setup(root: string, testflight: Record<string, unknown> = {}) {
   const run = (...extra: string[]) => invoke(command, ...frozen, ...extra);
   const stage = (out: string) => invoke(store, ...frozen, "--out", out);
   const build = (platform = "ios") => invoke(store, "--build", "--platform", platform);
+  const testflight = (out: string, sha = commit) =>
+    invoke(
+      store,
+      "--testflight",
+      "--version",
+      version,
+      "--commit",
+      sha,
+      "--out",
+      NodePath.join(root, out),
+    );
   const builds = () =>
     NodeFS.readFileSync(log, "utf8")
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line))
       .filter((call) => call.args[0] === "build");
-  return { run, stage, build, log, job, builds, evidence, git, config, mobile, commit };
+  return { run, stage, build, testflight, log, job, builds, evidence, git, config, mobile, commit };
 }
+
+it("pins TestFlight to the published commit and reuses only its matching finished iOS build", () => {
+  using root = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "testflight-tag-"));
+  const { git, builds, testflight, log, job, commit } = setup(root.path);
+  git("tag", `v${version}`);
+  NodeFS.writeFileSync(NodePath.join(root.path, "newer"), "");
+  expect(testflight("wrong", "a".repeat(40)).status).not.toBe(0);
+  expect(NodeFS.existsSync(log)).toBe(false);
+  const list = NodePath.join(root.path, "list");
+  const first = NodePath.join(root.path, "first", "build.json");
+  const restore = (out: string) => {
+    NodeFS.mkdirSync(NodePath.join(root.path, out));
+    NodeFS.copyFileSync(first, NodePath.join(root.path, out, "build.json"));
+  };
+  for (const out of ["first", "resume"]) {
+    if (out === "resume") {
+      expect(testflight("untrusted").status).not.toBe(0);
+      restore(out);
+      const [saved] = JSON.parse(NodeFS.readFileSync(list, "utf8"));
+      NodeFS.writeFileSync(list, JSON.stringify([{ ...saved, buildProfile: "production" }, saved]));
+    }
+    const run = testflight(out);
+    expect(run.status, run.stderr).toBe(0);
+    expect(
+      JSON.parse(NodeFS.readFileSync(NodePath.join(root.path, out, "build.json"), "utf8")),
+    ).toMatchObject({ version, commit, buildNumber: "9", easId: job.id });
+    expect(NodeFS.existsSync(NodePath.join(root.path, out, `Bottega-${version}-9.ipa`))).toBe(true);
+  }
+  const [, saved] = JSON.parse(NodeFS.readFileSync(list, "utf8"));
+  for (const [index, jobs] of [
+    [],
+    [{ ...saved, id: "a9d5714c-59f5-4bca-8c7e-466a3fa9e330" }],
+    [{ ...saved, message: "Wrong source" }],
+    [{ ...saved, status: "IN_PROGRESS" }],
+    [saved, saved],
+  ].entries()) {
+    NodeFS.writeFileSync(list, JSON.stringify(jobs));
+    restore(`rejected-${index}`);
+    expect(testflight(`rejected-${index}`).status).not.toBe(0);
+  }
+  expect(builds()).toHaveLength(1);
+});
 
 it("uses the published tag from the mobile package and rejects stale EAS output", () => {
   using root = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "mobile-tag-"));

@@ -9,7 +9,7 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 
 ## Mobile versions
 
-Follow [Mobile versions and store builds](../../../docs/operations/release.md#mobile-versions-and-store-builds). Every device, TestFlight and store package uses the desktop version without the `v` and the same commit. Keep iOS and Android build numbers increasing independently, including local installs. For mobile delivery after publication, stage the matching published tag. Never stamp a newer checkout with an older release number. Verify the actual package before delivery. Start store builds, uploads and invitations only within the requested scope.
+Follow [Mobile versions and store builds](../../../docs/operations/release.md#mobile-versions-and-store-builds). Every device, TestFlight and store package uses the desktop version without the `v` and the same commit. Keep iOS and Android build numbers increasing independently, including local installs. For mobile delivery after publication, stage the matching published tag. Never stamp a newer checkout with an older release number. Verify the actual package before delivery. Every stable desktop publication automatically starts [external TestFlight delivery](../../../docs/operations/release.md#automatic-testflight) for that tag. Keep the existing public link and tester lists. For an additional Android store package select only `android` in the manual workflow. Google Play, App Store release, and direct device installs require their own request.
 
 ## Order
 
@@ -19,10 +19,10 @@ Follow [Mobile versions and store builds](../../../docs/operations/release.md#mo
 4. Prepare the website pull request and do not merge it yet: the changelog entry in each language (`apps/website/content/changelog.*.md`), `apps/website/lib/release.json`, and the images (see below).
 5. Ask the owner once: which hand checks of the runbook to do on the candidate, and whether to publish. Give the download links of the candidate from its run.
 6. Publish the candidate without a second build. First `gh workflow run build-desktop.yml --ref main -f promote_run_id=<run id> -f promote_dry_run=true`, which must pass. Then the same command with `promote_dry_run=false`. If the promotion cannot run, push the tag `vX.Y.Z` on the same commit; that builds again.
-7. Verify what is public: the size and SHA-512 of each installer against its update manifest, and each `latest*.yml` address.
+7. Verify what is public: the size and SHA-512 of each installer against its update manifest, and each `latest*.yml` address. Track the separate **Bottega TestFlight** run by version and frozen commit while the website deploys. If dispatch or delivery fails, retry only the failed TestFlight step following the runbook. Never repeat desktop publication or start another iOS build for the same run.
 8. Merge the website pull request, wait for the deployment, and check the live pages in each language: three download links and the new entry.
 9. Close the freeze issue. Run `node scripts/bottega-work.ts sweep`.
-10. Finish the requested device installs and verify versions and launches. Stop the release jobs and archive the verification receipts and ledger described in the runbook. Fetch the published tag.
+10. Finish the requested device installs and verify versions and launches. Stop the release jobs and archive the verification receipts and ledger described in the runbook. Fetch the published tag. Confirm TestFlight submission and `autoNotifyEnabled: true`. Report the review state separately. Apple handles approval and notifications after handoff. Do not wait for approval or send a manual notification.
 11. After every successful release, including desktop-only releases, run `node scripts/bottega-release-cache.ts finish --version "$VERSION" --commit "$SHA"` on the build Mac. Keep the latest verified simulator client and the latest populated compiler cache. Preserve the previous device modules when this release produced none. Never clean an incomplete run or remove a cache by age. If cleanup fails, report it separately and retry only the cleanup after resolving the cause.
 
 ## The changelog and its images
@@ -34,4 +34,4 @@ Follow [Mobile versions and store builds](../../../docs/operations/release.md#mo
 
 ## Report
 
-In the owner's language, with the conclusion first: what is public and where; what was checked, and what was skipped by the owner's decision; each check that needed a second attempt, and why; the time of each stage; what cleanup removed and retained; what the next release should change.
+In the owner's language, with the conclusion first: what is public and where; TestFlight version, build, review state, automatic notification and run link; what was checked, and what was skipped by the owner's decision; each check that needed a second attempt, and why; the time of each stage; what cleanup removed and retained; what the next release should change.

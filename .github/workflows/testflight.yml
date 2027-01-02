@@ -1,0 +1,102 @@
+# [INPUT]: Stable desktop version and full published commit from build-desktop.yml.
+# [OUTPUT]: One verified iOS build in the existing TestFlight groups with automatic notification after approval.
+# [POS]: Independent release job. Retry the original run to retain its EAS identity.
+# [PROTOCOL]: Update this header when making changes.
+
+name: Bottega TestFlight
+run-name: TestFlight ${{ inputs.version }} from ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published desktop version (X.Y.Z)
+        required: true
+        type: string
+      commit:
+        description: Full commit of the published tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: testflight-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  external:
+    if: github.repository == 'thinkingjimmy/bottega' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    environment: desktop-signing
+    timeout-minutes: 120
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+      - name: Restore only this run's build receipt
+        id: receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=testflight-source" --jq .total_count)
+          case "$count" in
+            0) echo "new=true" >> "$GITHUB_OUTPUT" ;;
+            1) gh run download "$GITHUB_RUN_ID" --name testflight-source --dir "$RUNNER_TEMP/testflight"
+               test -s "$RUNNER_TEMP/testflight/build.json" ;;
+            *) echo "::error::Ambiguous TestFlight receipt."; exit 1 ;;
+          esac
+      - name: Build or recover the iOS package for the published commit
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${EXPO_TOKEN:?Missing EXPO_TOKEN}"
+          node scripts/bottega-store-release.ts --testflight --version "$VERSION" \
+            --commit "$COMMIT" --out "$RUNNER_TEMP/testflight"
+      - name: Keep the build ID even if the IPA download failed
+        if: ${{ !cancelled() && steps.receipt.outputs.new == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testflight-source
+          path: ${{ runner.temp }}/testflight/build.json
+          if-no-files-found: ${{ steps.build.outcome == 'success' && 'error' || 'ignore' }}
+      - name: Verify the distribution signature, extensions and production settings
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          : "${APPLE_TEAM_ID:?Missing APPLE_TEAM_ID}"
+          python3 -I scripts/bottega-verify-ipa.py "$RUNNER_TEMP/testflight" "$VERSION" "$COMMIT"
+      - name: Install the pinned App Store Connect CLI
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --proto '=https' -o asc \
+            https://github.com/rorkai/App-Store-Connect-CLI/releases/download/5.16.0/asc_5.16.0_macOS_arm64
+          echo '99bcbf5a7bba3aac59e8d9e36a06bcb8dc15cd7a92db8ecacb42da464dce44c3  asc' | shasum -a 256 -c -
+          chmod 700 asc
+      - name: Upload, enable automatic notifications and submit for external beta review
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER }}
+          ASC_PRIVATE_KEY: ${{ secrets.APPLE_API_KEY }}
+          ASC_STRICT_AUTH: "true"
+        run: |
+          set -euo pipefail
+          : "${ASC_KEY_ID:?Missing APPLE_API_KEY_ID}" "${ASC_ISSUER_ID:?Missing APPLE_API_ISSUER}" "${ASC_PRIVATE_KEY:?Missing APPLE_API_KEY}"
+          PATH="$RUNNER_TEMP:$PATH" node scripts/bottega-testflight.ts --version "$VERSION" \
+            --commit "$COMMIT" --dir "$RUNNER_TEMP/testflight" --submit

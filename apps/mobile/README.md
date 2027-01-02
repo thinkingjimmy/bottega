@@ -159,7 +159,7 @@ The native lint task runs SwiftLint for Swift plus ktlint and detekt for Kotlin.
 
 ## EAS Builds
 
-The Expo project is `@getbottega/bottega-mobile`. Run **Bottega Mobile Build** on `main` in GitHub Actions. It builds the [latest published desktop tag](../../docs/operations/release.md#mobile-versions-and-store-builds) with the same visible version and independent iOS and Android build numbers. The workflow needs the repository `EXPO_TOKEN` secret and signing credentials in EAS. Production uses the `app.getbottega.mobile` identifier on both platforms. Builds wait for EAS to finish and are available in the Expo project.
+The Expo project is `@getbottega/bottega-mobile`. Every stable desktop release starts [external TestFlight delivery](../../docs/operations/release.md#automatic-testflight) from its tag. For additional packages, run **Bottega Mobile Build** on `main` in GitHub Actions. Select `android` to build only the AAB. The manual workflow builds the [latest published desktop tag](../../docs/operations/release.md#mobile-versions-and-store-builds) with the same visible version and independent iOS and Android build numbers. The workflow needs the repository `EXPO_TOKEN` secret and signing credentials in EAS. Production uses the `app.getbottega.mobile` identifier on both platforms. Builds wait for EAS to finish and are available in the Expo project.
 
 From this directory, `vp run eas:ios:prod`, `vp run eas:android:prod` and `vp run eas:prod` use the same release script. Sign in with `gh` and `eas` first. Local edits stay out of the build.
 
