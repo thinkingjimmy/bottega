@@ -29,6 +29,7 @@ import { QueryBuilder } from "drizzle-orm/pg-core";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -268,6 +269,7 @@ export class Billing extends Context.Service<
       readonly userId: string;
       readonly environmentId?: string | undefined;
       readonly uncached?: boolean | undefined;
+      readonly patience?: Duration.Input | undefined;
     }) => Effect.Effect<PlanReading>;
     /**
      * What the billing service says now about each of these accounts, asked in batches and
@@ -278,13 +280,16 @@ export class Billing extends Context.Service<
       userIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<BatchEntitlement> | "unavailable">;
     /**
-     * Runs `decide` with the account's plan, read before `decide` opens its transaction.
-     * When `decide` fails with PlanUnconfirmed, its transaction is over: the plan is read
-     * again without the cache and `decide` runs again, twice at most; after that it runs
-     * without a plan. With billing off the plan is null.
+     * Runs `decide` with the account's plan, read before `decide` opens its transaction, and again
+     * with a fresh plan after PlanUnconfirmed, twice at most, then without one. With billing off the
+     * plan is null. `patience` limits each wait for an answer until one reports an end.
      */
     readonly withPlan: <A, E, R>(
-      input: { readonly userId: string; readonly environmentId?: string | undefined },
+      input: {
+        readonly userId: string;
+        readonly environmentId?: string | undefined;
+        readonly patience?: Duration.Input | undefined;
+      },
       decide: (plan: PlanReading | null) => Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, Exclude<E, PlanUnconfirmed>, R>;
     /**
@@ -457,6 +462,7 @@ const make = Effect.gen(function* () {
   const askEntitlement = Effect.fnUntraced(function* (
     service: BillingClient,
     input: Parameters<BillingClient["entitlement"]>[0],
+    patience?: Duration.Input,
   ) {
     if ((yield* Clock.currentTimeMillis) < instance.unreachableUntilMillis) {
       return { _tag: "unavailable" } as const;
@@ -473,6 +479,13 @@ const make = Effect.gen(function* () {
           return { _tag: error.kind } as const;
         }),
       ),
+      // Late for this caller is no outage, so nothing is remembered for the others.
+      patience === undefined
+        ? (answer) => answer
+        : Effect.timeoutOrElse({
+            duration: patience,
+            orElse: () => Effect.succeed({ _tag: "unavailable" } as const),
+          }),
     );
   });
 
@@ -534,9 +547,10 @@ const make = Effect.gen(function* () {
     service: BillingClient,
     input: { readonly userId: string; readonly environmentId?: string | undefined },
     now: DateTime.Utc,
+    patience?: Duration.Input,
   ): Effect.fn.Return<FreshPlan> {
     for (let fetches = 0; fetches <= SUPERSEDED_REFETCHES; fetches += 1) {
-      const asked = yield* askEntitlement(service, input);
+      const asked = yield* askEntitlement(service, input, patience);
       if (asked._tag === "unavailable") return { _tag: "unavailable" };
       if (asked._tag !== "answer") return { _tag: "refused" };
       if ((yield* storeAnswer(asked.answer, now)) !== "superseded") return asked;
@@ -556,6 +570,7 @@ const make = Effect.gen(function* () {
         client,
         { userId: input.userId, environmentId: input.environmentId },
         now,
+        input.patience,
       );
       return fresh._tag === "answer" ? { ...fresh, afterRefusal: false } : UNAVAILABLE;
     },
@@ -593,7 +608,7 @@ const make = Effect.gen(function* () {
   );
 
   const withPlan: Billing["Service"]["withPlan"] = <A, E, R>(
-    input: { readonly userId: string; readonly environmentId?: string | undefined },
+    { patience, ...input }: Parameters<Billing["Service"]["withPlan"]>[0],
     decide: (plan: PlanReading | null) => Effect.Effect<A, E, R>,
   ) => {
     // No plan is no reading, so a decision without one is always made.
@@ -609,7 +624,12 @@ const make = Effect.gen(function* () {
         (unconfirmed) =>
           refreshesLeft === 0
             ? onPlanUnconfirmed(decide(UNAVAILABLE), impossible)
-            : readPlan({ ...input, uncached: true }).pipe(
+            : readPlan({
+                ...input,
+                uncached: true,
+                // Only a reported end is worth a longer wait.
+                patience: refusedBefore || unconfirmed.reason === "refusal" ? undefined : patience,
+              }).pipe(
                 Effect.flatMap((fresh) =>
                   attempt(
                     fresh,
@@ -619,7 +639,9 @@ const make = Effect.gen(function* () {
                 ),
               ),
       );
-    return readPlan(input).pipe(Effect.flatMap((first) => attempt(first, PLAN_REFRESHES, false)));
+    return readPlan({ ...input, patience }).pipe(
+      Effect.flatMap((first) => attempt(first, PLAN_REFRESHES, false)),
+    );
   };
 
   /**
