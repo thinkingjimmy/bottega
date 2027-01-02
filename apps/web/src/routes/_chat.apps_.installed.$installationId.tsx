@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 // bottega: A project binding is resolved anew for each desktop connection.
 import { InstalledProjectPage } from "../bottega/apps/InstalledProjectPage";
 import { InstalledAppPage } from "../bottega/apps/InstalledAppPage";
+import { isElectron } from "../env";
 
 const isEnvironmentId = Schema.is(EnvironmentId);
 const isInstalledAppId = Schema.is(InstalledAppId);
@@ -33,6 +34,9 @@ export const Route = createFileRoute("/_chat/apps_/installed/$installationId")({
           bindingId={bindingId}
         />
       );
-    return <InstalledAppPage installationId={installationId} environmentId={environmentId} />;
+    // Desktop keeps the installed App outside the changing route outlet.
+    return isElectron ? null : (
+      <InstalledAppPage installationId={installationId} environmentId={environmentId} />
+    );
   },
 });

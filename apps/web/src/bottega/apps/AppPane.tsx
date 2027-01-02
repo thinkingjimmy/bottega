@@ -238,12 +238,14 @@ export function AppPaneLayout({
   children,
   frame,
   primary,
+  workspaceActive = true,
   projectBound = false,
 }: {
   pane: Pane;
   children: ReactNode;
   frame?: Frame | null | undefined;
   primary?: ReactNode;
+  workspaceActive?: boolean;
   projectBound?: boolean;
 }) {
   const gt = useGT();
@@ -390,7 +392,7 @@ export function AppPaneLayout({
                 cloneElement(frame, {
                   surface: "panel",
                   route,
-                  active: open && selected === id,
+                  active: workspaceActive && open && selected === id,
                   reportRoute: undefined,
                   onHeader: undefined,
                   browserBridge: undefined,
@@ -399,7 +401,7 @@ export function AppPaneLayout({
               );
             })}
           {tabs.map((tab) => {
-            const active = open && selected === tab.id;
+            const active = workspaceActive && open && selected === tab.id;
             if (tab.kind === "browser")
               return tabContent(
                 tab.id,
@@ -409,6 +411,7 @@ export function AppPaneLayout({
                   initialUrl={tab.url}
                   environmentId={environmentId}
                   active={active}
+                  workspaceActive={workspaceActive}
                   onTitle={(title) => pane.title(tab.id, title)}
                   onOpen={pane.addBrowser}
                 />,

@@ -385,6 +385,45 @@ it.effect(
       });
       const obsolete = yield* Effect.flip(access({ action: "catalog" }));
       expect(obsolete.code).toBe("base_upgrade_required");
+      // X 1.2 records the source calendar at initialization. A retention policy
+      // only exists after the user changes how long to keep their history.
+      yield* app.migrate({
+        dataId,
+        source: "app:x-reader",
+        name: "fixture_history_state",
+        tables: [{ name: "x_history_state", description: "Private settings" }],
+        sql: `CREATE TABLE x_history_state(id INTEGER PRIMARY KEY, time_zone TEXT NOT NULL, keep_days INTEGER, max_posts INTEGER);
+          INSERT INTO x_history_state(id,time_zone) VALUES(1,'${zone}');`,
+      });
+      const add = (post: string, events: string[]) =>
+        app.transaction({
+          dataId,
+          source: "app",
+          steps: [
+            {
+              sql: "INSERT INTO x_history(post_id,handle,body,is_partial,last_seen_at,first_seen_at,view_count) VALUES(?,'alice',?,1,?,?,?)",
+              params: [post, post, events[events.length - 1]!, events[0]!, events.length],
+            },
+            ...events.map((e, i) => ({
+              sql: "INSERT INTO x_views VALUES(?,?,?)",
+              params: [post + i, post, e],
+            })),
+          ],
+        });
+      yield* add("A", ["2026-12-29T04:59:00.000Z", "2026-12-29T05:01:00.000Z"]);
+      yield* add("B", ["2026-12-29T22:00:00.000Z", "2026-12-30T04:50:00.000Z"]);
+      const defaults = yield* access({ action: "catalog" });
+      expect(defaults.tables.map((t) => [t.name, t.events])).toEqual([["x_history", true]]);
+      expect(defaults.keepDays).toBeNull();
+      const initialPlan = resolvePlan(
+        defaults,
+        defaults.tables[0]!,
+        { date: "today" },
+        now,
+        now + 600_000,
+      );
+      expect((yield* access({ plan: initialPlan })).rows).toHaveLength(2);
+      expect((yield* app.getMetadata({ dataId })).retentionPolicy).toBeNull();
       const policy = {
         table: "x_history",
         keyColumn: "post_id",
@@ -404,23 +443,6 @@ it.effect(
         expectedDayKey: preview.dayKey,
         expectedDataVersion: preview.dataVersion,
       });
-      const add = (post: string, events: string[]) =>
-        app.transaction({
-          dataId,
-          source: "app",
-          steps: [
-            {
-              sql: "INSERT INTO x_history(post_id,handle,body,is_partial,last_seen_at,first_seen_at,view_count) VALUES(?,'alice',?,1,?,?,?)",
-              params: [post, post, events[events.length - 1]!, events[0]!, events.length],
-            },
-            ...events.map((e, i) => ({
-              sql: "INSERT INTO x_views VALUES(?,?,?)",
-              params: [post + i, post, e],
-            })),
-          ],
-        });
-      yield* add("A", ["2026-12-29T04:59:00.000Z", "2026-12-29T05:01:00.000Z"]);
-      yield* add("B", ["2026-12-29T22:00:00.000Z", "2026-12-30T04:50:00.000Z"]);
       const catalog = yield* access({ action: "catalog" });
       expect(catalog.tables.map((t) => t.name)).toEqual(["x_history"]);
       const table = catalog.tables[0]!;

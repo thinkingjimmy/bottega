@@ -14,10 +14,26 @@ export type NavigationConfig = {
   generation: number;
   detail: boolean;
 };
-type Intent = { kind: "link"; url: string; system: boolean; detail: boolean };
+type Intent =
+  | { kind: "link"; url: string; system: boolean; detail: boolean }
+  | { kind: "post-back" };
 type Action = AppBrowserInteraction & { generation: number };
 const privateArea =
   "form,input,textarea,select,[contenteditable=true],[role=dialog],[aria-modal=true]";
+
+export function isXPost(url: URL | Location) {
+  return url.origin === "https://x.com" && /^\/[\w.-]+\/status\/\d+\/?$/.test(url.pathname);
+}
+
+export function isPostBackButton(target: Element, url: URL | Location) {
+  return (
+    isXPost(url) &&
+    !target.closest(privateArea + ",article,[role=article]") &&
+    !!target.closest(
+      '[data-testid="app-bar-back"],header button[aria-label="Back"],header button[aria-label="返回"]',
+    )
+  );
+}
 
 function profile(doc: Document, selector: string) {
   const href = doc.querySelector(selector)?.getAttribute("href");
@@ -138,6 +154,20 @@ export function createGuestNavigation(doc: Document, send: (event: Intent | Acti
         const middle = event.button === 1;
         if (middle && !link) return;
         const system = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || middle;
+        // Direct post guests have no X router entry for the feed underneath them.
+        if (
+          detail &&
+          !system &&
+          event.type === "click" &&
+          !event.defaultPrevented &&
+          isPostBackButton(target, doc.location) &&
+          !blocked()
+        ) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          send({ kind: "post-back" });
+          return;
+        }
         // Chromium on macOS emits a contextmenu instead of click on a Control-click.
         if (event.type === "contextmenu") {
           const addr = link?.getAttribute("href");

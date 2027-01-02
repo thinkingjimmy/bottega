@@ -45,12 +45,12 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
+import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
-import { useEnvironmentSessionId } from "~/state/session";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appDataExec, appDataDelete } from "../apps/appRpc";
 import { baseClient } from "../baseAccess/client";
@@ -167,7 +167,6 @@ export function SpaceAppDataPage({
   const navigate = useNavigate();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const resolvedEnvironmentId = environmentId ?? primaryEnvironmentId;
-  const session = useEnvironmentSessionId(resolvedEnvironmentId);
 
   const back = () => {
     void navigate({
@@ -177,50 +176,29 @@ export function SpaceAppDataPage({
   };
   if (!resolvedEnvironmentId) return null;
   return (
-    <AppDataPage
-      key={JSON.stringify([session, resolvedEnvironmentId, dataId, tableId])}
-      dataId={dataId}
-      environmentId={resolvedEnvironmentId}
-      tableId={tableId}
-      back={back}
-    />
-  );
-}
-
-function AppDataPage({
-  dataId,
-  environmentId,
-  tableId,
-  back,
-}: {
-  dataId: AppDataId;
-  environmentId: EnvironmentId;
-  tableId: string | undefined;
-  back: () => void;
-}) {
-  const [view, setView] = useState({ managing: false, tableId });
-  return view.managing ? (
-    <SpaceAppDataPageView
-      dataId={dataId}
-      environmentId={environmentId}
-      onBack={() => setView({ ...view, managing: false })}
-      onBackToSpace={back}
-      initialTableId={view.tableId}
-    />
-  ) : (
     <IndependentBasePage
-      environmentId={environmentId}
+      environmentId={resolvedEnvironmentId}
       dataId={dataId}
       tableId={tableId}
-      initialChoice={view.tableId}
       onBack={back}
-      manage={(selected) => setView({ managing: true, tableId: selected })}
+      renderManagementHeader={(selected, close) => (
+        <SpaceAppDataPageView
+          key={selected}
+          inBase
+          dataId={dataId}
+          environmentId={resolvedEnvironmentId}
+          initialTableId={selected}
+          onBack={close}
+          onBackToSpace={back}
+        />
+      )}
     />
   );
 }
 
 export function SpaceAppDataPageView({
   initialTableId,
+  inBase = false,
   dataId,
   environmentId,
   backend,
@@ -230,6 +208,7 @@ export function SpaceAppDataPageView({
   readonly dataId: AppDataId;
   readonly environmentId: EnvironmentId | null;
   readonly initialTableId?: string | undefined;
+  readonly inBase?: boolean;
   readonly backend?: SpaceAppDataBackend | undefined;
   readonly onBack: () => void;
   readonly onBackToSpace?: (() => void) | undefined;
@@ -277,6 +256,7 @@ export function SpaceAppDataPageView({
   const [queryText, setQueryText] = useState("");
   const [rowsState, setRowsState] = useState<RowsLoadState | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [showRows, setShowRows] = useState(false);
   const [showRetentionDialog, setShowRetentionDialog] = useState(false);
   const [showGrantsDialog, setShowGrantsDialog] = useState(false);
   const [showClearDialog, setShowClearDialog] = useState(false);
@@ -289,7 +269,7 @@ export function SpaceAppDataPageView({
 
   const datasetKey = environmentId ? `${environmentId}:${dataId}` : "";
   const tablesLoadKey =
-    environmentId && summary
+    environmentId && summary && (!inBase || initialTableId)
       ? JSON.stringify([environmentId, dataId, changeKey, refreshTick])
       : null;
   const tablesForDataset = tablesState?.datasetKey === datasetKey ? tablesState : null;
@@ -334,8 +314,14 @@ export function SpaceAppDataPageView({
     summary?.retentionPolicy && activeTable?.name === summary.retentionPolicy.table
       ? summary.retentionPolicy.timeColumn
       : null;
-  const selectSql = activeTable ? buildAppDataSelectSql(activeTable, preferredOrderColumn) : null;
   const activeTableName = activeTable?.name ?? null;
+  const canManageRows = canWrite && canManageAppRows(summary?.appId, activeTableName);
+  const removingRows = showRows && canManageRows && !!initialTableId;
+  // Base already owns the visible rows. Only the dedicated row removal view needs a second read.
+  const selectSql =
+    activeTable && (!inBase || removingRows)
+      ? buildAppDataSelectSql(activeTable, preferredOrderColumn)
+      : null;
   const rowsLoadKey =
     environmentId && selectSql && activeTableName
       ? JSON.stringify([
@@ -361,8 +347,8 @@ export function SpaceAppDataPageView({
   const rowsResult = rowsForActiveTable?.result ?? null;
   const rowsError = rowsSettled ? (rowsForActiveTable?.error ?? null) : null;
   const rowsLoading = rowsLoadKey !== null && !rowsSettled;
-  const canManageRows = canWrite && canManageAppRows(summary?.appId, activeTableName);
   const canMutateActiveRows = canManageRows && tablesSynced && rowsSynced;
+  const canClear = canManageRows && tablesSynced && (inBase ? !!initialTableId : rowsSynced);
   const fallbackRowsError = gt`Could not load rows for this table.`;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load rows for the active visible table whenever pagination, schema, or live changes update.
@@ -448,7 +434,7 @@ export function SpaceAppDataPageView({
   }
 
   async function handleClearActiveTable() {
-    if (!environmentId || !activeTable || !canMutateActiveRows || clearingRows) return;
+    if (!environmentId || !activeTable || !canClear || clearingRows) return;
     setClearingRows(true);
     try {
       const payload = {
@@ -504,89 +490,190 @@ export function SpaceAppDataPageView({
 
   const seenRowKeys = new Map<string, number>();
 
-  return (
-    <SidebarInset>
-      <WorkspacePageHeader electron={isElectron}>
-        <div className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost-muted"
-            onClick={isNotFound ? onBackToSpace : onBack}
-          >
-            <ChevronLeftIcon className="size-4" />
-            <T>Back</T>
-          </Button>
-          <span aria-hidden className="text-muted-foreground/40">
-            /
+  const header = (
+    <WorkspacePageHeader electron={isElectron}>
+      <div className="[-webkit-app-region:no-drag] flex min-w-0 flex-1 items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost-muted"
+          onClick={isNotFound ? onBackToSpace : onBack}
+        >
+          <ChevronLeftIcon className="size-4" />
+          <T>Back</T>
+        </Button>
+        <span aria-hidden className="text-muted-foreground/40">
+          /
+        </span>
+        <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">
+          {inBase && activeTable
+            ? tableLabel(activeTable.name)
+            : (summary?.name ?? gt`App dataset`)}
+        </h1>
+        {summary ? (
+          <span className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground tabular-nums sm:inline-flex">
+            {formatAppDataBytes(summary.sizeBytes)} / {formatAppDataBytes(summary.quotaBytes)}
           </span>
-          <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">
-            {summary?.name ?? gt`App dataset`}
-          </h1>
-          {summary ? (
-            <span className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground tabular-nums sm:inline-flex">
-              {formatAppDataBytes(summary.sizeBytes)} / {formatAppDataBytes(summary.quotaBytes)}
-            </span>
+        ) : null}
+      </div>
+
+      {summary ? (
+        <div className="[-webkit-app-region:no-drag] flex max-w-[calc(100%-6rem)] shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          {canWrite ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowGrantsDialog(true)}
+            >
+              <ShieldCheckIcon className="size-3.5" />
+              <T>Project access</T>
+              {summary.authorizedProjectCount > 0 ? (
+                <span className="rounded bg-muted px-1 font-mono text-2xs tabular-nums">
+                  {summary.authorizedProjectCount}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
+          {canWrite && summary.retentionPolicy ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowRetentionDialog(true)}
+            >
+              <ClockIcon className="size-3.5" />
+              <T>Retention</T>
+            </Button>
+          ) : null}
+          {inBase && canManageRows && activeTable && activeTable.rowCount > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!tablesSynced}
+              onClick={() => {
+                setRowsState(null);
+                setShowRows(true);
+              }}
+            >
+              <Trash2Icon className="size-3.5" />
+              {gt`Delete row`}
+            </Button>
+          ) : null}
+          {canManageRows && activeTable && activeTable.rowCount > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!canClear}
+              onClick={() => setShowClearDialog(true)}
+            >
+              <EraserIcon className="size-3.5" />
+              <T>Clear data</T>
+            </Button>
+          ) : null}
+          {canDeleteDataset ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive-outline"
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              <Trash2Icon className="size-3.5" />
+              <T>Delete dataset</T>
+            </Button>
           ) : null}
         </div>
+      ) : null}
+    </WorkspacePageHeader>
+  );
+  const dialogs = (
+    <>
+      {environmentId && summary && showGrantsDialog ? (
+        <BaseDialog
+          environmentId={environmentId}
+          target={{ kind: "appData", dataId }}
+          tableId={initialTableId}
+          close={() => setShowGrantsDialog(false)}
+        />
+      ) : null}
 
-        {summary ? (
-          <div className="[-webkit-app-region:no-drag] flex max-w-[calc(100%-6rem)] shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            {canWrite ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setShowGrantsDialog(true)}
-              >
-                <ShieldCheckIcon className="size-3.5" />
-                <T>Project access</T>
-                {summary.authorizedProjectCount > 0 ? (
-                  <span className="rounded bg-muted px-1 font-mono text-2xs tabular-nums">
-                    {summary.authorizedProjectCount}
-                  </span>
-                ) : null}
-              </Button>
-            ) : null}
-            {canWrite && summary.retentionPolicy ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setShowRetentionDialog(true)}
-              >
-                <ClockIcon className="size-3.5" />
-                <T>Retention</T>
-              </Button>
-            ) : null}
-            {canManageRows && activeTable && activeTable.rowCount > 0 ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!canMutateActiveRows}
-                onClick={() => setShowClearDialog(true)}
-              >
-                <EraserIcon className="size-3.5" />
-                <T>Clear data</T>
-              </Button>
-            ) : null}
-            {canDeleteDataset ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive-outline"
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                <Trash2Icon className="size-3.5" />
-                <T>Delete dataset</T>
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </WorkspacePageHeader>
+      {environmentId && summary && showRetentionDialog && summary.retentionPolicy ? (
+        <AppDataRetentionDialog
+          environmentId={environmentId}
+          dataId={dataId}
+          policy={summary.retentionPolicy}
+          commands={backend ?? management}
+          onClose={() => setShowRetentionDialog(false)}
+          onApplied={() => {
+            setPageOffset(0);
+            setRefreshTick((tick) => tick + 1);
+          }}
+        />
+      ) : null}
 
-      <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 py-5 sm:px-8">
+      {showClearDialog && activeTable ? (
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !clearingRows) setShowClearDialog(false);
+          }}
+        >
+          <AlertDialogPopup>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {gt`Clear all rows in "${{ table: tableLabel(activeTable.name) }}"?`}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                <T>
+                  All saved rows in this table will be deleted, while keeping the dataset and its
+                  App connection intact.
+                </T>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogClose
+                disabled={clearingRows}
+                render={<Button variant="outline" disabled={clearingRows} />}
+              >
+                <T>Cancel</T>
+              </AlertDialogClose>
+              <Button
+                variant="destructive"
+                disabled={clearingRows || !canClear}
+                onClick={() => void handleClearActiveTable()}
+              >
+                {clearingRows ? <Spinner size="sm" /> : null}
+                <T>Clear rows</T>
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
+      ) : null}
+
+      {environmentId && summary && showDeleteDialog ? (
+        <AppDataDeleteDialog
+          environmentId={environmentId}
+          dataId={dataId}
+          name={summary.name}
+          visibleRowCount={(tablesSynced ? tables : summary.tables).reduce(
+            (count, table) => (table.hidden ? count : count + table.rowCount),
+            0,
+          )}
+          sizeBytes={summary.sizeBytes}
+          authorizedProjectCount={summary.authorizedProjectCount}
+          onDeleteDataset={(backend ?? management).deleteDataset}
+          onClose={() => setShowDeleteDialog(false)}
+          onDeleted={onBackToSpace}
+        />
+      ) : null}
+    </>
+  );
+
+  function renderRows() {
+    return (
+      <div className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 py-5 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-5">
           {isNotFound ? (
             <section className="mx-auto flex max-w-sm flex-col items-center justify-center gap-3 py-20 text-center">
@@ -881,86 +968,45 @@ export function SpaceAppDataPageView({
             </>
           )}
         </div>
-      </main>
+      </div>
+    );
+  }
 
-      {environmentId && summary && showGrantsDialog ? (
-        <BaseDialog
-          environmentId={environmentId}
-          target={{ kind: "appData", dataId }}
-          tableId={initialTableId}
-          close={() => setShowGrantsDialog(false)}
-        />
-      ) : null}
-
-      {environmentId && summary && showRetentionDialog && summary.retentionPolicy ? (
-        <AppDataRetentionDialog
-          environmentId={environmentId}
-          dataId={dataId}
-          policy={summary.retentionPolicy}
-          commands={backend ?? management}
-          onClose={() => setShowRetentionDialog(false)}
-          onApplied={() => {
-            setPageOffset(0);
-            setRefreshTick((tick) => tick + 1);
-          }}
-        />
-      ) : null}
-
-      {showClearDialog && activeTable ? (
-        <AlertDialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !clearingRows) setShowClearDialog(false);
-          }}
-        >
-          <AlertDialogPopup>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {gt`Clear all rows in "${{ table: tableLabel(activeTable.name) }}"?`}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <T>
-                  All saved rows in this table will be deleted, while keeping the dataset and its
-                  App connection intact.
-                </T>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogClose
-                disabled={clearingRows}
-                render={<Button variant="outline" disabled={clearingRows} />}
-              >
-                <T>Cancel</T>
-              </AlertDialogClose>
-              <Button
-                variant="destructive"
-                disabled={clearingRows}
-                onClick={() => void handleClearActiveTable()}
-              >
-                {clearingRows ? <Spinner size="sm" /> : null}
-                <T>Clear rows</T>
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogPopup>
-        </AlertDialog>
-      ) : null}
-
-      {environmentId && summary && showDeleteDialog ? (
-        <AppDataDeleteDialog
-          environmentId={environmentId}
-          dataId={dataId}
-          name={summary.name}
-          visibleRowCount={(tablesSynced ? tables : summary.tables).reduce(
-            (count, table) => (table.hidden ? count : count + table.rowCount),
-            0,
-          )}
-          sizeBytes={summary.sizeBytes}
-          authorizedProjectCount={summary.authorizedProjectCount}
-          onDeleteDataset={(backend ?? management).deleteDataset}
-          onClose={() => setShowDeleteDialog(false)}
-          onDeleted={onBackToSpace}
-        />
-      ) : null}
+  if (inBase)
+    return (
+      <>
+        {header}
+        {status === "failed" ? (
+          <p
+            role="alert"
+            className="px-4 py-2 text-sm"
+          >{gt`Could not verify access. Try again when connected.`}</p>
+        ) : null}
+        {tableReadFailed ? (
+          <Button variant="ghost" onClick={() => setRefreshTick((t) => t + 1)}>
+            <T>Try again</T>
+          </Button>
+        ) : null}
+        {removingRows && activeTable && (
+          <Dialog open onOpenChange={setShowRows}>
+            <DialogPopup className="max-h-[85dvh] max-w-5xl">
+              <DialogHeader>
+                <DialogTitle>
+                  {gt`Delete row`} · {tableLabel(activeTable.name)}
+                </DialogTitle>
+              </DialogHeader>
+              {renderRows()}
+            </DialogPopup>
+          </Dialog>
+        )}
+        {dialogs}
+      </>
+    );
+  return (
+    <SidebarInset>
+      {header}
+      {renderRows()}
+      {dialogs}
     </SidebarInset>
   );
 }

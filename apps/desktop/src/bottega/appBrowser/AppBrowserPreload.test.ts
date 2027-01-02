@@ -8,7 +8,7 @@
 import type { AppBrowserObserveEvent, AppBrowserObserveManifest } from "@t3tools/contracts/bottega";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { createCardThumbnailCache } from "./cardThumbnails.ts";
-import { createGuestNavigation } from "./GuestNavigation.ts";
+import { createGuestNavigation, isPostBackButton } from "./GuestNavigation.ts";
 import { createAppBrowserPreloadController } from "./AppBrowserObserver.ts";
 
 const observeManifest: AppBrowserObserveManifest = {
@@ -38,6 +38,22 @@ function stubRect(
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+});
+
+it("matches only the post back control, including its icon, outside dialogs and media", () => {
+  document.body.innerHTML = `
+    <main><button data-testid="app-bar-back"><svg><path /></svg></button>
+      <article><button aria-label="Back"></button></article>
+      <div role="dialog"><button data-testid="app-bar-back"></button></div>
+    </main>`;
+  const target = document.querySelector("path")!;
+  const post = new URL("https://x.com/reader/status/42");
+  expect(isPostBackButton(target, post)).toBe(true);
+  expect(isPostBackButton(target, new URL("/reader", post))).toBe(false);
+  expect(isPostBackButton(target, new URL("/reader/status/42/photo/1", post))).toBe(false);
+  expect(isPostBackButton(target, new URL("https://example.org/reader/status/42"))).toBe(false);
+  expect(isPostBackButton(document.querySelector("article button")!, post)).toBe(false);
+  expect(isPostBackButton(document.querySelector("[role=dialog] button")!, post)).toBe(false);
 });
 
 it("stays dormant until enabled, then emits enter, exact 1px visibility update, virtual node reuse leave+enter, and stop", () => {
@@ -388,6 +404,46 @@ it.each([
     expect(request).toHaveBeenCalledOnce();
   } finally {
     controller.stop();
+  }
+});
+
+it("preserves the pixels of a dense portrait preview when it fits with less compression quality", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response("test", { headers: { "Content-Type": "image/jpeg" } }),
+  );
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 1080, height: 1920, close() {} }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage() {},
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/webp;base64,AAAA");
+  const encodes: number[][] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (
+    this: HTMLCanvasElement,
+    cb,
+    _type,
+    quality,
+  ) {
+    encodes.push([this.width, this.height]);
+    cb(new Blob([new Uint8Array(Number(quality) > 0.9 ? 1024 * 1024 + 1 : 10)]));
+  });
+  const saved = Promise.withResolvers<void>();
+  const cache = createCardThumbnailCache(
+    () => {},
+    async () => {
+      saved.resolve();
+      return "r".repeat(43);
+    },
+  );
+  try {
+    cache.read("https://media.example/post/1", "image", 2048);
+    await saved.promise;
+    expect(encodes).toEqual([
+      [1080, 1920],
+      [1080, 1920],
+    ]);
+  } finally {
+    cache.dispose();
+    vi.unstubAllGlobals();
   }
 });
 

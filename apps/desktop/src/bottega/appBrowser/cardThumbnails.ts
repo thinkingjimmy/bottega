@@ -63,13 +63,16 @@ async function cachePreview(
     canvas.height = Math.max(1, Math.round(image.height * scale));
     context.imageSmoothingQuality = "high";
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    // Keep screenshot text lossless when it fits. Retry dense images at a smaller size.
+    // Preserve screenshot text and pixel dimensions before reducing the long edge.
     if (mime === "image/png" && edge === 2048) {
       blob = await encode("image/png", 1);
       if (blob && blob.size <= limit) break;
       if (signal.aborted) return;
     }
     blob = await encode("image/webp", edge === 2048 ? 0.94 : 0.86);
+    if (edge === 2048 && blob && blob.size > limit && !signal.aborted) {
+      blob = await encode("image/webp", 0.84);
+    }
     if (blob && blob.size <= limit) break;
   }
   if (!blob || blob.size > limit || signal.aborted) return;

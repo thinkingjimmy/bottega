@@ -16,8 +16,9 @@ import type {
 } from "@t3tools/contracts/ipc";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { act, render } from "../../../../test/render";
+import { act, fakeTimers, render } from "../../../../test/render";
 import type { AppBrowserBridgeController } from "../appBridge";
+import { InstalledAppSlot } from "../InstalledAppHost";
 import { AppBrowserShell } from "./AppBrowserShell";
 
 const manifest: AppBrowserManifest = {
@@ -381,6 +382,110 @@ it("walks Cancel -> Reopen -> Allow and record, keeps the App mounted while coll
   expect(frameMountCount).toBeGreaterThan(0);
 });
 
+it("keeps one X toolbar with Home on the left and the retained history pane on the right", async () => {
+  window.localStorage.clear();
+  const stub = installDesktopAppBrowserStub();
+  using _restore = {
+    [Symbol.dispose]: () => {
+      stub.restore();
+      window.localStorage.clear();
+      vi.restoreAllMocks();
+    },
+  };
+  const browser = {
+    ...manifest,
+    origin: "https://x.com",
+    startPath: "/home",
+    observe: { ...manifest.observe!, allowedLinks: ["/{handle}/status/{digits}"] },
+    detailPaths: ["/{handle}/status/{digits}"],
+    panelTitle: "History",
+  };
+  const app = {
+    ...appDetail,
+    appId: "x-reader",
+    name: "X",
+    manifest: { ...appDetail.manifest, browser },
+  };
+  let bridge!: AppBrowserBridgeController;
+  const workspace = (active = true, width = 1100) => (
+    <div style={{ width, height: 700, display: "flex" }}>
+      <AppBrowserShell
+        app={app}
+        manifest={browser}
+        active={active}
+        hostOnline
+        environmentId={EnvironmentId.make("env-1")}
+        workspaceActions={<button>App actions</button>}
+        renderAppFrame={({ browserBridge }) => {
+          bridge = browserBridge;
+          return (
+            <div className="relative z-10 flex-1" data-testid="x-history">
+              History list
+            </div>
+          );
+        }}
+      />
+    </div>
+  );
+  await using screen = await render(workspace());
+  await userEvent.click(screen.getByRole("button", { name: "Allow and record" }));
+  const history = screen.getByRole("button", { name: "History", exact: true });
+  await expect.element(history).toBeVisible();
+  const home = screen.getByRole("button", { name: "Home", exact: true });
+  const toolbar = screen.container.querySelector("[data-app-browser-toolbar]")!;
+  expect(toolbar.textContent).not.toContain("x.com");
+  expect(toolbar.querySelector("button")).toBe(home.element());
+  expect([...toolbar.querySelectorAll("button")].at(-1)).toBe(history.element());
+  await act(async () => {
+    await bridge.setObserveSubscribed(true);
+  });
+  await userEvent.click(history);
+  await userEvent.click(screen.getByTestId("x-history"));
+  await act(async () => {
+    await bridge.openDetail("/sky/status/42");
+  });
+  expect(bridge.getState().canGoBack).toBe(true);
+  const post = screen.container.querySelector('[data-app-browser-webview="detail"]')!;
+  let muted = false;
+  Object.assign(post, { setAudioMuted: (value: boolean) => (muted = value) });
+  await screen.rerender(workspace(false));
+  expect(muted).toBe(true);
+  expect(stub.observeStateCalls.at(-1)?.contentVisible).toBe(false);
+  await userEvent.keyboard("{Escape}");
+  await screen.rerender(workspace());
+  expect(muted).toBe(false);
+  expect(post.isConnected).toBe(true);
+  await userEvent.click(home);
+  expect(post.isConnected).toBe(false);
+  expect(stub.bridge.reload).not.toHaveBeenCalled();
+  expect(stub.bridge.navigate).not.toHaveBeenCalled();
+  await expect.element(screen.getByTestId("x-history")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Maximize panel" }));
+  await userEvent.click(screen.getByTestId("x-history"));
+  await act(async () => {
+    await bridge.openDetail("/sky/status/42");
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Back", exact: true }));
+  await expect.element(screen.getByRole("button", { name: "Restore panel size" })).toBeVisible();
+  await userEvent.click(history);
+  expect(bridge.getState().panelOpen).toBe(false);
+  await screen.rerender(workspace(true, 570));
+  await userEvent.click(history);
+  await vi.waitFor(() => {
+    expect(screen.container.querySelector("[data-app-workspace] > [inert]")).not.toBeNull();
+  });
+  await userEvent.click(screen.getByTestId("x-history"));
+  await act(async () => {
+    await bridge.openDetail("/sky/status/43");
+  });
+  expect(bridge.getState().panelOpen).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Back", exact: true }));
+  expect(bridge.getState().detailOpen).toBe(false);
+  expect(bridge.getState().panelOpen).toBe(true);
+  await userEvent.click(home);
+  expect(bridge.getState().panelOpen).toBe(false);
+});
+
 it("derives paused status before subscription and offline status when host disconnects (F11)", async () => {
   window.localStorage.clear();
   const stub = installDesktopAppBrowserStub();
@@ -527,4 +632,37 @@ it("keeps observation active across structurally identical manifest refreshes an
       subscribed: true,
     });
   });
+});
+
+it("expires hidden Apps after ten minutes and never reuses them across computers", async () => {
+  const workspace = (shown: boolean, host = "env-1") => (
+    <InstalledAppSlot
+      current={
+        shown ? { environmentId: EnvironmentId.make(host), installationId: "inst_reader001" } : null
+      }
+    >
+      {() => <div data-testid="retained-app" />}
+    </InstalledAppSlot>
+  );
+  await using screen = await render(workspace(true));
+  const feed = screen.getByTestId("retained-app").element();
+  using _timers = fakeTimers();
+  await screen.rerender(workspace(false));
+  await act(() => {
+    vi.advanceTimersByTime(9 * 60_000);
+  });
+  await screen.rerender(workspace(true));
+  await act(() => {
+    vi.advanceTimersByTime(2 * 60_000);
+  });
+  expect(feed.isConnected).toBe(true);
+  await screen.rerender(workspace(false));
+  await act(() => {
+    vi.advanceTimersByTime(10 * 60_000);
+  });
+  expect(feed.isConnected).toBe(false);
+  await screen.rerender(workspace(true));
+  const reopened = screen.getByTestId("retained-app").element();
+  await screen.rerender(workspace(true, "another-host"));
+  expect(reopened.isConnected).toBe(false);
 });
