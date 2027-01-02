@@ -1,10 +1,6 @@
 import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
-import {
-  T3CHAT_PLAN_TUNNEL_LIMITS,
-  type RelayEnvironmentStatusResponse,
-  type RelayProtectedError,
-} from "@t3tools/contracts/relay";
-import { mSource, msg } from "gt-i18n";
+import type { RelayEnvironmentStatusResponse, RelayProtectedError } from "@t3tools/contracts/relay";
+import { mSource, msg, part, plural } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
@@ -114,13 +110,16 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
           ]
         : [msg`Relay cannot provision the managed endpoint (${{ reason: error.reason }}).`];
     case "RelayEnvironmentLinkLimitExceededError":
-      return error.maxTunnels < T3CHAT_PLAN_TUNNEL_LIMITS.premier
-        ? [
-            msg`Relay refused the link: this account already has its maximum of ${{ maxTunnels: error.maxTunnels }} managed tunnels. Unlink an environment, or link a paid Bottega account account in your Bottega Connect account settings on web or desktop. Pro raises the default limit to ${{ pro: T3CHAT_PLAN_TUNNEL_LIMITS.pro }} and Premier to ${{ premier: T3CHAT_PLAN_TUNNEL_LIMITS.premier }}.`,
-          ]
-        : [
-            msg`Relay refused the link: this account already has its maximum of ${{ maxTunnels: error.maxTunnels }} managed tunnels. Unlink an environment to free one up.`,
-          ];
+      // bottega: Say what the user can do on every client. The phone app sells nothing and names no plan.
+      return [
+        msg`This account can have remote control on for up to ${plural(
+          { count: error.maxTunnels },
+          {
+            one: part`${{ count: error.maxTunnels }} computer`,
+            other: part`${{ count: error.maxTunnels }} computers`,
+          },
+        )}. Turn it off on one of them, then try again.`,
+      ];
     case "RelayAgentActivityPublishProofExpiredError":
       return [msg("Relay rejected an expired agent activity publish proof.")];
     case "RelayAgentActivityPublishProofInvalidError":

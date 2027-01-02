@@ -6545,11 +6545,6 @@
   ],
   "392f151cfaf9c7cc": "Enter zapisuje komentarz do cytatu; Command/Ctrl+Enter zapisuje i wysyła; Shift+Enter tworzy nową linię.",
   "3938ffd87b2fa1a5": "Domyślnie ukrywaj zmiany białych znaków",
-  "393dd3ea657c1ffd": [
-    "Relay odmówiło powiązania: to konto ma już maksimum ",
-    ["maxTunnels"],
-    " zarządzanych tuneli. Usuń powiązanie jakiegoś środowiska, aby zwolnić miejsce."
-  ],
   "393deb8708e0e35e": [
     "Usunąć połączenie z ",
     ["connection"],
@@ -14726,15 +14721,6 @@
   "7a561a33e7334fdb": "np. iPad w salonie",
   "7a5b4572ef7aeae7": "Zmień nazwę środowiska",
   "7a5d1c9379d91c1d": "Ostatnia tura",
-  "7a5edc27b0091f22": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid Bottega account account in your Bottega Connect account settings on web or desktop. Pro raises the default limit to ",
-    ["pro"],
-    " and Premier to ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Uśpij grupę",
   "7a61b2730cab41ba": "Zobacz wszystkie uwagi w szczegółach",
   "7a679c7892b828b7": "Nie udało się skopiować raportu o błędach do schowka.",
@@ -22098,6 +22084,20 @@
   "b9ffed6cd6a28aed": ["Konta i token ", ["label"]],
   "ba013365eeb16a3c": "Otwórz folder lub sklonuj repozytorium",
   "ba0a9d55e0233850": "Logowanie do konta jest tu niedostępne",
+  "ba1b132b20671d62": [
+    "Na tym koncie zdalne sterowanie może być włączone na maksymalnie ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " komputerze"],
+        "few": [["count"], " komputerach"],
+        "many": [["count"], " komputerach"],
+        "other": [["count"], " komputerach"]
+      }
+    ],
+    ". Wyłącz je na jednym z nich i spróbuj ponownie."
+  ],
   "ba23dd67ab86b83e": ["Usunięta akcja \\\"", ["name"], "\\\""],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "Nie udało się skopiować zaznaczonych komórek.",

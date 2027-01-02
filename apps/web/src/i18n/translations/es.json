@@ -6222,11 +6222,6 @@
   ],
   "392f151cfaf9c7cc": "Enter para guardar el comentario de la cita; Command/Ctrl+Enter para guardar y enviar; Shift+Enter para una línea nueva.",
   "3938ffd87b2fa1a5": "Ocultar los cambios de espacios en blanco por defecto",
-  "393dd3ea657c1ffd": [
-    "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
-    ["maxTunnels"],
-    " túneles gestionados. Desvincula un entorno para liberar uno."
-  ],
   "393deb8708e0e35e": [
     "¿Quitar la conexión con ",
     ["connection"],
@@ -13920,15 +13915,6 @@
   "7a561a33e7334fdb": "p. ej., iPad del salón",
   "7a5b4572ef7aeae7": "Cambiar nombre del entorno",
   "7a5d1c9379d91c1d": "Último turno",
-  "7a5edc27b0091f22": [
-    "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
-    ["maxTunnels"],
-    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de Bottega account en los ajustes de tu cuenta de Bottega Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
-    ["pro"],
-    " y Premier a ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Posponer grupo",
   "7a61b2730cab41ba": "Ver todas las revisiones en detalles",
   "7a679c7892b828b7": "No se pudo copiar el informe de error al portapapeles.",
@@ -20844,6 +20830,18 @@
   "b9ffed6cd6a28aed": ["Cuentas y token de ", ["label"]],
   "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",
   "ba0a9d55e0233850": "El inicio de sesión de la cuenta no está disponible aquí",
+  "ba1b132b20671d62": [
+    "Esta cuenta puede tener el control remoto activado en un máximo de ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " equipo"],
+        "other": [["count"], " equipos"]
+      }
+    ],
+    ". Desactívalo en uno de ellos e inténtalo de nuevo."
+  ],
   "ba23dd67ab86b83e": ["Se eliminó la acción \"", ["name"], "\""],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "No se pudieron copiar las celdas seleccionadas.",

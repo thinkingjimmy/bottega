@@ -6160,11 +6160,6 @@
   ],
   "392f151cfaf9c7cc": "Enter to save the citation comment; Command/Ctrl+Enter to save and send; Shift+Enter for a new line.",
   "3938ffd87b2fa1a5": "Hide whitespace changes by default",
-  "393dd3ea657c1ffd": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment to free one up."
-  ],
   "393deb8708e0e35e": [
     "Remove the connection to ",
     ["connection"],
@@ -13745,15 +13740,6 @@
   "7a561a33e7334fdb": "e.g. Living room iPad",
   "7a5b4572ef7aeae7": "Rename environment",
   "7a5d1c9379d91c1d": "Latest turn",
-  "7a5edc27b0091f22": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid Bottega account account in your Bottega Connect account settings on web or desktop. Pro raises the default limit to ",
-    ["pro"],
-    " and Premier to ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Snooze group",
   "7a61b2730cab41ba": "View all reviews in details",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
@@ -20571,6 +20557,18 @@
   "b9ffed6cd6a28aed": [["label"], " accounts and token"],
   "ba013365eeb16a3c": "Open a folder or clone a repository",
   "ba0a9d55e0233850": "Account sign-in is unavailable here",
+  "ba1b132b20671d62": [
+    "This account can have remote control on for up to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer"],
+        "other": [["count"], " computers"]
+      }
+    ],
+    ". Turn it off on one of them, then try again."
+  ],
   "ba23dd67ab86b83e": ["Deleted action \"", ["name"], "\""],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "The selected cells could not be copied.",

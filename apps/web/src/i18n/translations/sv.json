@@ -6192,11 +6192,6 @@
   ],
   "392f151cfaf9c7cc": "Enter för att spara citatkommentaren; Command/Ctrl+Enter för att spara och skicka; Shift+Enter för ny rad.",
   "3938ffd87b2fa1a5": "Dölj blankstegsändringar som standard",
-  "393dd3ea657c1ffd": [
-    "Reläet nekade länken: kontot har redan sitt maximala antal på ",
-    ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö för att frigöra en."
-  ],
   "393deb8708e0e35e": [
     "Ta bort anslutningen till ",
     ["connection"],
@@ -13817,15 +13812,6 @@
   "7a561a33e7334fdb": "t.ex. iPad i vardagsrummet",
   "7a5b4572ef7aeae7": "Byt namn på miljö",
   "7a5d1c9379d91c1d": "Senaste omgången",
-  "7a5edc27b0091f22": [
-    "Reläet nekade länken: kontot har redan sitt maximala antal på ",
-    ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt Bottega account-konto i kontoinställningarna för Bottega Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
-    ["pro"],
-    " och Premier till ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Snooza grupp",
   "7a61b2730cab41ba": "Visa alla granskningar i detaljer",
   "7a679c7892b828b7": "Kunde inte kopiera felrapporten till urklipp.",
@@ -20682,6 +20668,18 @@
   "b9ffed6cd6a28aed": [["label"], "-konton och token"],
   "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
   "ba0a9d55e0233850": "Kontoinloggning är inte tillgänglig här",
+  "ba1b132b20671d62": [
+    "Det här kontot kan ha fjärrstyrning på för högst ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dator"],
+        "other": [["count"], " datorer"]
+      }
+    ],
+    ". Stäng av den på en av dem och försök igen."
+  ],
   "ba23dd67ab86b83e": ["Tog bort åtgärden ”", ["name"], "”"],
   "ba2773577c0b84a6": "Processor",
   "ba2789c7eafe61e9": "De markerade cellerna kunde inte kopieras.",

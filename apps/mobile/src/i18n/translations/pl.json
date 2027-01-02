@@ -3815,11 +3815,6 @@
   "3931dd33281646aa": "Uruchamianie zadania…",
   "393214c42bc1b7a0": "Nie udało się odtworzyć tego nagrania audio. Spróbuj ponownie albo zapisz je, aby otworzyć w innej aplikacji.",
   "393269ea7643556e": "Zmienianie…",
-  "393dd3ea657c1ffd": [
-    "Relay odmówił połączenia: to konto ma już swoje maksimum ",
-    ["maxTunnels"],
-    " zarządzanych tuneli. Odłącz środowisko, aby zwolnić miejsce."
-  ],
   "394673f8222519ae": "lub wklej klucz API",
   "394a06ac8dbb6004": "Warianty obok siebie · Wybór komentarzem",
   "394b8854a9fa8262": "Błędna dokumentacja",
@@ -8215,15 +8210,6 @@
   ],
   "7a3a623d99a79a3f": "Nie udało się wczytać pliku. Spróbuj ponownie.",
   "7a5d1c9379d91c1d": "Najnowsza tura",
-  "7a5edc27b0091f22": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid Bottega account account in your Bottega Connect account settings on web or desktop. Pro raises the default limit to ",
-    ["pro"],
-    " and Premier to ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Uśpij grupę",
   "7a61b2730cab41ba": "Zobacz wszystkie uwagi w szczegółach",
   "7a656abfe379ae42": [
@@ -13052,6 +13038,20 @@
   "b9fb4dd2332ebacd": "Edycja jest tymczasowo zablokowana podczas anulowania transferu.",
   "b9ffb3415df4bee6": "Zatwierdź na urządzeniu z uprawnieniami do zarządzania tymi danymi.",
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
+  "ba1b132b20671d62": [
+    "Na tym koncie zdalne sterowanie może być włączone na maksymalnie ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " komputerze"],
+        "few": [["count"], " komputerach"],
+        "many": [["count"], " komputerach"],
+        "other": [["count"], " komputerach"]
+      }
+    ],
+    ". Wyłącz je na jednym z nich i spróbuj ponownie."
+  ],
   "ba2b444c4aebc6ec": "To połączenie nie może zaktualizować gałęzi wątku.",
   "ba2f91d150210d07": "Odtwarzanie w tle",
   "ba30007427030d21": "Brak",

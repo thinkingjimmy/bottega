@@ -6253,11 +6253,6 @@
   ],
   "392f151cfaf9c7cc": "Enter pour enregistrer le commentaire de la citation ; Command/Ctrl+Enter pour enregistrer et envoyer ; Shift+Enter pour une nouvelle ligne.",
   "3938ffd87b2fa1a5": "Masquer les modifications d’espaces par défaut",
-  "393dd3ea657c1ffd": [
-    "Le relais a refusé l’association : ce compte a déjà atteint son maximum de ",
-    ["maxTunnels"],
-    " tunnels gérés. Dissociez un environnement pour en libérer un."
-  ],
   "393deb8708e0e35e": [
     "Supprimer la connexion à ",
     ["connection"],
@@ -13991,15 +13986,6 @@
   "7a561a33e7334fdb": "ex. iPad du salon",
   "7a5b4572ef7aeae7": "Renommer l’environnement",
   "7a5d1c9379d91c1d": "Dernier tour",
-  "7a5edc27b0091f22": [
-    "Le relais a refusé l’association : ce compte a déjà atteint son maximum de ",
-    ["maxTunnels"],
-    " tunnels gérés. Dissociez un environnement, ou associez un compte Bottega account payant dans les paramètres de votre compte Bottega Connect sur le web ou sur desktop. Pro relève la limite par défaut à ",
-    ["pro"],
-    " et Premier à ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Reporter le groupe",
   "7a61b2730cab41ba": "Voir toutes les revues dans les détails",
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
@@ -20949,6 +20935,18 @@
   "b9ffed6cd6a28aed": ["Comptes et jeton ", ["label"]],
   "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",
   "ba0a9d55e0233850": "La connexion au compte n’est pas disponible ici",
+  "ba1b132b20671d62": [
+    "Ce compte peut activer le contrôle à distance sur ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ordinateur"],
+        "other": [["count"], " ordinateurs"]
+      }
+    ],
+    " au maximum. Désactivez-le sur l’un d’eux, puis réessayez."
+  ],
   "ba23dd67ab86b83e": ["Action « ", ["name"], " » supprimée"],
   "ba2773577c0b84a6": "Processeur",
   "ba2789c7eafe61e9": "Les cellules sélectionnées n’ont pas pu être copiées.",
