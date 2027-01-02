@@ -55,8 +55,8 @@ const TOP_NOTICE_PRIORITY: Record<TopNoticeKind, number> = {
   undo: 0,
   copy: 1,
   git: 2,
-  device: 3,
-  connection: 4,
+  connection: 3,
+  device: 4,
   hostPressure: 5,
   syncing: 6,
 };

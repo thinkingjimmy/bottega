@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Two hosts, the real toast manager and a simulated manager command.
- * [OUTPUT]: Only the selected warning opens for review. Dismissing or viewing it never confirms a device.
+ * [OUTPUT]: One warning per sign-in. Only the selected one opens for review. Dismissing or viewing it never confirms a device.
  * [POS]: Exercises the desktop and browser UI with the shared notice store.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,50 +24,53 @@ import { environmentSession } from "~/state/session";
 const studio = EnvironmentId.make("Studio");
 const office = EnvironmentId.make("Office");
 
-it("keeps the next warning actionable after a dismissal and separates review from confirmation", async () => {
+it("shows one warning per sign-in, keeps the next one actionable and separates review from confirmation", async () => {
   using cleanup = new DisposableStack();
   cleanup.defer(() => {
     deviceNotices.remove(studio);
     deviceNotices.remove(office);
     localStorage.clear();
   });
+  // This client has known both computers for a long time.
+  localStorage.setItem(
+    "bottega.connect.device-notices",
+    JSON.stringify({ [studio]: { since: 0, logins: {} }, [office]: { since: 0, logins: {} } }),
+  );
   const actions: string[] = [];
   const firstAttempt = Promise.withResolvers<null>();
   const secondAttempt = Promise.withResolvers<null>();
   const failures = [firstAttempt, secondAttempt];
+  const signIn = (label: string, key: string, eventId: string, time: number) => ({
+    proofKeyThumbprint: key.repeat(43),
+    verificationCode: "ABCD",
+    approvedAt: DateTime.makeUnsafe(time),
+    client: { deviceType: "mobile" as const, label, signInId: key.repeat(32) },
+    notice: {
+      eventId: eventId.repeat(32),
+      occurredAt: time,
+      verified: true,
+      approved: false,
+      reauthorized: false,
+    },
+  });
+  const arrivals = {
+    [studio]: [signIn("Phone", "a", "1", 400)],
+    [office]: [signIn("Phone", "a", "2", 300), signIn("Tablet", "b", "3", 500)],
+  };
   await act(async () => {
     for (const environmentId of [studio, office]) {
-      // The first look at a computer only remembers what it has.
-      await deviceNotices.observe(
-        { environmentId, label: environmentId, ownKey: null, devices: [] },
-        async () => null,
-      );
-      const time = environmentId === office ? 500 : 400;
       await deviceNotices.observe(
         {
           environmentId,
           label: environmentId,
           ownKey: null,
-          devices: [
-            {
-              proofKeyThumbprint: "a".repeat(43),
-              verificationCode: "ABCD",
-              approvedAt: DateTime.makeUnsafe(time),
-              client: { deviceType: "mobile", label: "Phone", signInId: "c".repeat(32) },
-              notice: {
-                eventId: (environmentId === office ? "1" : "2").repeat(32),
-                occurredAt: time,
-                verified: true,
-                approved: false,
-                reauthorized: false,
-              },
-            },
-          ],
+          devices: arrivals[environmentId]!,
         },
         async ({ eventId, action }) => {
           if (action !== "inspect") actions.push(`${environmentId} ${action}`);
-          const failure = action === "confirm" && failures.shift();
+          const failure = environmentId === studio && action === "confirm" && failures.shift();
           if (failure) return failure.promise;
+          if (environmentId === office && action === "confirm") return null;
           return { eventId, status: action === "inspect" ? "unread" : "read", canConfirm: true };
         },
       );
@@ -103,25 +106,29 @@ it("keeps the next warning actionable after a dismissal and separates review fro
       </ToastProvider>
     </RegistryContext.Provider>,
   );
-  await expect
-    .element(page.getByRole("heading", { name: "New device signed in to Office" }))
-    .toBeVisible();
+  const warning = (device: string) =>
+    page.getByRole("heading", { name: `${device} signed in to your account` });
+  await expect.element(warning("Tablet")).toBeVisible();
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   expect(actions).toEqual(["Office read"]);
-  await expect
-    .element(page.getByRole("heading", { name: "New device signed in to Studio" }))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole("heading", { name: "New device signed in to Office" }))
-    .not.toBeInTheDocument();
+  await expect.element(warning("Phone")).toBeVisible();
+  await expect.element(page.getByText(/^Can use 2 computers/u)).toBeVisible();
+  await expect.element(warning("Tablet")).not.toBeInTheDocument();
   const location = screen.router?.state.location.href;
   await page.getByRole("button", { name: "This is my device" }).click();
   await page.getByRole("button", { name: "View devices" }).click();
-  expect(actions).toEqual(["Office read", "Studio confirm", "Studio read"]);
-  const review = page.getByRole("dialog", { name: "Devices" });
-  await expect.element(review.getByText("Phone signed in to Studio")).toBeVisible();
-  await expect.element(review.getByText("Phone signed in to Office")).not.toBeInTheDocument();
+  expect(actions.toSorted()).toEqual([
+    "Office confirm",
+    "Office read",
+    "Office read",
+    "Studio confirm",
+    "Studio read",
+  ]);
+  const dialog = page.getByRole("dialog", { name: "Devices" });
+  await expect.element(dialog.getByText("Phone signed in to Office")).toBeVisible();
+  await expect.element(dialog.getByText("Tablet signed in to Office")).not.toBeInTheDocument();
   expect(screen.router?.state.location.href).toBe(location);
+  const review = dialog.getByRole("listitem").first();
   const confirm = review.getByRole("button", { name: "This is my device" });
   for (const attempt of [firstAttempt, secondAttempt]) {
     await userEvent.keyboard("{Escape}");
@@ -133,6 +140,7 @@ it("keeps the next warning actionable after a dismissal and separates review fro
   await review.getByRole("button", { name: "Disconnect" }).click();
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect.element(review.getByRole("status")).toHaveTextContent("Device confirmed");
-  await review.getByRole("button", { name: "Close" }).click();
-  await expect.element(review).not.toBeInTheDocument();
+  expect(dialog.getByRole("status").all()).toHaveLength(2);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
 });

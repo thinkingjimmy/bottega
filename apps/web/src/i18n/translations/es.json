@@ -16049,6 +16049,7 @@
     " ahora. Esto solo guarda el canal."
   ],
   "8e3bdf76bd97ef90": "Cuentas conectadas",
+  "8e3e6bd3bbe9df52": ["Puede usar ", ["computer"]],
   "8e3f9a9c986df614": "El estado del proveedor no está disponible. Abre los ajustes de incidencias y vuelve a escanear.",
   "8e4277cf7192b12d": "Algo salió mal.",
   "8e4409d2062d8f3d": "No se pudo obtener un código de emparejamiento allí",
@@ -19435,6 +19436,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " ha iniciado sesión en tu cuenta"],
   "adf0d0f92585a08b": "Carpeta externa",
   "adf26ff82af9d40a": [
     [
@@ -22190,7 +22192,6 @@
   "c5fe746ec731243f": "accesibilidad a11y lector de pantalla nvda jaws voiceover orca narrador voz anunciar leer en voz alta mensajes actividad pasos",
   "c604e6989b8bf55c": ["Vincular también cada máquina de vuelta a ", ["source"]],
   "c60676440f8e2566": "Puede que se haya eliminado allí.",
-  "c6073241d3f29c10": ["Un dispositivo nuevo inició sesión en ", ["computer"]],
   "c60e1bdea6022614": "Este commit no está en el espacio de trabajo del hilo",
   "c611aaf7a35f915f": "Bottega reiniciará el backend local sin Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Dispositivos conectados",
@@ -24701,6 +24702,17 @@
   "dc07cb068965209c": "Ruta de navegación",
   "dc0bf5383edd3960": "Ninguna etiqueta coincide.",
   "dc0e44a1bcde38ca": ["Buscó archivos ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Puede usar ", ["count"], " ordenador"],
+        "many": ["Puede usar ", ["count"], " ordenadores"],
+        "other": ["Puede usar ", ["count"], " ordenadores"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "El propietario aprueba cada mensaje",
   "dc16de3948864be0": "minutos, opcional",
   "dc1ba7aedde3017d": ["Plantilla ", ["name"]],
@@ -26713,7 +26725,6 @@
   "edc383735f7efaa6": "Acciones del plan",
   "edc549cc4889ea3a": "Desbloquear la relación de aspecto del viewport",
   "edc61db5a86061b3": "Compactar automáticamente tras",
-  "edce71466fb7d6f9": [["device"], " se conectó por primera vez a ", ["computer"]],
   "edd2ca03885c8c63": "La ruta es un directorio o un archivo especial, no un archivo normal.",
   "edd5611a96a67013": "Descartada",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

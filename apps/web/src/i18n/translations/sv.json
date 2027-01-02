@@ -15926,6 +15926,7 @@
   "8e373b62a1f163c4": "Kantlinje",
   "8e37da8f57090188": ["Ingen dator kan byta till ", ["label"], " nu. Detta sparar bara spåret."],
   "8e3bdf76bd97ef90": "Inloggade konton",
+  "8e3e6bd3bbe9df52": ["Kan använda ", ["computer"]],
   "8e3f9a9c986df614": "Leverantörens status är inte tillgänglig. Öppna ärendeinställningarna och sök igen.",
   "8e4277cf7192b12d": "Något gick fel.",
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
@@ -19274,6 +19275,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " loggade in på ditt konto"],
   "adf0d0f92585a08b": "Extern mapp",
   "adf26ff82af9d40a": [
     [
@@ -22018,7 +22020,6 @@
   "c5fe746ec731243f": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren tal meddela läs upp meddelanden aktivitet steg",
   "c604e6989b8bf55c": ["Länka även varje dator tillbaka till ", ["source"]],
   "c60676440f8e2566": "Den kan ha raderats där.",
-  "c6073241d3f29c10": ["En ny enhet loggade in på ", ["computer"]],
   "c60e1bdea6022614": "Den här commiten finns inte i trådens arbetsyta",
   "c611aaf7a35f915f": "Bottega startar om den lokala backenden utan Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Anslutna enheter",
@@ -24535,6 +24536,16 @@
   "dc07cb068965209c": "Brödsmulor",
   "dc0bf5383edd3960": "Ingen etikett matchar det.",
   "dc0e44a1bcde38ca": ["Sökte efter filer ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kan använda ", ["count"], " dator"],
+        "other": ["Kan använda ", ["count"], " datorer"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "Ägaren godkänner varje meddelande",
   "dc16de3948864be0": "minuter, valfritt",
   "dc1ba7aedde3017d": ["Mall för ", ["name"]],
@@ -26534,7 +26545,6 @@
   "edc383735f7efaa6": "Planåtgärder",
   "edc549cc4889ea3a": "Lås upp visningsytans proportioner",
   "edc61db5a86061b3": "Komprimera automatiskt efter",
-  "edce71466fb7d6f9": [["device"], " anslöt till ", ["computer"], " för första gången"],
   "edd2ca03885c8c63": "Sökvägen är en katalog eller specialfil, inte en vanlig fil.",
   "edd5611a96a67013": "Avfärdad",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",
