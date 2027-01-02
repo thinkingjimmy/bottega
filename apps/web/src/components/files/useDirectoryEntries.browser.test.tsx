@@ -72,8 +72,9 @@ function setup() {
   }> = [];
   let activeQueries = 0;
   let peakQueries = 0;
-  function HookProbe() {
-    const result = useDirectoryEntries(EnvironmentId.make("files-test"), "/workspace");
+  // bottega: A layout change can request metadata while a tree read is in flight.
+  function HookProbe({ details }: { details: boolean }) {
+    const result = useDirectoryEntries(EnvironmentId.make("files-test"), "/workspace", details);
     useEffect(() => {
       view = result;
     });
@@ -103,9 +104,10 @@ function setup() {
     });
   });
   return {
-    Probe: () => (
+    // bottega: Switch layouts without unmounting the directory cache.
+    Probe: ({ details = false }: { details?: boolean }) => (
       <RegistryContext.Provider value={appAtomRegistry}>
-        <HookProbe />
+        <HookProbe details={details} />
       </RegistryContext.Provider>
     ),
     settle,
@@ -144,10 +146,16 @@ it("rescans mutations during both the initial listing and the follow-up", async 
     },
   });
   // The hook probe does not navigate.
-  await using _screen = await render(<state.Probe />, { router: false });
+  await using screen = await render(<state.Probe />, { router: false });
   await act(async () => state.view.refresh());
+  // bottega: The queued refresh must satisfy a switch from Tree to List.
+  await screen.rerender(<state.Probe details />);
+  await act(async () => {
+    void state.view.load("", true);
+  });
   await state.settle(0);
   expect(state.calls).toHaveLength(2);
+  expect(state.view.needsDetails("")).toBe(false);
   await act(async () => {
     state.view.refresh();
     state.view.refresh();

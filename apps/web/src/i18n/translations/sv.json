@@ -609,6 +609,7 @@
   "05c20e07375e8110": "Rutten lades till",
   "05c2fd21900a554a": "Ta bort länk till ett ärende",
   "05cca2c86b13b183": "Begränsa urvalet ovan till en utcheckning för att redigera dess lista. Om du lägger till en åtgärd här läggs den till i varje vald utcheckning.",
+  "05d26b30177be3a8": "Kolumnvy",
   "05d5d32d5a866e9e": "Tailscale HTTPS",
   "05d70d9afda11c38": "Stäng av fjärrstyrningen på en annan dator för att ge plats åt den här.",
   "05d9e1b5134052c8": "Rulla till slutet",
@@ -2360,6 +2361,7 @@
   "15eb78d09462585e": "En genomgång av diffen och vad som är värt att läsa noga.",
   "15ee2183bb2ad0dc": "Andra datorer på ditt konto",
   "15ee8bc75c1646fe": "Välj en pull request först",
+  "15f5f03f58a86ce7": "Listvy",
   "15faa4baa6e49919": "Ingen åtkomst",
   "15fba5b93c66aa3f": "Det gick inte att leverera din väntande kommentar. Skicka den igen.",
   "15ff0de995d2f414": "Inga anpassade priser eller mappningar. Lägg till en rad för att ange en.",
@@ -10544,6 +10546,7 @@
   "5f81bd52fafe64f3": "Webbläsarlagringen är inte tillgänglig, så ändringen behölls inte.",
   "5f85547820d636ab": "Logga in med dess CLI i en terminal och kontrollera sedan igen.",
   "5f872c4ca52cab6c": "Har mappdesignsystem",
+  "5f8a3e7eb86b1879": "Stäng sökning",
   "5f9284ed52ff7256": [
     "Det kan vara ett ärende och inte en ",
     [
@@ -11295,6 +11298,7 @@
   ],
   "65ffeb57c792abf4": "Härkomst och sidochattar",
   "66029954dc3532cb": "MCP-servrar",
+  "6604f117073fcc46": "Stäng förhandsvisning",
   "660cc8dae49b790d": "Kunde inte skicka köat meddelande",
   "660d62a2c17be79f": "Tema",
   "6614c00a9291c96a": "Rensningen har inte körts än.",
@@ -11608,6 +11612,7 @@
   "690ededdfdb226e2": "Sortera",
   "6914a3bab90407f8": "Ta bort modellen för ordsynkronisering",
   "69154433587763c0": "Inga matchande åtgärder.",
+  "6922b9ed93bc5079": "Tom mapp",
   "692428608f5bf02f": [
     [
       "count",
@@ -14067,6 +14072,7 @@
   "7c47ae41ef58ede0": "Kopiera videobildruta",
   "7c49cd0e66fd0d9c": "Uppdatera X på källdatorn för att filtrera efter visningsdatum.",
   "7c4ba57761477cff": "Kunde inte tillåta fångst av apptext",
+  "7c4bc288cfb8e392": "Storlek",
   "7c51220e43ebf7cd": ["Uppdatera denna miljö för att konfigurera ", ["agent"], "."],
   "7c5a779c141d3cb2": [
     [
@@ -19499,6 +19505,7 @@
   "af7899e312a4e8a6": "Lägg till en kommentar…",
   "af795bee65c3f591": ["Förnya länken till ", ["target"]],
   "af79dd554d8d9fc9": "Storlek",
+  "af7dc67a9668f752": "Ändrad",
   "af7eb4f9c7f0f575": "Filter",
   "af80860428ffb6be": [
     [
@@ -21724,6 +21731,7 @@
     ],
     " och projektfiler."
   ],
+  "c3c810dd61a490d5": "Symbolvy",
   "c3d067503b300cdb": "Förslag",
   "c3d6c8494c7d4b8f": "Kontots kortnamn, inloggningsadressen utan https:// eller id:t som op account list visar.",
   "c3d8d2c3bec5635f": "Konfigurera",
@@ -24664,6 +24672,7 @@
   "dd12e4956281f080": "Länka en pull request",
   "dd167d2c6c832a58": "Ditt konto har inte plats för den här datorn.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
+  "dd17e16487b08617": "Trädvy",
   "dd1b83ddc99d5efb": "Hjärta",
   "dd214af8d3aae5de": "Du kan bara skicka en markering från Base i taget. Ta bort de andra för att fortsätta.",
   "dd23ffb4bc888868": "Urklipps-API:t är inte tillgängligt vid kopiering av webhook-URL:en.",
@@ -26618,6 +26627,7 @@
   "ee4d104c54e60bd3": "Agenter",
   "ee4e0ab2332a0cc5": "Skapa terminaler och skicka indata till skal som körs.",
   "ee5117f2a534e3bf": "Animation",
+  "ee58ef645c643172": "Filvy",
   "ee5965c6551e270b": "Gå till aktuell plats",
   "ee5ae0984a30bebf": "Tidsgränsen nåddes när datorbegäranden lästes in.",
   "ee5d3169444bf0f9": "Det gick inte att ta bort projektet",

@@ -618,6 +618,7 @@
   "05c20e07375e8110": "Route added",
   "05c2fd21900a554a": "Unlink an issue",
   "05cca2c86b13b183": "Narrow the selection above to one checkout to edit its list. Adding an action here adds it to every selected checkout.",
+  "05d26b30177be3a8": "Column view",
   "05d5d32d5a866e9e": "Tailscale HTTPS",
   "05d70d9afda11c38": "Turn remote control off on another computer to make room for this one.",
   "05d9e1b5134052c8": "Scroll to end",
@@ -2354,6 +2355,7 @@
   "15eb78d09462585e": "A walk through the diff and what to read closely.",
   "15ee2183bb2ad0dc": "Other computers on your account",
   "15ee8bc75c1646fe": "Select a pull request first",
+  "15f5f03f58a86ce7": "List view",
   "15faa4baa6e49919": "No access",
   "15fba5b93c66aa3f": "Could not deliver your pending comment. Please send it again.",
   "15ff0de995d2f414": "No custom prices or mappings. Add a row to set one.",
@@ -10485,6 +10487,7 @@
   "5f81bd52fafe64f3": "Browser storage is unavailable, so the change was not kept.",
   "5f85547820d636ab": "Sign in with its CLI in a terminal, then check again.",
   "5f872c4ca52cab6c": "Has folder design system",
+  "5f8a3e7eb86b1879": "Close search",
   "5f9284ed52ff7256": [
     "It may be an issue rather than a ",
     [
@@ -11240,6 +11243,7 @@
   ],
   "65ffeb57c792abf4": "Lineage and side chats",
   "66029954dc3532cb": "MCP servers",
+  "6604f117073fcc46": "Close preview",
   "660cc8dae49b790d": "Could not send queued message",
   "660d62a2c17be79f": "Theme",
   "6614c00a9291c96a": "Cleanup hasn't run yet.",
@@ -11557,6 +11561,7 @@
   "690ededdfdb226e2": "Sort",
   "6914a3bab90407f8": "Delete the word timing model",
   "69154433587763c0": "No matching actions.",
+  "6922b9ed93bc5079": "Empty folder",
   "692428608f5bf02f": [
     [
       "count",
@@ -13995,6 +14000,7 @@
   "7c47ae41ef58ede0": "Copy video frame",
   "7c49cd0e66fd0d9c": "Update X on the source computer to filter by viewing date.",
   "7c4ba57761477cff": "Couldn't allow app text capture",
+  "7c4bc288cfb8e392": "Size",
   "7c51220e43ebf7cd": ["Update this environment to set up ", ["agent"], "."],
   "7c5a779c141d3cb2": [
     [
@@ -19408,6 +19414,7 @@
   "af7899e312a4e8a6": "Add a comment…",
   "af795bee65c3f591": ["Renew link to ", ["target"]],
   "af79dd554d8d9fc9": "Size",
+  "af7dc67a9668f752": "Modified",
   "af7eb4f9c7f0f575": "Filters",
   "af80860428ffb6be": [
     [
@@ -21600,6 +21607,7 @@
     ],
     ", and project files."
   ],
+  "c3c810dd61a490d5": "Icon view",
   "c3d067503b300cdb": "Suggestions",
   "c3d6c8494c7d4b8f": "The account shorthand, sign-in address without https://, or ID that op account list shows.",
   "c3d8d2c3bec5635f": "Set up",
@@ -24527,6 +24535,7 @@
   "dd12e4956281f080": "Link a pull request",
   "dd167d2c6c832a58": "Your account has no room for this computer.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
+  "dd17e16487b08617": "Tree view",
   "dd1b83ddc99d5efb": "Heart",
   "dd214af8d3aae5de": "Send one Base selection at a time. Remove the extra selections to continue.",
   "dd23ffb4bc888868": "Clipboard API is unavailable while copying webhook URL.",
@@ -26472,6 +26481,7 @@
   "ee4d104c54e60bd3": "Agents",
   "ee4e0ab2332a0cc5": "Create terminals and send input to running shells.",
   "ee5117f2a534e3bf": "Motion",
+  "ee58ef645c643172": "File view",
   "ee5965c6551e270b": "Jump to current",
   "ee5ae0984a30bebf": "Loading machine requests timed out.",
   "ee5d3169444bf0f9": "Failed to remove project",

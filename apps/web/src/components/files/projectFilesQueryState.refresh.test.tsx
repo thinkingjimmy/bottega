@@ -218,6 +218,31 @@ describe("project query refresh", () => {
     }
   });
 
+  // bottega: Refreshing a directory can reveal an edit outside a workspace mutation.
+  it("refreshes a cached file sample when the listing reports a new modification time", async () => {
+    let contents = "first";
+    const sample = Atom.make(() => AsyncResult.success(file(contents))).pipe(Atom.keepAlive);
+    projectMocks.readFile.mockReturnValue(sample);
+    projectMocks.optimisticFile.mockReturnValue(Atom.make(null));
+    const registry = AtomRegistry.make();
+    atomHooks.registry = registry;
+    const read = (detail: string) =>
+      useProjectFileQuery(environmentId, "/repo", "src/preview.ts", true, undefined, {
+        mutationId: null,
+        detail,
+      }).data?.contents;
+    try {
+      expect(read("1")).toBe("first");
+      contents = "edited";
+      read("2");
+      await Promise.resolve();
+      expect(read("2")).toBe("edited");
+    } finally {
+      registry.dispose();
+      atomHooks.registry = null;
+    }
+  });
+
   it("refetches a listing when the workspace mutation changes, not when it is first read", async () => {
     let fetches = 0;
     const listing = Atom.make(() => {

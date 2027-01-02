@@ -659,6 +659,7 @@
   "05c20e07375e8110": "Dodano trasę",
   "05c2fd21900a554a": "Odwiąż zgłoszenie",
   "05cca2c86b13b183": "Zawęż powyższy wybór do jednego checkoutu, aby edytować jego listę. Dodanie akcji tutaj dodaje ją do każdego wybranego checkoutu.",
+  "05d26b30177be3a8": "Widok kolumnowy",
   "05d5d32d5a866e9e": "Tailscale HTTPS",
   "05d70d9afda11c38": "Wyłącz zdalne sterowanie na innym komputerze, aby zrobić miejsce dla tego.",
   "05d9e1b5134052c8": "Przewiń na koniec",
@@ -2505,6 +2506,7 @@
   "15eb78d09462585e": "Przewodnik po różnicach i wskazówki, co czytać uważnie.",
   "15ee2183bb2ad0dc": "Inne komputery na Twoim koncie",
   "15ee8bc75c1646fe": "Najpierw wybierz pull request",
+  "15f5f03f58a86ce7": "Widok listy",
   "15faa4baa6e49919": "Brak dostępu",
   "15fba5b93c66aa3f": "Nie udało się dostarczyć oczekującego komentarza. Wyślij go ponownie.",
   "15ff0de995d2f414": "Brak własnych cen lub mapowań. Dodaj wiersz, aby je ustawić.",
@@ -11205,6 +11207,7 @@
   "5f81bd52fafe64f3": "Pamięć przeglądarki jest niedostępna, więc zmiana nie została zachowana.",
   "5f85547820d636ab": "Sign in with its CLI in a terminal, then check again.",
   "5f872c4ca52cab6c": "Ma system projektowy folderu",
+  "5f8a3e7eb86b1879": "Zamknij wyszukiwanie",
   "5f9284ed52ff7256": [
     "Może to być zgłoszenie, a nie ",
     [
@@ -12036,6 +12039,7 @@
   ],
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "66029954dc3532cb": "Serwery MCP",
+  "6604f117073fcc46": "Zamknij podgląd",
   "660cc8dae49b790d": "Nie udało się wysłać wiadomości z kolejki",
   "660d62a2c17be79f": "Motyw",
   "6614c00a9291c96a": "Czyszczenie jeszcze nie zostało uruchomione.",
@@ -12363,6 +12367,7 @@
   "690ededdfdb226e2": "Sortuj",
   "6914a3bab90407f8": "Usuń model synchronizacji słów",
   "69154433587763c0": "Brak pasujących akcji.",
+  "6922b9ed93bc5079": "Pusty folder",
   "692428608f5bf02f": [
     [
       "count",
@@ -15003,6 +15008,7 @@
   "7c47ae41ef58ede0": "Kopiuj klatkę filmu",
   "7c49cd0e66fd0d9c": "Zaktualizuj X na komputerze źródłowym, aby filtrować według daty wyświetlenia.",
   "7c4ba57761477cff": "Nie udało się zezwolić na przechwytywanie tekstu aplikacji",
+  "7c4bc288cfb8e392": "Rozmiar",
   "7c51220e43ebf7cd": ["Zaktualizuj to środowisko, aby skonfigurować ", ["agent"], "."],
   "7c5a779c141d3cb2": [
     [
@@ -20808,6 +20814,7 @@
   "af7899e312a4e8a6": "Dodaj komentarz…",
   "af795bee65c3f591": ["Odnów powiązanie z ", ["target"]],
   "af79dd554d8d9fc9": "Rozmiar",
+  "af7dc67a9668f752": "Zmieniono",
   "af7eb4f9c7f0f575": "Filtry",
   "af80860428ffb6be": [
     [
@@ -23252,6 +23259,7 @@
     ],
     " i pliki projektu."
   ],
+  "c3c810dd61a490d5": "Widok ikon",
   "c3d067503b300cdb": "Sugestie",
   "c3d6c8494c7d4b8f": "Skrót konta, adres logowania bez https:// lub identyfikator pokazywany przez op account list.",
   "c3d8d2c3bec5635f": "Skonfiguruj",
@@ -26469,6 +26477,7 @@
   "dd12e4956281f080": "Powiąż pull request",
   "dd167d2c6c832a58": "Na Twoim koncie nie ma miejsca dla tego komputera.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
+  "dd17e16487b08617": "Widok drzewa",
   "dd1b83ddc99d5efb": "Heart",
   "dd214af8d3aae5de": "Możesz wysłać tylko jedno zaznaczenie z Base naraz. Usuń pozostałe, aby kontynuować.",
   "dd23ffb4bc888868": "Clipboard API jest niedostępne podczas kopiowania adresu URL webhooka.",
@@ -28508,6 +28517,7 @@
   "ee4d104c54e60bd3": "Agenci",
   "ee4e0ab2332a0cc5": "Tworzenie terminali i wysyłanie danych wejściowych do działających powłok.",
   "ee5117f2a534e3bf": "Ruch",
+  "ee58ef645c643172": "Widok plików",
   "ee5965c6551e270b": "Przejdź do bieżącego miejsca",
   "ee5ae0984a30bebf": "Przekroczono czas wczytywania żądań komputerów.",
   "ee5d3169444bf0f9": "Nie udało się usunąć projektu",
