@@ -39,6 +39,12 @@ import {
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
+// bottega: Issue comments use the same blank-space hold gesture as threads.
+import {
+  DictationSurface,
+  DictationTarget,
+  useHoldDictation,
+} from "../apps/composer/HoldDictation";
 
 // The thread composer's editor starts after its attachment button; this keeps the same text inset.
 const EDITOR_LEADING_INSET = 14;
@@ -76,12 +82,7 @@ export function IssueCommentComposer(props: {
   const textStyle = useComposerTextStyle(bodyText);
   const chrome = useComposerChrome();
   const [focused, setFocused] = useState(false);
-  // Animate only while typing, as the thread composer does; a restored draft lands in place.
-  const compactEditor = useCompactComposerEditor(
-    bodyText,
-    draft.length > 0,
-    Platform.OS === "ios" && focused,
-  );
+  // bottega: Compute the inline width after the availability of dictation is known.
   const [contentHeight, setContentHeight] = useState(0);
   const twoLineEditorHeight = Math.max(
     bodyText.lineHeight * 2,
@@ -98,14 +99,37 @@ export function IssueCommentComposer(props: {
     onChangeSelection: setSelection,
   });
   const voicePresentation = resolveVoiceComposerPresentation(voiceInput.state, m);
+  // bottega: A held comment is always a draft, including when audience selection is visible.
+  const hold = useHoldDictation({
+    voice: voiceInput,
+    ownerKey: props.ownerKey,
+    disabled: props.blocked !== null || posting,
+    editor: editorRef,
+    text: draft,
+    onSelectionChange: setSelection,
+    statusLabel: voicePresentation.statusLabel,
+    start: voiceInput.start,
+  });
+  const compactEditor = useCompactComposerEditor(
+    bodyText,
+    draft.length > 0,
+    Platform.OS === "ios" && focused,
+    hold.trailingSpace,
+  );
+  // bottega: Keep a held touch on its original target when the editor resizes.
+  const holdInToolbar = hold.toolbar ?? (props.audiences ? !!draft : compactEditor.isExpanded);
   // The bars cover the draft from the start of recording until the transcript lands.
   const dictationCoversDraft =
+    // bottega: Held dictation owns the entire surface.
+    !hold.visible &&
     !voiceInput.draftHadText &&
     (voiceInput.state.phase === "recording" ||
       voiceInput.state.phase === "transcribing" ||
       voiceInput.state.phase === "post-processing");
   // A comment that already had text stays readable; its level floats above the composer instead.
   const dictationLevelFloats =
+    // bottega: Do not duplicate the level under the live text.
+    !hold.visible &&
     voiceInput.draftHadText &&
     (voiceInput.state.phase === "recording" || voiceInput.state.phase === "transcribing");
   const firstLineHeight = Math.ceil(bodyText.lineHeight);
@@ -149,7 +173,8 @@ export function IssueCommentComposer(props: {
         if (!locked) changeDraft(text);
       }}
       onSelectionChange={setSelection}
-      placeholder={gt`Leave a comment`}
+      // bottega: Leave the placeholder slot to the gesture hint when available.
+      placeholder={hold.cue ? "" : gt`Leave a comment`}
       onFocus={() => {
         setFocused(true);
         props.onFocusChange(true);
@@ -204,7 +229,8 @@ export function IssueCommentComposer(props: {
       </View>
     </Menu>
   ) : null;
-  const dictationButton = (
+  // bottega: Preserve explicit actions when a screen reader or a failed take needs them.
+  const dictationButton = hold.showButton ? (
     <ComposerDictationButton
       size={chrome.controlSize}
       state={voiceInput.state}
@@ -215,7 +241,7 @@ export function IssueCommentComposer(props: {
       onStop={voiceInput.stop}
       onCancel={voiceInput.cancel}
     />
-  );
+  ) : null;
   // Keep the editor mounted at opacity 0 under the bars so its draft, height, and focus stay intact.
   const coverableEditor = (
     <>
@@ -230,6 +256,10 @@ export function IssueCommentComposer(props: {
         ]}
       >
         {editor}
+        {/* bottega: Touch the blank space without overriding native selection on existing text. */}
+        {!holdInToolbar ? (
+          <DictationTarget hold={hold} inset={draft ? compactEditor.textWidth + 8 : 0} />
+        ) : null}
       </View>
       {dictationCoversDraft ? (
         <View
@@ -290,7 +320,8 @@ export function IssueCommentComposer(props: {
               {sendButton}
             </View>
           ) : (
-            <>
+            // bottega: Preserve the draft and audience while previewing recognition in place.
+            <DictationSurface hold={hold} padding={chrome.paddingVertical}>
               <ComposerDictationError
                 error={voiceInput.state.phase === "error" ? voiceInput.state.error : null}
                 code={voiceInput.state.errorCode}
@@ -306,7 +337,11 @@ export function IssueCommentComposer(props: {
                     className="flex-row items-center"
                     style={{ paddingLeft: EDITOR_LEADING_INSET - 8 }}
                   >
-                    <View className="min-w-0 flex-1 items-start">{audienceMenu}</View>
+                    {/* bottega: Leave the space after the audience picker available for a hold. */}
+                    <View className="min-w-0 flex-1 flex-row items-center">
+                      {audienceMenu}
+                      {holdInToolbar ? <DictationTarget hold={hold} toolbar /> : null}
+                    </View>
                     {dictationButton}
                     {sendButton}
                   </View>
@@ -340,13 +375,15 @@ export function IssueCommentComposer(props: {
                           : undefined
                       }
                     >
+                      {/* bottega: Keep the hold target below the expanded text. */}
+                      {holdInToolbar ? <DictationTarget hold={hold} toolbar /> : null}
                       {dictationButton}
                       {sendButton}
                     </View>
                   </View>
                 </View>
               )}
-            </>
+            </DictationSurface>
           )}
         </ComposerSurface>
       </View>

@@ -64,6 +64,8 @@ export function useCompactComposerEditor(
   text: ScaledTextRole,
   hasContent: boolean,
   animate: boolean,
+  // bottega: Leave a touch target after a short draft before moving text above the toolbar.
+  trailingSpace: number | "toolbar" = 0,
 ) {
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [compactWidth, setCompactWidth] = useState(0);
@@ -82,8 +84,11 @@ export function useCompactComposerEditor(
   // Compare its measured width too so widening cannot trigger a collapse loop.
   const isExpanded =
     hasContent &&
-    (contentHeight > text.lineHeight * 1.5 ||
-      (compactWidth > 0 && contentSize.width > compactWidth));
+    // bottega: A suggested prompt and a dictation hint each need their own line.
+    (trailingSpace === "toolbar" ||
+      contentHeight > text.lineHeight * 1.5 ||
+      // bottega: Long press only on blank space so words remain selectable.
+      (compactWidth > 0 && contentSize.width + trailingSpace > compactWidth));
   const compactRowHeight = Math.max(COMPOSER_CONTROL_ROW_HEIGHT, minimum);
   const compactBottom = (compactRowHeight - minimum) / 2;
   const isRTL = I18nManager.isRTL;
@@ -138,6 +143,8 @@ export function useCompactComposerEditor(
   const containerStyle = useAnimatedStyle(() => ({ height: rowHeight.value }));
   return {
     isExpanded,
+    // bottega: The native editor owns the text itself, including selection and paste.
+    textWidth: contentSize.width,
     rowHeight,
     containerStyle,
     // The expanded toolbar takes the row the text is leaving; reveal it once the text has lifted.

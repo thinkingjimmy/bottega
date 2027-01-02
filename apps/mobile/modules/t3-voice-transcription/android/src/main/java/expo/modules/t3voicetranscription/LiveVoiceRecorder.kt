@@ -131,6 +131,8 @@ internal class LiveVoiceRecorder(
     "durationMillis" to (capture?.bytes?.div(32) ?: 0),
     "fileSize" to (capture?.file?.length() ?: 0),
     "metering" to (capture?.metering ?: -160.0),
+    // bottega: Deliver the current recording's latest words with its meter sample.
+    "preview" to capture?.preview,
     "mediaServicesDidReset" to false,
     "url" to uri
   )

@@ -3,8 +3,18 @@ import ExpoModulesCore
 import Foundation
 
 public class T3VoiceTranscriptionModule: Module {
+  // bottega: One recorder owns both the microphone and the live recognition input.
+  private let live = BottegaSpeechInput()
+
   public func definition() -> ModuleDefinition {
     Name("T3VoiceTranscription")
+
+    // bottega: Match a prepared speech model to the capture that requested it.
+    live.recorderDefinition()
+    AsyncFunction("startLive") { (uri: String, locale: String) async -> String? in
+      await self.live.transcribe(uri: uri, locale: locale)
+    }
+    Function("cancelLive") { (uri: String) in self.live.cancel(uri: uri) }
 
     Function("isAppleSpeechAvailable") {
       if #available(iOS 26, *) { return AppleSpeechEngine.isAvailable }

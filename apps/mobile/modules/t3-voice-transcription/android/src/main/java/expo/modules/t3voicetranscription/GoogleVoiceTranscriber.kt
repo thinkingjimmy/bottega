@@ -188,14 +188,17 @@ private fun Char.isLatinLetter() =
 
 // ML Kit can omit the separator between utterances. Only repair the boundary,
 // keeping the recognizer's whitespace and scripts without word spaces intact.
-private fun StringBuilder.appendUtterance(utterance: String) {
+// bottega: Apply the same spacing to a preview and its final wording.
+private fun StringBuilder.spacedUtterance(utterance: String): String {
   val endsWord = lastOrNull()?.let { it.isLatinLetter() || it in ".!?" } == true
-  if (endsWord && utterance.firstOrNull()?.isLatinLetter() == true) append(' ')
-  append(utterance)
+  val startsWord = utterance.firstOrNull()?.isLatinLetter() == true
+  return if (endsWord && startsWord) " $utterance" else utterance
 }
 
 internal suspend fun collectGoogleVoiceTranscript(
-  responses: Flow<SpeechRecognizerResponse>
+  responses: Flow<SpeechRecognizerResponse>,
+  // bottega: Only live recordings need intermediate results.
+  preview: ((String, String) -> Unit)? = null
 ): String {
   val text = StringBuilder()
   var partial = ""
@@ -203,10 +206,16 @@ internal suspend fun collectGoogleVoiceTranscript(
   responses.collect { response ->
     when (response) {
       is SpeechRecognizerResponse.FinalTextResponse -> {
-        text.appendUtterance(response.text)
+        // bottega: Replace the hypothesis with the engine's final wording.
+        text.append(text.spacedUtterance(response.text))
         partial = ""
+        preview?.invoke(text.toString(), partial)
       }
-      is SpeechRecognizerResponse.PartialTextResponse -> partial = response.text
+      // bottega: Only the newest hypothesis is valid.
+      is SpeechRecognizerResponse.PartialTextResponse -> {
+        partial = text.spacedUtterance(response.text)
+        preview?.invoke(text.toString(), partial)
+      }
       is SpeechRecognizerResponse.ErrorResponse -> throw response.e
       is SpeechRecognizerResponse.CompletedResponse -> completed = true
       else -> Unit
@@ -214,7 +223,8 @@ internal suspend fun collectGoogleVoiceTranscript(
   }
   requireCompleteAudio(completed) { "Speech recognition did not complete the recording." }
   // Some sessions complete with a trailing partial instead of another final event.
-  text.appendUtterance(partial)
+  // bottega: The trailing hypothesis already includes its separator.
+  text.append(partial)
   return text.toString().trim()
 }
 
@@ -261,7 +271,10 @@ internal class MlKitSpeechClient(context: Context, locale: Locale, mode: Int) : 
     try {
       collectGoogleVoiceTranscript(
         livePcmResponses(capture, pipe) { recognizer.startRecognition(request) }
-      )
+      ) { stable, pending ->
+        // bottega: Keep the preview on this capture, including during recognition retries.
+        capture.preview = mapOf("stable" to stable, "pending" to pending)
+      }
     } finally {
       withContext(NonCancellable) { runCatching { recognizer.stopRecognition() } }
     }

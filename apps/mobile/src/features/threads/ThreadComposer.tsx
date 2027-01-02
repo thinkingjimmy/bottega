@@ -169,6 +169,12 @@ import { useVoiceInputController } from "../voice-input/useVoiceInputController"
 import { attachVoiceRecording } from "../voice-input/rawAudio";
 import { hasEnvironmentVoiceCapture } from "../voice-input/voiceDestination";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
+// bottega: The editor and its blank toolbar space share one held recording.
+import {
+  DictationSurface,
+  DictationTarget,
+  useHoldDictation,
+} from "../apps/composer/HoldDictation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 // bottega: The Agent button shares the thread's context and compact action with its sheet.
 import { IosAgentButton } from "../apps/workspace/IosAgentUsage";
@@ -710,7 +716,27 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       { onDismiss: dismiss },
     );
   };
-  const isEditorLocked = composerLocked || voiceInput.freezesEditor;
+  // bottega: Keep the draft stable under the preview.
+  const voicePresentation = resolveVoiceComposerPresentation(
+    voiceInput.state,
+    messages,
+    voiceInput.rawAudio,
+  );
+  const hold = useHoldDictation({
+    voice: voiceInput,
+    ownerKey: composerDraftKey,
+    disabled: composerLocked || !!props.hidden || (acceptsAudio && rawAudioEnabled === true),
+    editor: inputRef,
+    text: draftMessage,
+    onSelectionChange: (selection) => {
+      rememberComposerDraftSelection(composerDraftKey, draftMessage, selection);
+      composerMenu.onSelectionChange(selection);
+    },
+    hideCue: props.redirectsApproval,
+    statusLabel: voicePresentation.statusLabel,
+    start: startVoiceInput,
+  });
+  const isEditorLocked = composerLocked || voiceInput.freezesEditor || hold.visible;
   const isSubmissionLocked = composerLocked || voiceInput.blocksSubmission;
   const sketchEnabled = sketchAvailable && !isSubmissionLocked;
   const sketch = useComposerSketch({
@@ -726,16 +752,13 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       void props.onPickDraftFiles();
     else void props.onPickDraftMedia("library");
   };
-  const voicePresentation = resolveVoiceComposerPresentation(
-    voiceInput.state,
-    messages,
-    voiceInput.rawAudio,
-  );
+  // bottega: The held composer renders its own waveform and always finishes as a draft.
   const isRecordingDictation = voiceInput.state.phase === "recording";
   const showDictationLevel =
-    isRecordingDictation ||
-    voiceInput.state.phase === "transcribing" ||
-    voiceInput.state.phase === "post-processing";
+    !hold.visible &&
+    (isRecordingDictation ||
+      voiceInput.state.phase === "transcribing" ||
+      voiceInput.state.phase === "post-processing");
   // The spoken message is the content, so Send takes the slot an empty draft gives to Stop or Resume.
   const dictationOwnsSend = isRecordingDictation || voiceInput.sendPending;
   const isExpanded = isFocused || settingsSheetPresentation.keepsComposerExpanded;
@@ -745,9 +768,11 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     isExpanded ||
     stripAttachments.some((attachment) => voiceMessageDuration(attachment) !== null) ||
     queuedEditAttachments.some((attachment) => voiceMessageDuration(attachment) !== null);
+  // bottega: Defer new suggestions while a finger is down in the inline editor.
   const offeredPromptSuggestion =
-    draftMessage.length === 0 ? (props.promptSuggestion ?? null) : null;
-  const editorPlaceholder = offeredPromptSuggestion ?? props.placeholder;
+    draftMessage.length === 0 && hold.toolbar !== false ? (props.promptSuggestion ?? null) : null;
+  // bottega: The native editor shows suggestions above the persistent hold hint.
+  const editorPlaceholder = offeredPromptSuggestion ?? (hold.cue ? "" : props.placeholder);
   const editorPlaceholderHint = offeredPromptSuggestion === null ? undefined : gt`Space to use`;
   const showsCommandMenu =
     !isEditorLocked && composerMenu.trigger !== null && composerMenu.trigger !== undefined;
@@ -768,7 +793,11 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     bodyText,
     draftMessage.length > 0 || offeredPromptSuggestion !== null,
     Platform.OS === "ios" && isFocused,
+    // bottega: Keep the holding area clear of the native text selection.
+    hold.cue && offeredPromptSuggestion !== null ? "toolbar" : hold.trailingSpace,
   );
+  // bottega: A late suggestion can expand the field during a recording.
+  const holdInToolbar = hold.toolbar ?? compactEditor.isExpanded;
   useAnimatedReaction(
     () => compactEditor.rowHeight.get(),
     (height) => rowHeight?.set(height),
@@ -812,9 +841,11 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     sendBlockedReason === null &&
     !modelUnavailable;
   const canSend = canSendAfterDictation && hasContent && !isSubmissionLocked;
-  const canTapSend = isRecordingDictation
-    ? canSendAfterDictation && pendingNativeImageCount === 0 && !voiceInput.sendPending
-    : canSend;
+  // bottega: A second touch or hardware Return cannot send while holding the input.
+  const canTapSend =
+    isRecordingDictation && !hold.visible
+      ? canSendAfterDictation && pendingNativeImageCount === 0 && !voiceInput.sendPending
+      : canSend;
 
   // A pending sheet presentation or focus restore has no composer left to act on.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- disposes the pending settings sheet presentation and focus restore on unmount
@@ -949,7 +980,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     if (!canTapSend || nativePasteSubmit.isPending()) return;
     voiceInput.queueSend(nativePasteSubmit.afterDictation(followUp));
   };
-  const submitDraft = isRecordingDictation ? handleDictationSend : handleSend;
+  // bottega: Only the accessible tap-to-record control supports an explicit early send.
+  const submitDraft = isRecordingDictation && !hold.visible ? handleDictationSend : handleSend;
 
   const currentModelOption =
     modelOptions.find(
@@ -1171,7 +1203,15 @@ function EditableThreadComposer(props: ThreadComposerProps) {
           />
         ) : null}
 
-        <ThreadComposerSurface chrome={props.chrome}>
+        {/* bottega: Keep the same glass surface and native editor during the gesture. */}
+        <ThreadComposerSurface
+          chrome={props.chrome}
+          renderContent={(children) => (
+            <DictationSurface hold={hold} padding={props.chrome.paddingVertical}>
+              {children}
+            </DictationSurface>
+          )}
+        >
           {showsCommandMenu ? dictationError : null}
           {showAttachmentStrip ? editingAttachments : null}
           {attachmentBlockReason !== null ? (
@@ -1405,6 +1445,13 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                     color: foregroundColor,
                   }}
                 />
+                {/* bottega: Tapping the blank part focuses the editor. Text and chips keep native gestures. */}
+                {!holdInToolbar ? (
+                  <DictationTarget
+                    hold={hold}
+                    inset={draftMessage ? compactEditor.textWidth + 8 : 0}
+                  />
+                ) : null}
               </Animated.View>
               {!showAttachmentStrip && stripAttachments.length > 0 ? (
                 <View className="h-[44px] shrink-0 flex-row items-center gap-1 pl-1">
@@ -1436,6 +1483,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                   compactEditor.isExpanded ? { flex: 1, justifyContent: "flex-end" } : undefined
                 }
               >
+                {/* bottega: A wrapped draft leaves the middle of the toolbar free for the thumb. */}
+                {holdInToolbar ? <DictationTarget hold={hold} toolbar /> : null}
                 <Animated.View
                   key={compactEditor.isExpanded ? "expanded" : "compact"}
                   className="min-w-0 shrink flex-row items-center"
@@ -1444,17 +1493,20 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                   {compactControl}
                   {modelControl}
                 </Animated.View>
-                <ComposerDictationButton
-                  size={usesLargeControls ? "large" : "regular"}
-                  state={voiceInput.state}
-                  statusLabel={voicePresentation.statusLabel}
-                  rawAudio={acceptsAudio && rawAudioEnabled === true}
-                  isAvailable={voiceInput.isAvailable}
-                  disabled={isSubmissionLocked}
-                  onStart={startVoiceInput}
-                  onStop={voiceInput.stop}
-                  onCancel={voiceInput.cancel}
-                />
+                {/* bottega: Retain tap controls for assistive input, recovery and explicit audio notes. */}
+                {hold.showButton || (acceptsAudio && rawAudioEnabled === true) ? (
+                  <ComposerDictationButton
+                    size={usesLargeControls ? "large" : "regular"}
+                    state={voiceInput.state}
+                    statusLabel={voicePresentation.statusLabel}
+                    rawAudio={acceptsAudio && rawAudioEnabled === true}
+                    isAvailable={voiceInput.isAvailable}
+                    disabled={isSubmissionLocked}
+                    onStart={startVoiceInput}
+                    onStop={voiceInput.stop}
+                    onCancel={voiceInput.cancel}
+                  />
+                ) : null}
                 {showStopAction && !dictationOwnsSend ? (
                   <ComposerActionButton
                     size={usesLargeControls ? "large" : "regular"}

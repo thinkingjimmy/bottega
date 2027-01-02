@@ -52,6 +52,10 @@ internal class LivePcmCapture(
 
   @Volatile var metering = -160.0
     private set
+
+  // bottega: The status reader and the speech recognizer run on different threads.
+  @Volatile var preview: Map<String, String>? = null
+
   val isFinished get() = completion.isCompleted
   val hasStarted get() = worker != null
   val isRecording get() = hasStarted && !microphoneStopped.isCompleted

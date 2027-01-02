@@ -143,6 +143,10 @@ export function useVoiceInputController(input: {
     }, [micVisible, prewarmConnection]),
   );
   return {
+    // bottega: Bind a held touch to its own recording and only expose its own preview.
+    preview: session.preview,
+    beginHold: (begin: () => void) =>
+      input.ownerKey === null ? null : session.beginHold(input.ownerKey, begin),
     dictationEdit: session.dictationEditFor(input.ownerKey),
     isAvailable,
     state,

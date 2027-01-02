@@ -429,6 +429,60 @@ describe("global voice input", () => {
     },
   );
 
+  // bottega: A released finger cannot leave a microphone open or finish the next take.
+  it("cancels a hold released during setup and ignores its late release", async () => {
+    const { session, recorder } = createSession();
+    const commit = vi.fn();
+    const begin = () =>
+      session.start(createVoiceInputTarget("draft", () => "", commit, { start: 0, end: 0 }));
+    const release = session.beginHold("draft", begin);
+    expect(session.controller.currentState.phase).toBe("preparing");
+    release?.(false);
+    expect(session.controller.currentState.phase).toBe("idle");
+    await begin();
+    expect(recorder.record).toHaveBeenCalledOnce();
+    release?.(false);
+    expect(session.controller.currentState.phase).toBe("recording");
+    session.cancel("draft");
+    expect(commit).not.toHaveBeenCalled();
+    session.dispose();
+  });
+
+  // bottega: Recognition can revise the last phrase. Only the final text belongs in the draft.
+  it("replaces partial results and drops them on cancellation or completion", async () => {
+    vi.useFakeTimers();
+    const commit = vi.fn();
+    let preview: VoiceRecordingSample["preview"] = { stable: "We ", pending: "read" };
+    const { session } = createSession({
+      sampleRecording: () => ({ durationMillis: 450, metering: -20, preview }),
+    });
+    const target = createVoiceInputTarget("draft", () => "Note", commit, { start: 4, end: 4 });
+    try {
+      await session.start(target);
+      expect(session.preview.getSnapshot()).toEqual(preview);
+      preview = { stable: "We ", pending: "write." };
+      vi.advanceTimersByTime(80);
+      expect(session.preview.getSnapshot()).toEqual(preview);
+      // bottega: The recorder can fall back to the saved file while the mic is still open.
+      preview = undefined;
+      vi.advanceTimersByTime(80);
+      expect(session.preview.getSnapshot()).toBeNull();
+      session.cancel("draft");
+      expect(commit).not.toHaveBeenCalled();
+
+      preview = { stable: "", pending: "spoken" };
+      await session.start(target);
+      expect(session.preview.getSnapshot()).toEqual(preview);
+      await session.controller.stop();
+      expect(session.preview.getSnapshot()).toBeNull();
+      expect(commit).toHaveBeenCalledOnce();
+      expect(commit.mock.calls[0]?.[0]).toBe("Note spoken text");
+    } finally {
+      session.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it("holds the screen awake and meters only while recording", async () => {
     vi.useFakeTimers();
     try {

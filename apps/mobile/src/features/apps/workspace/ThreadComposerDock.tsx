@@ -30,6 +30,7 @@ export interface SettledComposerState {
 
 export function ThreadComposerSurface(props: {
   readonly chrome: ComposerChrome;
+  readonly renderContent?: (children: ReactNode) => ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -42,7 +43,7 @@ export function ThreadComposerSurface(props: {
         paddingVertical: props.chrome.paddingVertical,
       }}
     >
-      {props.children}
+      {props.renderContent ? props.renderContent(props.children) : props.children}
     </ComposerSurface>
   );
 }

@@ -65,7 +65,16 @@ class GoogleVoiceTranscriberTest {
         for (text in trailing) emit(SpeechRecognizerResponse.PartialTextResponse(text))
         emit(SpeechRecognizerResponse.CompletedResponse)
       }
-      assertEquals(expected, collectGoogleVoiceTranscript(responses))
+      // bottega: A partial replaces the previous hypothesis and keeps the final word spacing.
+      val previews = mutableListOf<Pair<String, String>>()
+      val result = collectGoogleVoiceTranscript(responses) { stable, pending ->
+        previews.add(stable to pending)
+      }
+      assertEquals(expected, result)
+      assertEquals("" to "Unfinished hypothesis", previews.first())
+      val (stable, pending) = previews.last()
+      assertEquals(expected, stable + pending)
+      assertEquals(trailing.lastOrNull().orEmpty().trim(), pending.trim())
     }
     val incomplete = runCatching {
       collectGoogleVoiceTranscript(

@@ -2992,6 +2992,7 @@
     ["product"],
     " en esta compilación de la app."
   ],
+  "2e7161b0e595f6ec": "Mantén para hablar",
   "2e7e31ce49484ffa": ["Abre el hilo. Desliza a la izquierda para ver ", ["actions"], "."],
   "2ea75752b27ee653": ["Abrir la conversación sin resolver en ", ["path"]],
   "2ecc9d24e7f62de7": "Esta entrada no es un atajo de teclado válido.",
@@ -11135,6 +11136,7 @@
   "a742b9dbe0d23eb6": "Este ID de solicitud ya se utilizó. Pulsa «Confirmar y crear» para enviar de nuevo.",
   "a7599631c5862e54": "Este mensaje alcanzó el límite de archivos adjuntos.",
   "a759bbcb11b10e8c": [["who"], " respondió ", ["choice"]],
+  "a75ad89be5a008d3": "Suelta para cancelar",
   "a75d7b59cdac8aa8": "Este proveedor aún no ha informado de ningún modelo.",
   "a76918a50ac00025": "Función ausente",
   "a76a071c564dd82b": "Fusionado",
@@ -13975,6 +13977,7 @@
   ],
   "d476966d0432c477": ["Restablecimiento ", ["time"]],
   "d485924edc843cf7": "No se pudo empezar sin proyecto",
+  "d495807013d30fe1": "Desliza hacia arriba para cancelar",
   "d499607681259951": "Vuelve a conectarte para cargar issues.",
   "d49a2e7210b8429e": "Archivar",
   "d4abb271b3db1c3c": "Este adjunto ya no está disponible. Vuelve a adjuntar el archivo.",
