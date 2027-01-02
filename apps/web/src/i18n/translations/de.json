@@ -6236,11 +6236,6 @@
   ],
   "392f151cfaf9c7cc": "Enter speichert den Zitatkommentar; Command/Ctrl+Enter speichert und sendet; Shift+Enter für eine neue Zeile.",
   "3938ffd87b2fa1a5": "Leerzeichenänderungen standardmäßig ausblenden",
-  "393dd3ea657c1ffd": [
-    "Das Relay hat die Verknüpfung abgelehnt: Dieses Konto hat bereits das Maximum von ",
-    ["maxTunnels"],
-    " verwalteten Tunneln. Löse eine Umgebung, um einen freizugeben."
-  ],
   "393deb8708e0e35e": [
     "Verbindung zu ",
     ["connection"],
@@ -13979,15 +13974,6 @@
   "7a561a33e7334fdb": "z. B. iPad im Wohnzimmer",
   "7a5b4572ef7aeae7": "Umgebung umbenennen",
   "7a5d1c9379d91c1d": "Letzte Runde",
-  "7a5edc27b0091f22": [
-    "Das Relay hat die Verknüpfung abgelehnt: Dieses Konto hat bereits das Maximum von ",
-    ["maxTunnels"],
-    " verwalteten Tunneln. Löse eine Umgebung oder verknüpfe ein kostenpflichtiges Bottega-Chat-Konto in deinen Bottega-Connect-Kontoeinstellungen im Web oder auf dem Desktop. Pro hebt das Standardlimit auf ",
-    ["pro"],
-    " an, Premier auf ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Gruppe zurückstellen",
   "7a61b2730cab41ba": "Alle Reviews in den Details ansehen",
   "7a679c7892b828b7": "Der Fehlerbericht konnte nicht in die Zwischenablage kopiert werden.",
@@ -20923,6 +20909,18 @@
   "b9ffed6cd6a28aed": [["label"], "-Konten und -Token"],
   "ba013365eeb16a3c": "Einen Ordner öffnen oder ein Repository klonen",
   "ba0a9d55e0233850": "Die Konto-Anmeldung ist hier nicht verfügbar",
+  "ba1b132b20671d62": [
+    "In diesem Konto kann die Fernsteuerung auf höchstens ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Computer"],
+        "other": [["count"], " Computern"]
+      }
+    ],
+    " eingeschaltet sein. Schalten Sie sie auf einem davon aus und versuchen Sie es erneut."
+  ],
   "ba23dd67ab86b83e": ["Aktion „", ["name"], "“ gelöscht"],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "Die ausgewählten Zellen konnten nicht kopiert werden.",

@@ -6219,11 +6219,6 @@
   ],
   "392f151cfaf9c7cc": "Enter para salvar o comentário da citação; Command/Ctrl+Enter para salvar e enviar; Shift+Enter para nova linha.",
   "3938ffd87b2fa1a5": "Ocultar alterações de espaço em branco por padrão",
-  "393dd3ea657c1ffd": [
-    "O relay recusou o vínculo: esta conta já atingiu o máximo de ",
-    ["maxTunnels"],
-    " túneis gerenciados. Desvincule um ambiente para liberar um."
-  ],
   "393deb8708e0e35e": [
     "Remover a conexão com ",
     ["connection"],
@@ -13920,15 +13915,6 @@
   "7a561a33e7334fdb": "ex.: iPad da sala",
   "7a5b4572ef7aeae7": "Renomear ambiente",
   "7a5d1c9379d91c1d": "Último turno",
-  "7a5edc27b0091f22": [
-    "O relay recusou o vínculo: esta conta já atingiu o máximo de ",
-    ["maxTunnels"],
-    " túneis gerenciados. Desvincule um ambiente ou vincule uma conta paga do Bottega account nas configurações da sua conta do Bottega Connect na web ou no desktop. O Pro aumenta o limite padrão para ",
-    ["pro"],
-    " e o Premier para ",
-    ["premier"],
-    "."
-  ],
   "7a5fe3b80532692e": "Adiar grupo",
   "7a61b2730cab41ba": "Ver todas as revisões nos detalhes",
   "7a679c7892b828b7": "Falha ao copiar o relatório de erro para a área de transferência.",
@@ -20849,6 +20835,18 @@
   "b9ffed6cd6a28aed": ["Contas e token do ", ["label"]],
   "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "ba0a9d55e0233850": "O login da conta não está disponível aqui",
+  "ba1b132b20671d62": [
+    "Esta conta pode ter o controle remoto ativado em até ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computador"],
+        "other": [["count"], " computadores"]
+      }
+    ],
+    ". Desative-o em um deles e tente novamente."
+  ],
   "ba23dd67ab86b83e": ["Ação \"", ["name"], "\" excluída"],
   "ba2773577c0b84a6": "CPU",
   "ba2789c7eafe61e9": "Não foi possível copiar as células selecionadas.",
