@@ -1,7 +1,13 @@
 import { useMessages } from "gt-react-native";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
+// bottega: On-device recorders can include a speech preview in their normal status.
+import {
+  AudioModule,
+  RecordingPresets,
+  type RecorderState,
+  type RecordingStatus,
+} from "expo-audio";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useSyncExternalStore } from "react";
@@ -30,6 +36,8 @@ import {
 import { createLazyVoiceRecorder } from "./lazyVoiceRecorder";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { VoiceInputSession } from "./voiceInputSession";
+// bottega: Only native on-device recorders also return a live recognition preview.
+import type { SpeechPreview } from "../apps/composer/dictation.logic";
 import { createVoiceRecordingPermission } from "./voiceRecordingPermission";
 import {
   cloudVoiceKeysAtom,
@@ -137,7 +145,11 @@ export const voiceInputAtom = Atom.make((get) => {
   const permission = createVoiceRecordingPermission(() => {
     void session.controller.appMovedToBackground();
   });
-  const recorder = createLazyVoiceRecorder({
+  // bottega: File-only destinations return the ordinary Expo recorder status.
+  const recorder = createLazyVoiceRecorder<
+    RecordingStatus,
+    RecorderState & { readonly preview?: SpeechPreview | null }
+  >({
     getDestination: () =>
       session.getSnapshot().rawAudio || registry.get(voiceRouteAtom) !== null
         ? "environment"
@@ -213,9 +225,14 @@ export const voiceInputAtom = Atom.make((get) => {
     },
     deleteRecording: (uri) => new File(uri).delete(),
     sampleRecording: () => {
+      // bottega: Read the hypothesis with the existing audio sample, without another native timer.
       const status = recorder.getStatus();
       return status?.isRecording
-        ? { durationMillis: status.durationMillis, metering: status.metering }
+        ? {
+            durationMillis: status.durationMillis,
+            metering: status.metering,
+            preview: status.preview,
+          }
         : null;
     },
     publishAudioLevels: (levels) => audioLevels.set(levels),

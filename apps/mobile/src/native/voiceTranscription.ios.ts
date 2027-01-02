@@ -1,5 +1,11 @@
 import * as Schema from "effect/Schema";
 import { requireOptionalNativeModule } from "expo";
+// bottega: The on-device bridge can transcribe while the microphone is open.
+import {
+  type LiveAppleSpeech,
+  transcribeLiveSpeech,
+} from "../features/apps/composer/appleDictation";
+import { formatSpeechText } from "../features/apps/composer/dictation.logic";
 import { getNativeLocales, msg } from "gt-react-native";
 import { translatableMessage } from "@t3tools/client-runtime/errors";
 
@@ -11,13 +17,20 @@ import {
   type VoiceTranscriptionOptions,
 } from "@t3tools/client-runtime/voice-input";
 
-interface AppleSpeechModule {
+// bottega: Live capture is optional. A recorder without it still produces a usable file.
+interface AppleSpeechModule extends LiveAppleSpeech {
   isAppleSpeechAvailable?: () => boolean;
   prepareAppleSpeech: (locale: string) => Promise<string | null>;
   transcribeWithAppleSpeech: (uri: string, locale: string) => Promise<string>;
 }
 
 const native = requireOptionalNativeModule<AppleSpeechModule>("T3VoiceTranscription");
+// bottega: Only on-device Apple Speech uses the PCM recorder.
+export function createAppleVoiceRecorder() {
+  return native?.BottegaSpeechRecorder && native.startLive && native.isAppleSpeechAvailable?.()
+    ? new native.BottegaSpeechRecorder()
+    : null;
+}
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
 
 function wrapError(
@@ -80,10 +93,9 @@ async function prepareVoiceTranscription(
     get locale() {
       return locale;
     },
-    start: async (_uri, { signal }) => {
-      await ready(signal);
-      return null;
-    },
+    // bottega: Capture starts while the model loads. A failed stream falls back to the full file.
+    start: async (uri, { signal }) =>
+      transcribeLiveSpeech(native, uri, await ready(signal), signal),
     transcribe: async (uri, options) =>
       transcribeVoiceRecording(native, uri, await ready(options.signal), options),
   };
@@ -143,7 +155,8 @@ async function transcribeVoiceRecording(
     throwIfVoiceTranscriptionAborted(signal);
     const text = await native.transcribeWithAppleSpeech(uri, locale);
     throwIfVoiceTranscriptionAborted(signal);
-    return text;
+    // bottega: File fallback and streaming use the same punctuation spacing.
+    return formatSpeechText(text);
   } catch (error) {
     throwIfVoiceTranscriptionAborted(signal);
     throw wrapError("transcription-failed", msg("Voice transcription failed."), error);

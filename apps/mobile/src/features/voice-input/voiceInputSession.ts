@@ -10,6 +10,12 @@ import {
 
 import { normalizeVoiceInputDecibels, VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { resolvePendingDictationSend } from "./voiceInputPresentation";
+// bottega: Only the active dictation panel needs partial speech results.
+import {
+  beginHeldDictation,
+  DictationPreview,
+  type SpeechPreview,
+} from "../apps/composer/dictation.logic";
 
 const VOICE_METERING_INTERVAL_MS = 80;
 const NO_SPEECH_NOTE_MS = 2_500;
@@ -43,6 +49,8 @@ export type VoiceInputSnapshot = {
 };
 
 export type VoiceRecordingSample = {
+  // bottega: File-only transcribers have no interim text.
+  readonly preview?: SpeechPreview | null | undefined;
   readonly durationMillis: number;
   readonly metering: number | undefined;
 };
@@ -92,6 +100,8 @@ export function createVoiceInputTarget(
  * side effects (keep-awake, metering) and publishes what the UI renders.
  */
 export class VoiceInputSession {
+  // bottega: Use a separate subscription to avoid re-rendering the feed as words arrive.
+  readonly preview = new DictationPreview();
   readonly controller: VoiceInputController;
   private readonly dependencies: VoiceInputSessionDependencies;
   private target: VoiceInputTarget | null = null;
@@ -226,6 +236,11 @@ export class VoiceInputSession {
     if (ownerKey !== null && this.ownerKey === ownerKey) this.controller.cancel();
   }
 
+  // bottega: Bind the release to this take, even if the same draft records again.
+  beginHold(ownerKey: string, start: () => void) {
+    return beginHeldDictation(this.controller, () => this.target, ownerKey, start);
+  }
+
   // The first visible note starts the deadline. Moving between the composer and pill
   // must not restart it or announce the same result twice.
   showSilenceNote(): boolean {
@@ -286,6 +301,10 @@ export class VoiceInputSession {
   }
 
   private handleStateChange(state: VoiceInputState): void {
+    // bottega: Keep the last preview visible while finalizing, never across recordings.
+    if (state.phase === "idle" || state.phase === "error" || state.phase === "preparing") {
+      this.preview.update(null);
+    }
     if (this.silenceTimer !== undefined && this.snapshot.state !== state) {
       clearTimeout(this.silenceTimer);
       this.silenceTimer = undefined;
@@ -341,6 +360,8 @@ export class VoiceInputSession {
     if (this.controller.currentState.phase !== "recording") return;
     const sample = this.dependencies.sampleRecording();
     if (!sample) return;
+    // bottega: The native recorder replaces its hypothesis as recognition progresses.
+    this.preview.update(sample.preview ?? null);
 
     const level = normalizeVoiceInputDecibels(sample.metering);
     if (level !== 0 || this.audioLevels.some((sample) => sample !== 0)) {

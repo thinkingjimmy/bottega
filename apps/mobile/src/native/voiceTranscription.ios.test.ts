@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   isAvailable: vi.fn<() => boolean>(),
   prepare: vi.fn<(locale: string) => Promise<string | null>>(),
   transcribe: vi.fn<(uri: string, locale: string) => Promise<string>>(),
+  // bottega: Some devices need the file path after a live start.
+  live: vi.fn<(uri: string, locale: string) => Promise<string | null>>(),
+  cancelLive: vi.fn<(uri: string) => void>(),
   preferredLanguages: [] as ReadonlyArray<string>,
 }));
 
@@ -20,6 +23,9 @@ vi.mock("expo", () => ({
     isAppleSpeechAvailable: mocks.isAvailable,
     prepareAppleSpeech: mocks.prepare,
     transcribeWithAppleSpeech: mocks.transcribe,
+    // bottega: Exercise live results through the same recording lifecycle.
+    startLive: mocks.live,
+    cancelLive: mocks.cancelLive,
   }),
 }));
 
@@ -86,6 +92,8 @@ beforeEach(() => {
   useLanguages([], "sv-SE");
   mocks.isAvailable.mockReturnValue(true);
   mocks.prepare.mockResolvedValue("sv-SE");
+  // bottega: A missing live result falls back to the saved file.
+  mocks.live.mockResolvedValue(null);
   mocks.transcribe.mockResolvedValue("Hej världen.");
 });
 
@@ -94,6 +102,15 @@ afterEach(() => {
 });
 
 describe("getLocalVoiceTranscriber", () => {
+  // bottega: A Chinese speech model can insert ASCII spaces before full-width punctuation.
+  it("preserves word spacing but fits Chinese punctuation against the preceding word", async () => {
+    mocks.live.mockResolvedValue("Design review \uFF0Cnext week \u3002");
+    const dictation = createDictation();
+    await dictation.controller.start();
+    await dictation.controller.stop();
+    expect(dictation.commits).toEqual(["Design review\uFF0Cnext week\u3002"]);
+  });
+
   it.each([
     {
       case: "the app locale when the device list is unavailable",
@@ -124,6 +141,29 @@ describe("getLocalVoiceTranscriber", () => {
     expect(await transcribeOnce()).toEqual({ text: "Hej världen.", locale });
     expect(mocks.prepare.mock.calls.map(([candidate]) => candidate)).toEqual(tried);
     expect(mocks.transcribe).toHaveBeenCalledWith("file:///voice.m4a", locale);
+  });
+
+  // bottega: A successful stream must not trigger a second file transcription.
+  it("commits a live result once and ignores a late result after cancellation", async () => {
+    const pending = Promise.withResolvers<string>();
+    const listening = Promise.withResolvers<void>();
+    mocks.live.mockImplementationOnce(() => {
+      listening.resolve();
+      return pending.promise;
+    });
+    const cancelled = createDictation();
+    await cancelled.controller.start();
+    await listening.promise;
+    cancelled.controller.cancel();
+    pending.resolve("Cancelled.");
+    expect(mocks.cancelLive).toHaveBeenCalledWith(cancelled.recorder.uri);
+    const kept = createDictation();
+    mocks.live.mockResolvedValue("Final.");
+    await kept.controller.start();
+    await kept.controller.stop();
+    expect(kept.commits).toEqual(["Final."]);
+    expect(cancelled.commits).toEqual([]);
+    expect(mocks.transcribe).not.toHaveBeenCalled();
   });
 
   it("records while Apple prepares its speech model and transcribes once it is ready", async () => {

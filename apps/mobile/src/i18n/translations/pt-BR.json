@@ -2995,6 +2995,7 @@
   "2e62b451b5a37d4a": ["Misto · não conectado em ", ["environment"]],
   "2e694fc04d46f45a": "O Open VSX retornou uma resposta ilegível.",
   "2e6a07a7d9171845": ["As notificações exigem ", ["product"], " nesta build do app."],
+  "2e7161b0e595f6ec": "Segure para falar",
   "2e7e31ce49484ffa": [
     "Abre a thread. Deslize para a esquerda para ver as ações ",
     ["actions"],
@@ -11122,6 +11123,7 @@
   "a742b9dbe0d23eb6": "Este ID de solicitação já foi usado. Toque em Confirmar e criar para enviar novamente.",
   "a7599631c5862e54": "Esta mensagem atingiu o limite de anexos.",
   "a759bbcb11b10e8c": [["who"], " respondeu ", ["choice"]],
+  "a75ad89be5a008d3": "Solte para cancelar",
   "a75d7b59cdac8aa8": "Nenhum modelo informado por este provedor ainda.",
   "a76918a50ac00025": "Funcionalidade ausente",
   "a76a071c564dd82b": "Mesclado",
@@ -13963,6 +13965,7 @@
   ],
   "d476966d0432c477": ["Redefinição ", ["time"]],
   "d485924edc843cf7": "Não foi possível começar sem projeto",
+  "d495807013d30fe1": "Deslize para cima para cancelar",
   "d499607681259951": "Reconecte para carregar as issues.",
   "d49a2e7210b8429e": "Arquivar",
   "d4abb271b3db1c3c": "Este anexo não está mais disponível. Anexe o arquivo novamente.",

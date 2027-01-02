@@ -3006,6 +3006,7 @@
   "2e62b451b5a37d4a": ["Mixte · non connecté sur ", ["environment"]],
   "2e694fc04d46f45a": "Open VSX a renvoyé une réponse illisible.",
   "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
+  "2e7161b0e595f6ec": "Maintenir pour parler",
   "2e7e31ce49484ffa": [
     "Ouvre le fil. Balayez vers la gauche pour afficher les actions ",
     ["actions"],
@@ -11173,6 +11174,7 @@
   "a742b9dbe0d23eb6": "Cet identifiant de demande a déjà été utilisé. Appuyez sur « Confirmer et créer » pour renvoyer.",
   "a7599631c5862e54": "Ce message a atteint la limite de pièces jointes.",
   "a759bbcb11b10e8c": [["who"], " a répondu ", ["choice"]],
+  "a75ad89be5a008d3": "Relâcher pour annuler",
   "a75d7b59cdac8aa8": "Aucun modèle signalé pour ce fournisseur pour l’instant.",
   "a76918a50ac00025": "Fonctionnalité manquante",
   "a76a071c564dd82b": "Fusionnée",
@@ -14009,6 +14011,7 @@
   ],
   "d476966d0432c477": ["Réinitialisation ", ["time"]],
   "d485924edc843cf7": "Impossible de démarrer sans projet",
+  "d495807013d30fe1": "Glisser vers le haut pour annuler",
   "d499607681259951": "Reconnectez-vous pour charger les tickets.",
   "d49a2e7210b8429e": "Archiver",
   "d4abb271b3db1c3c": "Cette pièce jointe n’est plus disponible. Joignez à nouveau le fichier.",
