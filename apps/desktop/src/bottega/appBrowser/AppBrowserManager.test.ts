@@ -659,6 +659,47 @@ it("routes mouse navigation to the guest and only closes a detail after its hist
   manager.dispose();
 });
 
+it("routes Back from the X post header through the visible detail without enabling recording", () => {
+  const owner = makeFakeWebContents(1);
+  const detail = makeFakeWebContents(2, "https://x.com/sky/status/42");
+  const manager = createAppBrowserManager({
+    resolveWebContents: (id) => (id === 1 ? owner.contents : detail.contents),
+    resolveWindowFromWebContents: () => makeFakeWindow().win,
+  });
+  const session = { sessionId: "x", ownerWebContentsId: 1 };
+  manager.createSession({
+    ...session,
+    environmentId: "env",
+    profileId: "default",
+    incognito: false,
+    manifest: {
+      origin: "https://x.com",
+      startPath: "/home",
+      detailPaths: ["/{handle}/status/{digits}"],
+    },
+  });
+  manager.registerWebview({ ...session, role: "detail", webContentsId: 2 });
+  const show = (contentVisible: boolean) =>
+    manager.setObserveState({
+      ...session,
+      flags: { granted: false, paused: true, contentVisible, hostOnline: true, subscribed: false },
+    });
+  const back = () => manager.handleGuestObserveEvent(2, { kind: "post-back" });
+  show(false);
+  expect(back()).toBe(false);
+  expect(show(true).active).toBe(false);
+  const history = detail.contents.navigationHistory;
+  vi.spyOn(history, "canGoBack").mockReturnValueOnce(true);
+  expect(back()).toBe(true);
+  expect(history.goBack).toHaveBeenCalledOnce();
+  expect(back()).toBe(true);
+  expect(owner.sent.at(-1)?.args[0]).toMatchObject({ sessionId: "x", closeDetail: true });
+  detail.setUrl("https://x.com/sky");
+  expect(back()).toBe(false);
+  expect(detail.contents.setAudioMuted).not.toHaveBeenCalledWith(false);
+  manager.dispose();
+});
+
 it("isolates offline images by App scope and evicts older previews when the cache fills", () => {
   const store = createPreviewStore(":memory:", 80);
   const bytes = Buffer.from("RIFF0000WEBPVP8 Test");

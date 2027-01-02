@@ -454,19 +454,49 @@ it.each([
     applyRetentionPolicy: unavailable,
     deleteDataset: unavailable,
   };
-  await using _screen = await render(
+  const surface = (inline: boolean) => (
     <ToastProvider>
       <SidebarProvider>
         <SpaceAppDataPageView
           dataId={dataId}
           environmentId={envId}
           initialTableId={likes.tableId}
+          inBase={inline}
           backend={backend}
           onBack={() => {}}
         />
       </SidebarProvider>
-    </ToastProvider>,
+    </ToastProvider>
   );
+  await using screen = await render(surface(true));
+  await expect.element(page.getByText(title, { exact: true })).toBeVisible();
+  expect(read).not.toHaveBeenCalled();
+  expect(page.getByRole("table").elements()).toHaveLength(0);
+  if (appId === "x-reader") {
+    expect(page.getByRole("button", { name: "Delete row" }).elements()).toHaveLength(0);
+  } else {
+    await userEvent.click(page.getByRole("button", { name: "Delete row" }));
+    await expect.element(page.getByRole("dialog").getByText("First saved entry")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(page.getByRole("table").elements()).toHaveLength(0);
+
+    // The same primary key can identify a different row by the time the dialog reopens.
+    const pending = Promise.withResolvers<ProjectDbQueryResult>();
+    read.mockReturnValueOnce(pending.promise);
+    await userEvent.click(page.getByRole("button", { name: "Delete row" }));
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Delete row" }).elements()).toHaveLength(0);
+    pending.resolve({
+      rows: [{ ...rowsResponse.rows[0], title: "Replacement entry" }],
+      hasMore: false,
+    });
+    await expect.element(dialog.getByText("Replacement entry")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
+  }
+  await screen.rerender(surface(false));
   await expect.element(page.getByText("First saved entry")).toBeVisible();
   await expect.element(page.getByText(title, { exact: true })).toBeVisible();
   for (const name of ["Delete row", "Clear data"]) {

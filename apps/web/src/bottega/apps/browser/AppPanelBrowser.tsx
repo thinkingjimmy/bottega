@@ -8,7 +8,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { DesktopPreviewTabState } from "@t3tools/contracts/ipc";
 import { resolveAddressBarInput, resolveSearchUrlTemplate } from "@t3tools/shared/preview";
 import { T, useGT } from "gt-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { acquireDesktopTab } from "~/browser/desktopTabLifetime";
 import { usePreviewWebviewConfig } from "~/browser/previewWebviewConfigState";
 import { PreviewChromeRow } from "~/components/preview/PreviewChromeRow";
@@ -41,6 +41,7 @@ export function AppPanelBrowser({
   profileId,
   initialUrl,
   active,
+  workspaceActive = true,
   onTitle,
   onOpen,
 }: {
@@ -49,6 +50,7 @@ export function AppPanelBrowser({
   profileId: string;
   initialUrl: string;
   active: boolean;
+  workspaceActive?: boolean;
   onTitle: (title: string) => void;
   onOpen: (url: string, background: boolean) => void;
 }) {
@@ -85,6 +87,17 @@ export function AppPanelBrowser({
       unsubscribe();
     };
   }, [id]);
+  const mutedByWorkspace = useRef(false);
+  const muted = state?.audioMuted;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Mute the native tab while hidden and preserve the user's mute choice.
+  useLayoutEffect(() => {
+    const bridge = appPreviewBridge;
+    if (!bridge || muted === undefined) return;
+    // Registration or an earlier unmute can arrive after the next switch away.
+    if (workspaceActive ? !mutedByWorkspace.current : muted) return;
+    mutedByWorkspace.current = !workspaceActive;
+    void bridge.setAudioMuted(id, !workspaceActive).catch(() => {});
+  }, [id, muted, workspaceActive]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Focus the address bar when a blank tab becomes active.
   useEffect(() => {
     if (active && !url) input.current?.focus();

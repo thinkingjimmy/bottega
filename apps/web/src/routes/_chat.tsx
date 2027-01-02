@@ -1,3 +1,5 @@
+// bottega: Keep the installed App guest in a stable DOM position between workspace routes.
+import { InstalledAppHost } from "~/bottega/apps/InstalledAppHost";
 // bottega: Groups own their canvas and survive member navigation.
 import { GroupWorkspaceRoute } from "~/bottega/panel/GroupWorkspaceRoute";
 import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
@@ -43,6 +45,8 @@ function ChatRouteLayout() {
           <Outlet />
         )}
         {modalOpen ? <Outlet /> : null}
+        {/* bottega: Keep the desktop browser alive when the outlet changes. */}
+        <InstalledAppHost />
       </div>
       <GlobalVoiceInputIndicator hidden={modalOpen && !settingsOpen} />
     </>
