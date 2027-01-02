@@ -266,9 +266,14 @@ export const backfillVerifiedHttpsDescriptor = Effect.fn(
   }
 });
 
+/** A host that checks revocations, and a tunnel that this device has not used with this login. */
+const isTunnelUnchecked = (token: TokenStore.RemoteDpopAccessToken) =>
+  token.connectCheckedAt !== undefined && token.verifiedConnectOrigin === undefined;
+
 /**
- * Whether an expired or soon-to-expire cached Connect token is eligible for direct 1-RTT
- * renewal against its known HTTPS tunnel before falling back to Clerk + Relay.
+ * Whether an expired or soon-to-expire cached Connect token is eligible for direct renewal against
+ * its HTTPS tunnel before falling back to Clerk + Relay. A tunnel that was never used is checked
+ * before the token is sent to it.
  */
 export function canAttemptDirectConnectRenewal(
   cached: Option.Option<TokenStore.RemoteDpopAccessToken>,
@@ -293,11 +298,10 @@ export function canAttemptDirectConnectRenewal(
     origin === undefined ||
     (token.verifiedConnectOrigin !== undefined && token.verifiedConnectOrigin !== origin) ||
     ((input.learned || token.connectCheckedAt !== undefined) &&
-      (token.verifiedConnectOrigin !== origin ||
-        !token.signInId ||
+      (!token.signInId ||
         token.connectCheckedAt === undefined ||
         !Number.isFinite(Date.parse(token.connectCheckedAt)) ||
-        canReuseCachedRelayDescriptor(token) === undefined))
+        (!isTunnelUnchecked(token) && canReuseCachedRelayDescriptor(token) === undefined)))
   ) {
     return undefined;
   }
@@ -309,7 +313,7 @@ export function canAttemptDirectConnectRenewal(
  * Only a transport failure permits use of the unexpired token if relay bootstrap also fails.
  * Propagates explicit host Connect refusals (signed_out / disconnected) immediately.
  */
-export const tryDirectConnectTokenRenewal = Effect.fn(
+const tryDirectConnectTokenRenewal = Effect.fn(
   "bottega.connectFastPath.tryDirectConnectTokenRenewal",
 )(function* <E>(input: {
   readonly cached: TokenStore.RemoteDpopAccessToken;
@@ -382,6 +386,45 @@ export const tryDirectConnectTokenRenewal = Effect.fn(
     ...(cachedDescriptor !== undefined ? { descriptor: cachedDescriptor } : {}),
   };
 });
+
+/**
+ * Renews through the token's HTTPS tunnel. The relay named that address and TLS proves it, but a
+ * device that only used the LAN has not seen which computer answers there. So its descriptor is
+ * read first, without the token, and the renewed token keeps the result.
+ */
+export const renewThroughConnectTunnel = Effect.fnUntraced(
+  function* <E>(
+    input: Parameters<typeof tryDirectConnectTokenRenewal<E>>[0] & {
+      readonly fetchDescriptor: (
+        httpBaseUrl: string,
+      ) => Effect.Effect<ExecutionEnvironmentDescriptor, ConnectionAttemptError>;
+    },
+  ): Effect.fn.Return<ConnectRenewalResult, ConnectionAttemptError | E> {
+    if (!isTunnelUnchecked(input.cached)) return yield* tryDirectConnectTokenRenewal(input);
+    const origin = connectTunnelOrigin(input.cached.endpoint);
+    const answer = yield* input.fetchDescriptor(input.cached.endpoint.httpBaseUrl).pipe(
+      Effect.provideService(FetchHttpClient.RequestInit, {
+        redirect: "error",
+        cache: "no-store",
+      }),
+      Effect.option,
+    );
+    if (Option.isNone(answer)) return "unreachable";
+    const cached = new TokenStore.RemoteDpopAccessToken({
+      ...input.cached,
+      descriptor: answer.value,
+      ...(origin ? { verifiedConnectOrigin: origin } : {}),
+    });
+    if (canReuseCachedRelayDescriptor(cached) === undefined) return "bootstrap";
+    return yield* tryDirectConnectTokenRenewal({ ...input, cached });
+  },
+  (renewal) =>
+    // The check and the renewal share the one wait that a route walk allows.
+    renewal.pipe(
+      Effect.timeoutOption(DIRECT_CONNECT_RENEWAL_TIMEOUT_MS),
+      Effect.map(Option.getOrElse(() => "unreachable" as const)),
+    ),
+);
 
 /**
  * Recovers once from a direct-header DPoP WebSocket upgrade transport failure:
