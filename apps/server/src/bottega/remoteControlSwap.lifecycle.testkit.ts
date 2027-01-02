@@ -74,6 +74,7 @@ const connected: ManagedEndpointRuntime.ConnectorFacts = {
   origin: null,
   protocol: "quic",
   connectedOrConfiguredAt: Effect.succeed(0),
+  tunnelChanged: Effect.succeed(false),
 };
 const PUBLIC_ADDRESS = `https://${connected.hostname}/.well-known/t3/environment`;
 const isConfirm = (request: HttpClientRequest.HttpClientRequest) =>
