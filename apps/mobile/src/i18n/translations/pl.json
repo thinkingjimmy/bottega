@@ -9710,6 +9710,7 @@
     "."
   ],
   "8e204ff0a93b163a": "Poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
+  "8e3e6bd3bbe9df52": ["Może używać: ", ["computer"]],
   "8e4409d2062d8f3d": "Nie udało się uzyskać tam kodu parowania",
   "8e44c311b0060c14": "Nie przeszła",
   "8e52844c1ee827e5": ["Połączenie z ", ["host"], " nieoczekiwanie nie powiodło się."],
@@ -12216,6 +12217,7 @@
   "adcd37a924a1963c": "Rozpocznij oprowadzanie",
   "ade298c5abfaf274": "Pozostało w subskrypcji",
   "ade9e61c4ba82bd0": "Projekt",
+  "adef1f5a216b3d2b": [["device"], " – zalogowano na Twoje konto"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -13898,7 +13900,6 @@
   "c5f3c59f030f5efb": "Nie udało się ponownie wygenerować tytułu wątku.",
   "c601a451642efad7": ["Zatrzymywanie agenta ", ["label"]],
   "c60676440f8e2566": "Mógł tam zostać usunięty.",
-  "c6073241d3f29c10": ["Logowanie z nowego urządzenia na komputerze ", ["computer"]],
   "c6132779c1e7afef": "Prosi model o kilka słów",
   "c61cc5c2f6e0f609": [
     "Faza ",
@@ -15545,6 +15546,18 @@
   "dc00611d101531f3": "Przenieś w górę i Przenieś w dół zmieniają kolejność w tej sekcji. Pozostałe działania przenoszą między sekcjami.",
   "dc0b6c3b3e9d9c2c": "zmniejszanie",
   "dc0e44a1bcde38ca": ["Przeszukano pliki ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Może używać ", ["count"], " komputera"],
+        "few": ["Może używać ", ["count"], " komputerów"],
+        "many": ["Może używać ", ["count"], " komputerów"],
+        "other": ["Może używać ", ["count"], " komputera"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "To połączenie nie może zmieniać ustawień na ",
     {
@@ -16933,7 +16946,6 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Wyczyść filtry",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
-  "edce71466fb7d6f9": [["device"], " po raz pierwszy łączy się z komputerem ", ["computer"]],
   "ede7243a4d410419": "Nie wczytano jeszcze nieprzejrzanych plików",
   "edfb4e1dda239c75": [
     "Ta sesja może wyświetlać dostawców ",

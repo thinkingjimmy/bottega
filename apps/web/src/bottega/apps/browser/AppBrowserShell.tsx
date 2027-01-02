@@ -8,6 +8,7 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AppRuntimeError,
+  matchBrowserPathTemplate,
   type AppBrowserCapabilities,
   type AppBrowserManifest,
   type AppBrowserState,
@@ -23,6 +24,8 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   GlobeIcon,
+  HistoryIcon,
+  HouseIcon,
   LogInIcon,
   PauseIcon,
   PlayIcon,
@@ -33,12 +36,14 @@ import {
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
   type ComponentProps,
 } from "react";
+import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { useBrowserDefaults } from "../../../browser/browserDefaults";
 import { Button } from "../../../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../../components/ui/menu";
@@ -68,6 +73,8 @@ import {
 const APP_BROWSER_WEBVIEW_NAME_PREFIX = "bottega-app-browser:";
 
 interface ElectronWebviewElement extends HTMLElement {
+  setAudioMuted?: (muted: boolean) => void;
+  isAudioMuted?: () => boolean;
   getWebContentsId?: () => number;
 }
 
@@ -76,6 +83,7 @@ export interface AppBrowserShellProps {
   readonly manifest: AppBrowserManifest;
   readonly environmentId: EnvironmentId;
   readonly active?: boolean;
+  readonly workspaceActions?: ReactNode;
   readonly projectBound?: boolean;
   readonly frame?: ComponentProps<typeof AppPaneLayout>["frame"];
 
@@ -92,6 +100,7 @@ export function AppBrowserShell({
   environmentId,
   hostOnline,
   active = true,
+  workspaceActions,
   projectBound = false,
   renderAppFrame,
   frame,
@@ -124,6 +133,8 @@ export function AppBrowserShell({
   const [detailGate] = useState(() => createDetailInteractionGate());
 
   const pane = useAppPane(app, environmentId);
+  const unifiedHeader = workspaceActions !== undefined;
+  const returnToHistory = useRef<{ maximized: boolean } | null>(null);
   const visible = useAppVisibility(shellRef);
   const appVisible = active && visible;
   const contentVisible = appVisible && !pane.covered;
@@ -211,13 +222,19 @@ export function AppBrowserShell({
     viewOpen,
     detailOpen: detailUrl !== null,
     panelOpen,
-    canGoBack: primaryNav?.canGoBack ?? false,
-    canGoForward: primaryNav?.canGoForward ?? false,
+    canGoBack: Boolean(detailUrl || primaryNav?.canGoBack),
+    canGoForward: (detailUrl ? detailNav : primaryNav)?.canGoForward ?? false,
     status,
     capabilities,
   };
 
   const handleCloseDetail = async () => {
+    if (returnToHistory.current) {
+      pane.maximize(returnToHistory.current.maximized);
+      returnToHistory.current = null;
+      pane.select("pin-0");
+      pane.setOpen(true);
+    }
     queuedDetail.current = null;
     pendingOpen.current = null;
     setDetailUrl(null);
@@ -265,6 +282,7 @@ export function AppBrowserShell({
     }
   };
 
+  const isActive = useEffectEvent(() => active);
   const onLink = useEffectEvent(async (event: DesktopAppBrowserExternalLinkEvent) => {
     if (!viewOpen || !contentVisible) return;
     if (event.closeDetail) {
@@ -294,7 +312,8 @@ export function AppBrowserShell({
 
     const sessionManifest = JSON.parse(manifestSignature) as AppBrowserManifest;
     const stopObserve = desktop.onObserveEvent((payload) => {
-      if (payload.sessionId !== sessionId) return;
+      if (payload.sessionId !== sessionId || (!isActive() && payload.event.kind !== "reset"))
+        return;
       if (payload.event.kind === "opened") {
         if (!canConfirmVisit()) return;
         const ticket = pendingOpen.current;
@@ -383,7 +402,7 @@ export function AppBrowserShell({
   }, [appScope, desiredSessionKey, environmentId, manifestSignature, profileId, sessionId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Sync observe gate state to Electron main process whenever consent, pause, panel, subscription, or session epoch changes.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const desktop = window.desktopBridge?.appBrowser;
     if (!desktop || !sessionReady || sessionEpoch === 0) return;
     if (!canStartVisit || !contentVisible) pendingOpen.current = null;
@@ -425,7 +444,7 @@ export function AppBrowserShell({
         message: "This path is outside the App's declared detail paths.",
       });
     }
-    if (grant.view !== "granted") {
+    if (!active || grant.view !== "granted") {
       throw new AppRuntimeError({
         code: "NOT_GRANTED",
         message: "Site viewing has not been granted.",
@@ -439,7 +458,10 @@ export function AppBrowserShell({
       });
     }
     setPendingDetailPath(null);
-    if (pane.covered) closePanel();
+    if (pane.covered) {
+      if (unifiedHeader) returnToHistory.current = { maximized: pane.maximized };
+      closePanel();
+    }
     await openPost(targetUrl);
     shellRef.current?.focus();
   };
@@ -560,9 +582,43 @@ export function AppBrowserShell({
     };
   }, [config, detailUrl, sessionId, viewOpen]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Hidden guests can finish attaching after the route changes.
+  useLayoutEffect(() => {
+    if (active) return;
+    detailGate.clear();
+    if (!viewOpen) return;
+    const guests = [primaryWebviewRef.current, detailUrl ? detailWebviewRef.current : null];
+    const restore = guests.map((guest) => {
+      if (!guest?.setAudioMuted) return;
+      let mutedHere = false;
+      const mute = () => {
+        try {
+          if (!guest.isAudioMuted?.()) {
+            guest.setAudioMuted?.(true);
+            mutedHere = true;
+          }
+        } catch {
+          // Electron only accepts audio commands after dom-ready.
+        }
+      };
+      guest.addEventListener("dom-ready", mute);
+      mute();
+      return () => {
+        guest.removeEventListener("dom-ready", mute);
+        if (!mutedHere || !guest.isConnected) return;
+        try {
+          guest.setAudioMuted?.(false);
+        } catch {
+          // A discarded renderer may lose its webContents before the element disconnects.
+        }
+      };
+    });
+    return () => restore.forEach((unmute) => unmute?.());
+  }, [active, detailGate, detailUrl, viewOpen]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Listen to window blur to record a host-verified one-time interaction token when focus enters the panel iframe.
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!active || !panelOpen) return;
     const onWindowBlur = () => {
       if (panelRef.current && panelRef.current.contains(document.activeElement)) {
         detailGate.recordUserInteraction(Date.now());
@@ -572,7 +628,7 @@ export function AppBrowserShell({
     return () => {
       window.removeEventListener("blur", onWindowBlur);
     };
-  }, [detailGate, panelOpen]);
+  }, [active, detailGate, panelOpen]);
 
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented || !active || !visible) return;
@@ -598,36 +654,285 @@ export function AppBrowserShell({
     primaryNav?.hostname || URL.parse(manifest.origin)?.hostname || manifest.origin;
   const detailHostname =
     detailNav?.hostname || (detailUrl ? URL.parse(detailUrl)?.hostname : "") || verifiedHostname;
+  // An authorized detail guest can report a confirmed interaction, never a timeline snapshot.
+  const detailLocation = detailUrl ? URL.parse(detailNav?.url ?? detailUrl) : null;
+  const actionsOnly =
+    unifiedHeader &&
+    canStartVisit &&
+    contentVisible &&
+    manifest.observe?.interactions &&
+    detailLocation?.origin === manifest.origin &&
+    manifest.observe.allowedLinks.some((pattern) =>
+      matchBrowserPathTemplate(pattern, detailLocation.pathname),
+    );
   const statusBadgeText = (() => {
     if (!manifest.observe) return gt`Browse only`;
     if (incognito) return gt`Incognito · Not recording`;
     if (capabilities.observe !== "granted") return gt`Not recording`;
     if (!effectiveHostOnline) return gt`Paused (host offline)`;
+    if (actionsOnly) return gt`Actions only`;
     if (paused || !contentVisible || detailUrl || !windowFocused || !subscribed) return gt`Paused`;
     if (!inObserveScope) return gt`Not recorded on this page`;
     return gt`Recording`;
   })();
 
   const statusTextClass =
-    status === "active"
+    status === "active" || actionsOnly
       ? "text-success-foreground"
       : status === "offline"
         ? "text-warning-foreground"
         : "text-muted-foreground";
 
   const statusDotClass =
-    status === "active"
+    status === "active" || actionsOnly
       ? "bg-success"
       : status === "offline"
         ? "bg-warning"
         : "bg-muted-foreground/60";
+
+  function goHome() {
+    returnToHistory.current = null;
+    if (pane.covered) closePanel();
+    if (detailUrl) void handleCloseDetail();
+    if (primaryNav && URL.parse(primaryNav.url)?.pathname !== manifest.startPath) {
+      void window.desktopBridge?.appBrowser?.navigate({
+        sessionId,
+        role: "primary",
+        url: primaryStartUrl,
+      });
+    }
+  }
+
+  const toolbar = (
+    <div
+      data-app-browser-toolbar=""
+      className={cn(
+        "flex shrink-0 items-center text-xs",
+        unifiedHeader
+          ? "@container min-w-0 flex-1 gap-0.5 [&_button]:[-webkit-app-region:no-drag]"
+          : "h-10 gap-1.5 border-b border-border/70 bg-background px-2.5",
+      )}
+    >
+      {unifiedHeader && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={gt`Home`}
+            title={gt`Home`}
+            onClick={goHome}
+            disabled={!viewOpen}
+          >
+            <HouseIcon className="size-4" />
+            <span className="hidden @[390px]:inline">{gt`Home`}</span>
+          </Button>
+          <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+        </>
+      )}
+      {grant.view === "granted" ? (
+        <>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt`Back`}
+            disabled={!detailUrl && !primaryNav?.canGoBack}
+            onClick={() =>
+              detailUrl && !detailNav?.canGoBack
+                ? void handleCloseDetail()
+                : void window.desktopBridge?.appBrowser?.goBack({
+                    sessionId,
+                    role: detailUrl ? "detail" : "primary",
+                  })
+            }
+          >
+            <ArrowLeftIcon className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt`Forward`}
+            disabled={!(detailUrl ? detailNav : primaryNav)?.canGoForward}
+            onClick={() =>
+              void window.desktopBridge?.appBrowser?.goForward({
+                sessionId,
+                role: detailUrl ? "detail" : "primary",
+              })
+            }
+          >
+            <ArrowRightIcon className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt`Reload`}
+            onClick={() => {
+              pendingOpen.current = null;
+              void window.desktopBridge?.appBrowser?.reload({
+                sessionId,
+                role: detailUrl ? "detail" : "primary",
+              });
+            }}
+          >
+            <RotateCwIcon className="size-3.5" />
+          </Button>
+
+          {!unifiedHeader && (
+            <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-foreground">
+              <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <span data-app-browser-hostname="" className="truncate font-medium">
+                {verifiedHostname}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="truncate text-muted-foreground">{profileLabel}</span>
+            </div>
+          )}
+
+          <div className="flex-1" />
+
+          {/* Host-rendered status & control menu */}
+          <Menu key={active ? "active" : "hidden"}>
+            <MenuTrigger
+              render={
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  aria-label={statusBadgeText}
+                  title={statusBadgeText}
+                  data-app-browser-status={status}
+                />
+              }
+            >
+              <span className={cn("inline-flex items-center gap-1.5 font-medium", statusTextClass)}>
+                <span className={cn("size-1.5 rounded-full", statusDotClass)} />
+                <span
+                  className={unifiedHeader ? "hidden max-w-40 truncate @[460px]:inline" : undefined}
+                >
+                  {statusBadgeText}
+                </span>
+                <ChevronDownIcon className="size-3 opacity-70" />
+              </span>
+            </MenuTrigger>
+            <MenuPopup align="end">
+              {unifiedHeader && (
+                <>
+                  <div className="max-w-64 truncate px-2 py-1 text-xs text-muted-foreground">
+                    {detailUrl ? detailHostname : verifiedHostname} · {profileLabel}
+                  </div>
+                  {actionsOnly && (
+                    <p className="max-w-64 px-2 py-1 text-xs text-muted-foreground">
+                      <T>
+                        When signed in, only posts you open, like or bookmark are recorded here.
+                      </T>
+                    </p>
+                  )}
+                  <MenuSeparator />
+                </>
+              )}
+              {manifest.observe && !incognito ? (
+                capabilities.observe === "granted" ? (
+                  <>
+                    <MenuItem onClick={() => updatePaused(!paused)}>
+                      {paused ? (
+                        <>
+                          <PlayIcon className="size-3.5" />
+                          <T>Resume recording</T>
+                        </>
+                      ) : (
+                        <>
+                          <PauseIcon className="size-3.5" />
+                          <T>Pause recording</T>
+                        </>
+                      )}
+                    </MenuItem>
+                    <MenuItem
+                      onClick={() =>
+                        updateGrant({ view: "granted", observe: "denied", cancelled: false })
+                      }
+                    >
+                      <ShieldOffIcon className="size-3.5" />
+                      <T>Revoke recording permission</T>
+                    </MenuItem>
+                  </>
+                ) : (
+                  <MenuItem
+                    onClick={() => {
+                      updateGrant({ view: "granted", observe: "granted", cancelled: false });
+                      updatePaused(false);
+                    }}
+                  >
+                    <PlayIcon className="size-3.5" />
+                    <T>Enable recording</T>
+                  </MenuItem>
+                )
+              ) : null}
+              <MenuItem
+                onClick={() =>
+                  void window.desktopBridge?.appBrowser?.openSignInWindow({
+                    sessionId,
+                    environmentId,
+                    profileId,
+                    url: manifest.origin,
+                  })
+                }
+              >
+                <LogInIcon className="size-3.5" />
+                <T>Sign in in built-in browser</T>
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                onClick={() => {
+                  void handleCloseDetail();
+                  updateGrant({ ...INITIAL_APP_BROWSER_GRANT, cancelled: true });
+                }}
+              >
+                <XIcon className="size-3.5" />
+                <T>Revoke site access</T>
+              </MenuItem>
+            </MenuPopup>
+          </Menu>
+        </>
+      ) : (
+        <div className="flex-1" />
+      )}
+      {unifiedHeader ? (
+        <>
+          {workspaceActions}
+          <Button
+            size="sm"
+            variant={panelOpen ? "secondary" : "ghost"}
+            aria-label={gt`History`}
+            title={gt`History`}
+            aria-pressed={panelOpen}
+
+            onClick={() => {
+              returnToHistory.current = null;
+              if (!panelOpen) pane.select("pin-0");
+              pane.setOpen(!panelOpen);
+            }}
+          >
+            <HistoryIcon className="size-4" />
+            <span className="hidden @[390px]:inline">{gt`History`}</span>
+          </Button>
+        </>
+      ) : (
+        <AppPaneToggle />
+      )}
+    </div>
+  );
 
   return (
     <div
       ref={shellRef}
       tabIndex={-1}
       data-app-browser-shell=""
-      className="relative flex min-h-0 min-w-0 flex-1 flex-row overflow-hidden bg-background outline-none"
+      className={cn(
+        "relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background outline-none",
+        unifiedHeader && "flex-col",
+      )}
       onMouseUp={(event) => {
         if (event.defaultPrevented || (event.button !== 3 && event.button !== 4)) return;
         event.preventDefault();
@@ -639,8 +944,14 @@ export function AppBrowserShell({
         } else void desktop?.goForward({ sessionId, role });
       }}
     >
+      {unifiedHeader && (
+        <WorkspacePageHeader electron className="border-b border-border/60">
+          {toolbar}
+        </WorkspacePageHeader>
+      )}
       <AppPaneLayout
         pane={pane}
+        workspaceActive={active}
         frame={frame}
         projectBound={projectBound}
         primary={
@@ -660,160 +971,7 @@ export function AppBrowserShell({
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {grant.view === "granted" ? (
             <>
-              {/* Trusted host toolbar */}
-              <div
-                data-app-browser-toolbar=""
-                className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border/70 bg-background px-2.5 text-xs"
-              >
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={gt`Back`}
-                  disabled={!detailUrl && !primaryNav?.canGoBack}
-                  onClick={() =>
-                    detailUrl && !detailNav?.canGoBack
-                      ? void handleCloseDetail()
-                      : void window.desktopBridge?.appBrowser?.goBack({
-                          sessionId,
-                          role: detailUrl ? "detail" : "primary",
-                        })
-                  }
-                >
-                  <ArrowLeftIcon className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={gt`Forward`}
-                  disabled={!(detailUrl ? detailNav : primaryNav)?.canGoForward}
-                  onClick={() =>
-                    void window.desktopBridge?.appBrowser?.goForward({
-                      sessionId,
-                      role: detailUrl ? "detail" : "primary",
-                    })
-                  }
-                >
-                  <ArrowRightIcon className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={gt`Reload`}
-                  onClick={() => {
-                    pendingOpen.current = null;
-                    void window.desktopBridge?.appBrowser?.reload({
-                      sessionId,
-                      role: detailUrl ? "detail" : "primary",
-                    });
-                  }}
-                >
-                  <RotateCwIcon className="size-3.5" />
-                </Button>
-
-                <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-foreground">
-                  <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span data-app-browser-hostname="" className="truncate font-medium">
-                    {verifiedHostname}
-                  </span>
-                  <span className="text-muted-foreground">·</span>
-                  <span className="truncate text-muted-foreground">{profileLabel}</span>
-                </div>
-
-                <div className="flex-1" />
-
-                {/* Host-rendered status & control menu */}
-                <Menu>
-                  <MenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        data-app-browser-status={status}
-                      />
-                    }
-                  >
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 font-medium",
-                        statusTextClass,
-                      )}
-                    >
-                      <span className={cn("size-1.5 rounded-full", statusDotClass)} />
-                      <span>{statusBadgeText}</span>
-                      <ChevronDownIcon className="size-3 opacity-70" />
-                    </span>
-                  </MenuTrigger>
-                  <MenuPopup align="end">
-                    {manifest.observe && !incognito ? (
-                      capabilities.observe === "granted" ? (
-                        <>
-                          <MenuItem onClick={() => updatePaused(!paused)}>
-                            {paused ? (
-                              <>
-                                <PlayIcon className="size-3.5" />
-                                <T>Resume recording</T>
-                              </>
-                            ) : (
-                              <>
-                                <PauseIcon className="size-3.5" />
-                                <T>Pause recording</T>
-                              </>
-                            )}
-                          </MenuItem>
-                          <MenuItem
-                            onClick={() =>
-                              updateGrant({ view: "granted", observe: "denied", cancelled: false })
-                            }
-                          >
-                            <ShieldOffIcon className="size-3.5" />
-                            <T>Revoke recording permission</T>
-                          </MenuItem>
-                        </>
-                      ) : (
-                        <MenuItem
-                          onClick={() => {
-                            updateGrant({ view: "granted", observe: "granted", cancelled: false });
-                            updatePaused(false);
-                          }}
-                        >
-                          <PlayIcon className="size-3.5" />
-                          <T>Enable recording</T>
-                        </MenuItem>
-                      )
-                    ) : null}
-                    <MenuItem
-                      onClick={() =>
-                        void window.desktopBridge?.appBrowser?.openSignInWindow({
-                          sessionId,
-                          environmentId,
-                          profileId,
-                          url: manifest.origin,
-                        })
-                      }
-                    >
-                      <LogInIcon className="size-3.5" />
-                      <T>Sign in in built-in browser</T>
-                    </MenuItem>
-                    <MenuSeparator />
-                    <MenuItem
-                      onClick={() => {
-                        void handleCloseDetail();
-                        updateGrant({ ...INITIAL_APP_BROWSER_GRANT, cancelled: true });
-                      }}
-                    >
-                      <XIcon className="size-3.5" />
-                      <T>Revoke site access</T>
-                    </MenuItem>
-                  </MenuPopup>
-                </Menu>
-
-                <AppPaneToggle />
-              </div>
-
+              {!unifiedHeader && toolbar}
               {pendingDetailPath ? (
                 <div
                   role="alert"
@@ -869,28 +1027,30 @@ export function AppBrowserShell({
                     data-app-browser-detail-overlay=""
                     className="absolute inset-0 z-20 flex flex-col bg-background"
                   >
-                    <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 bg-muted/40 px-2.5 text-xs">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => void handleCloseDetail()}
-                      >
-                        <ArrowLeftIcon className="size-3.5" />
-                        <T>Back to list</T>
-                      </Button>
-                      <span className="truncate text-muted-foreground">{detailHostname}</span>
-                      <div className="flex-1" />
-                      <span className="text-muted-foreground">
-                        {manifest.observe?.interactions &&
-                        capabilities.observe === "granted" &&
-                        !paused ? (
-                          <T>Reading history paused</T>
-                        ) : (
-                          <T>Not recorded on this page</T>
-                        )}
-                      </span>
-                    </div>
+                    {!unifiedHeader && (
+                      <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 bg-muted/40 px-2.5 text-xs">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          onClick={() => void handleCloseDetail()}
+                        >
+                          <ArrowLeftIcon className="size-3.5" />
+                          <T>Back to list</T>
+                        </Button>
+                        <span className="truncate text-muted-foreground">{detailHostname}</span>
+                        <div className="flex-1" />
+                        <span className="text-muted-foreground">
+                          {manifest.observe?.interactions &&
+                          capabilities.observe === "granted" &&
+                          !paused ? (
+                            <T>Reading history paused</T>
+                          ) : (
+                            <T>Not recorded on this page</T>
+                          )}
+                        </span>
+                      </div>
+                    )}
                     <webview
                       ref={detailWebviewRef}
                       {...({
@@ -909,10 +1069,11 @@ export function AppBrowserShell({
             </>
           ) : (
             <>
-              {" "}
-              <div className="absolute top-2 right-2">
-                <AppPaneToggle />
-              </div>
+              {!unifiedHeader && (
+                <div className="absolute top-2 right-2">
+                  <AppPaneToggle />
+                </div>
+              )}
               <AppBrowserConsent
                 appName={app.name}
                 manifest={manifest}

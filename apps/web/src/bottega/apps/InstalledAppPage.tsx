@@ -16,6 +16,7 @@ import {
   type InstalledAppSnapshotId,
 } from "@t3tools/contracts/bottega";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { X_APP_SOURCE } from "@t3tools/shared/bottega/appInstallLinks";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { T, Var, useGT } from "gt-react";
@@ -111,10 +112,12 @@ export interface InstalledAppPageBackend {
 export function InstalledAppPage({
   installationId,
   environmentId,
+  active = true,
   backend,
   isDesktop = isElectron,
 }: {
   readonly installationId: InstalledAppId;
+  readonly active?: boolean;
   readonly environmentId?: EnvironmentId | undefined;
   readonly backend?: InstalledAppPageBackend | undefined;
   readonly isDesktop?: boolean | undefined;
@@ -142,6 +145,15 @@ export function InstalledAppPage({
   const detailResult = useAtomValue(queryAtom);
   const [uninstallOpen, setUninstallOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const documentKey =
+    AsyncResult.isSuccess(detailResult) &&
+    detailResult.value.manifest.browser &&
+    !detailResult.value.dataUnavailable
+      ? JSON.stringify([detailResult.value.snapshotId, detailResult.value.dataId])
+      : null;
+  // A package update or dataset rebind must not start a different background document.
+  const [visibleKey, setVisibleKey] = useState(active ? documentKey : null);
+  if (active && documentKey !== visibleKey) setVisibleKey(documentKey);
 
   const api: InstalledAppPageBackend = backend ?? {
     detailAtom: queryAtom,
@@ -207,6 +219,7 @@ export function InstalledAppPage({
     },
   };
 
+  if (!active && (!documentKey || visibleKey !== documentKey || !isDesktop)) return null;
   if (
     AsyncResult.isInitial(detailResult) ||
     (AsyncResult.isWaiting(detailResult) && !AsyncResult.isSuccess(detailResult))
@@ -319,7 +332,14 @@ export function InstalledAppPage({
     setBusy(false);
   }
 
-  const actionsMenu = (
+  const useBrowserShell = Boolean(
+    detail.manifest.browser && typeof window !== "undefined" && window.desktopBridge?.appBrowser,
+  );
+  const unifiedHeader =
+    useBrowserShell &&
+    detail.packageId === X_APP_SOURCE.packageId &&
+    detail.manifest.browser?.origin === "https://x.com";
+  const actionsMenu = active && (
     <Menu>
       <MenuTrigger
         render={
@@ -335,6 +355,18 @@ export function InstalledAppPage({
         <EllipsisIcon className="size-4" />
       </MenuTrigger>
       <MenuPopup align="end">
+        {unifiedHeader ? (
+          <>
+            <MenuItem onClick={() => void navigate({ to: "/apps" })}>
+              <ChevronLeftIcon className="size-4" />
+              <T>Apps</T>
+              <span className="ms-auto ps-4 font-mono text-xs text-muted-foreground">
+                v{detail.version}
+              </span>
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        ) : null}
         <MenuItem onClick={() => void handleTogglePin()}>
           {detail.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}
           {detail.pinned ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
@@ -534,6 +566,7 @@ export function InstalledAppPage({
   ) =>
     resolvedEnvironmentId ? (
       <AppFrame
+        active={active}
         app={frameApp}
         environmentId={resolvedEnvironmentId}
         surface="page"
@@ -548,10 +581,6 @@ export function InstalledAppPage({
       />
     ) : null;
 
-  const useBrowserShell = Boolean(
-    detail.manifest.browser && typeof window !== "undefined" && window.desktopBridge?.appBrowser,
-  );
-
   if (!resolvedEnvironmentId) return null;
   const appFrame = useBrowserShell ? null : renderFrame();
   return (
@@ -562,26 +591,30 @@ export function InstalledAppPage({
         environmentId={resolvedEnvironmentId}
         frame={appFrame}
       >
-        <WorkspacePageHeader electron={isDesktop} className="border-b border-border/60">
-          <Link
-            to="/apps"
-            className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeftIcon className="size-4" />
-            <T>Apps</T>
-          </Link>
-          <AppIcon icon={detail.icon} />
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
-            v{detail.version}
-          </span>
-          {actionsMenu}
-          <AppPaneToggle />
-        </WorkspacePageHeader>
+        {!unifiedHeader && (
+          <WorkspacePageHeader electron={isDesktop} className="border-b border-border/60">
+            <Link
+              to="/apps"
+              className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeftIcon className="size-4" />
+              <T>Apps</T>
+            </Link>
+            <AppIcon icon={detail.icon} />
+            <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{detail.name}</h1>
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
+              v{detail.version}
+            </span>
+            {actionsMenu}
+            <AppPaneToggle />
+          </WorkspacePageHeader>
+        )}
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
           {useBrowserShell && detail.manifest.browser && resolvedEnvironmentId ? (
             <AppBrowserShell
-              key={JSON.stringify([resolvedEnvironmentId, detail.installationId])}
+              key={JSON.stringify([resolvedEnvironmentId, detail.installationId, documentKey])}
+              active={active}
+              workspaceActions={unifiedHeader ? actionsMenu : undefined}
               app={frameApp}
               manifest={detail.manifest.browser}
               environmentId={resolvedEnvironmentId}
@@ -593,7 +626,7 @@ export function InstalledAppPage({
           )}
         </div>
       </StandaloneApp>
-      {uninstallDialog}
+      {active && uninstallDialog}
     </SidebarInset>
   );
 }

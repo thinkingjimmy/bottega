@@ -8,6 +8,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   deviceNotices,
   deviceNoticeText,
+  deviceSignInText,
   type DeviceNoticeReview,
 } from "@t3tools/client-runtime/connect-device-notices";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
@@ -22,6 +23,7 @@ import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Sheet } from "../../../components/ui/Sheet";
 import { SheetScrollView } from "../../../components/ui/SheetScrollView";
+import { environmentCatalog } from "../../../connection/catalog";
 import { useFormattingLocale } from "../../../i18n/formattingLocale";
 import { useEnvironmentScope } from "../../../state/session";
 import { authEnvironment } from "../../../state/auth";
@@ -73,13 +75,9 @@ export function DeviceNoticeBanner() {
   const group = review.length ? undefined : pending[0];
   const m = useMessages();
   const locale = useFormattingLocale();
-  const visible = useTopNoticeSlot("device", !!group);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only recognized arrivals time out while the banner owns the top slot
-  useEffect(() => {
-    if (!visible || !group?.light) return;
-    const timer = setTimeout(() => deviceNotices.hide(group), 6000);
-    return () => clearTimeout(timer);
-  }, [visible, group]);
+  // The offline banner waits a moment before it shows, and nothing here works without a network.
+  const online = useAtomValue(environmentCatalog.networkStatusValueAtom) !== "offline";
+  const visible = useTopNoticeSlot("device", online && !!group);
   if (review.length) {
     return (
       <Sheet
@@ -96,18 +94,16 @@ export function DeviceNoticeBanner() {
       </Sheet>
     );
   }
-  const first = group?.entries[0];
-  if (!visible || !group || !first) return null;
-  const text = deviceNoticeText(first, m, locale);
+  if (!visible || !group) return null;
+  const text = deviceNoticeText(group, m, locale);
   const view = () => void deviceNotices.read(group, "review");
   return (
     <TopPushOverlayHost>
       <TopPushBanner
         key={group.key}
         title={text.title}
-        description={group.light ? text.time : text.detail}
-        {...(group.light ? {} : { badge: { kind: "warning" as const } })}
-        {...(group.entries.length > 1 ? { meta: `+${group.entries.length - 1}` } : {})}
+        description={text.detail}
+        badge={{ kind: "warning" }}
         onPress={view}
         onDismiss={() => void deviceNotices.read(group)}
         action={{ label: text.view, onPress: view }}
@@ -118,7 +114,7 @@ export function DeviceNoticeBanner() {
 
 function DeviceSignIn({ entry, separated }: { entry: DeviceNoticeReview; separated: boolean }) {
   const m = useMessages();
-  const text = deviceNoticeText(entry, m, useFormattingLocale());
+  const text = deviceSignInText(entry, m, useFormattingLocale());
   const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
   const revoke = useAtomCommand(authEnvironment.disconnectDeviceNotice, { reportFailure: false });
   const disconnect = () =>

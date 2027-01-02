@@ -9206,6 +9206,7 @@
     "."
   ],
   "8e204ff0a93b163a": "Fuera del chat, en un archivo privado que los comandos de este agente pueden leer durante 24 horas",
+  "8e3e6bd3bbe9df52": ["Puede usar ", ["computer"]],
   "8e4409d2062d8f3d": "No se pudo obtener un código de emparejamiento allí",
   "8e44c311b0060c14": "Falló",
   "8e52844c1ee827e5": ["La conexión con ", ["host"], " falló de forma inesperada."],
@@ -11494,6 +11495,7 @@
   "adcd37a924a1963c": "Iniciar recorrido",
   "ade298c5abfaf274": "Suscripción restante",
   "ade9e61c4ba82bd0": "Proyecto",
+  "adef1f5a216b3d2b": [["device"], " ha iniciado sesión en tu cuenta"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -13045,7 +13047,6 @@
   "c5f3c59f030f5efb": "No se pudo regenerar el título del hilo.",
   "c601a451642efad7": ["Deteniendo el agente ", ["label"]],
   "c60676440f8e2566": "Puede que se haya eliminado allí.",
-  "c6073241d3f29c10": ["Un dispositivo nuevo inició sesión en ", ["computer"]],
   "c6132779c1e7afef": "Pide unas palabras a un modelo",
   "c61cc5c2f6e0f609": [
     "Fase ",
@@ -14574,6 +14575,17 @@
   "dc00611d101531f3": "Subir y Bajar reordenan dentro de esta sección. Las demás acciones mueven entre secciones.",
   "dc0b6c3b3e9d9c2c": "reducir escala",
   "dc0e44a1bcde38ca": ["Buscó archivos ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Puede usar ", ["count"], " ordenador"],
+        "many": ["Puede usar ", ["count"], " ordenadores"],
+        "other": ["Puede usar ", ["count"], " ordenadores"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "Esta conexión no puede cambiar los ajustes de ",
     {
@@ -15846,7 +15858,6 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Limpiar filtros",
   "edc61db5a86061b3": "Compactar automáticamente tras",
-  "edce71466fb7d6f9": [["device"], " se conectó por primera vez a ", ["computer"]],
   "ede7243a4d410419": "Aún no se han cargado archivos sin ver",
   "edfb4e1dda239c75": [
     "Esta sesión puede ver los proveedores de ",

@@ -35,7 +35,7 @@ import {
   APP_BROWSER_OBSERVE_CONFIG_CHANNEL,
   APP_BROWSER_OBSERVE_EVENT_CHANNEL,
 } from "../../preview/GuestProtocol.ts";
-import { GUEST_NAVIGATION, type NavigationConfig } from "./GuestNavigation.ts";
+import { GUEST_NAVIGATION, isXPost, type NavigationConfig } from "./GuestNavigation.ts";
 import type { AppBrowserPreloadObserveConfig } from "./AppBrowserPreload.ts";
 
 const TEXT_ENCODER = new TextEncoder();
@@ -471,6 +471,18 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
     });
   };
 
+  function backOrClose(session: AppBrowserSessionRecord, guest: AppBrowserWebContentsLike) {
+    const history = guest.navigationHistory;
+    if (history.canGoBack()) history.goBack();
+    else if (guest === session.detail?.contents)
+      sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, {
+        sessionId: session.sessionId,
+        closeDetail: true,
+        url: "",
+        hostname: "",
+      } satisfies DesktopAppBrowserExternalLinkEvent);
+  }
+
   const bindGuest = (
     session: AppBrowserSessionRecord,
     role: "primary" | "detail",
@@ -493,9 +505,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
     } else {
       detailGuestToSession.set(guest.id, session.sessionId);
     }
-    // App Browser webviews are user-controlled, never muted by PreviewManager.
-    guest.setAudioMuted?.(false);
-
+    // The workspace can already have muted this guest while it was attaching.
     // Always disable observation on detail webviews, and start primary closed until reconciled.
     pushPreloadConfig(guest, {
       active: false,
@@ -520,14 +530,7 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       const history = guest.navigationHistory;
       if (button === "forward") {
         if (history.canGoForward()) history.goForward();
-      } else if (history.canGoBack()) history.goBack();
-      else if (role === "detail")
-        sendToOwner(session, DESKTOP_APP_BROWSER_EXTERNAL_LINK_CHANNEL, {
-          sessionId: session.sessionId,
-          closeDetail: true,
-          url: "",
-          hostname: "",
-        } satisfies DesktopAppBrowserExternalLinkEvent);
+      } else backOrClose(session, guest);
     };
     guest.on("before-mouse-event", beforeMouse);
     guest.on("will-navigate", guardNavigation);
@@ -645,6 +648,20 @@ export function createAppBrowserManager(deps: AppBrowserManagerDeps): AppBrowser
       return false;
     const raw = payload as Record<string, unknown>;
     const manifest = session.manifest;
+    if (raw.kind === "post-back") {
+      const url = parseSafeHttpUrl(guest.getURL());
+      if (
+        !detail ||
+        !session.windowFocused ||
+        !session.observeFlags.contentVisible ||
+        !url ||
+        !isXPost(url) ||
+        !isAllowedDetailUrl(url.href, manifest)
+      )
+        return false;
+      backOrClose(session, guest);
+      return true;
+    }
     if (raw.kind === "link") {
       if (
         !session.windowFocused ||

@@ -9186,6 +9186,7 @@
     "."
   ],
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
+  "8e3e6bd3bbe9df52": ["Pode usar ", ["computer"]],
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
   "8e44c311b0060c14": "Falhou",
   "8e52844c1ee827e5": ["A conexão com ", ["host"], " falhou inesperadamente."],
@@ -11480,6 +11481,7 @@
   "adcd37a924a1963c": "Iniciar tour",
   "ade298c5abfaf274": "Restante da assinatura",
   "ade9e61c4ba82bd0": "Projeto",
+  "adef1f5a216b3d2b": [["device"], " entrou na sua conta"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -13032,7 +13034,6 @@
   "c5f3c59f030f5efb": "Não foi possível regenerar o título da thread.",
   "c601a451642efad7": ["Parando o agente ", ["label"]],
   "c60676440f8e2566": "Talvez tenha sido excluída lá.",
-  "c6073241d3f29c10": ["Um novo dispositivo entrou em ", ["computer"]],
   "c6132779c1e7afef": "Pede algumas palavras a um modelo",
   "c61cc5c2f6e0f609": [
     "Fase ",
@@ -14554,6 +14555,17 @@
   "dc00611d101531f3": "Mover para cima e Mover para baixo reordenam dentro desta seção. As outras ações movem entre seções.",
   "dc0b6c3b3e9d9c2c": "reduzir",
   "dc0e44a1bcde38ca": ["Pesquisou arquivos ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pode usar ", ["count"], " computador"],
+        "many": ["Pode usar ", ["count"], " computadores"],
+        "other": ["Pode usar ", ["count"], " computadores"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "Esta conexão não pode alterar configurações em ",
     {
@@ -15817,7 +15829,6 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Limpar filtros",
   "edc61db5a86061b3": "Compactar automaticamente após",
-  "edce71466fb7d6f9": [["device"], " se conectou pela primeira vez a ", ["computer"]],
   "ede7243a4d410419": "Nenhum arquivo não visto carregado ainda",
   "edfb4e1dda239c75": [
     "Esta sessão pode ver os provedores de ",

@@ -192,6 +192,25 @@ export function accessBase(
         .prepare("SELECT name FROM pragma_table_info('x_views')")
         .all()
         .map((c) => c.name);
+      // X 1.2 writes a retention policy only after the user configures cleanup.
+      // An unconfigured history still has an authoritative calendar and event log.
+      const calendarMatches = retention
+        ? retention.table === name &&
+          retention.eventsTable === "x_views" &&
+          retention.keyColumn === "post_id" &&
+          retention.eventsKeyColumn === "post_id" &&
+          retention.eventsTimeColumn === "seen_at" &&
+          retention.timeZone === timeZone
+        : db
+            .prepare(`SELECT 1 FROM pragma_table_list
+              WHERE schema='main' AND type='table' AND name='x_history_state'
+              AND (SELECT count(*) FROM pragma_table_info('x_history_state')
+                   WHERE name IN ('id','time_zone','keep_days','max_posts'))=4`)
+            .get() &&
+          db
+            .prepare(`SELECT 1 FROM main.x_history_state WHERE id=1 AND time_zone=?
+                      AND keep_days IS NULL AND max_posts IS NULL`)
+            .get(timeZone);
       if (
         !["post_id", "first_seen_at", "last_seen_at", "view_count", ...summary].every((k) =>
           fields.some((f) => f.name === k),
@@ -203,12 +222,7 @@ export function accessBase(
           .get() ||
         !["post_id", "seen_at", "event_id"].every((k) => events.includes(k)) ||
         !db.prepare("SELECT 1 FROM _bottega_migrations WHERE name='001_x_history_init'").get() ||
-        retention?.table !== name ||
-        retention.eventsTable !== "x_views" ||
-        retention.keyColumn !== "post_id" ||
-        retention.eventsKeyColumn !== "post_id" ||
-        retention.eventsTimeColumn !== "seen_at" ||
-        retention.timeZone !== timeZone
+        !calendarMatches
       )
         throw fail("base_upgrade_required", "Update X to enable the viewing date filter.");
     }

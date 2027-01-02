@@ -9244,6 +9244,7 @@
     "."
   ],
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
+  "8e3e6bd3bbe9df52": ["Peut utiliser ", ["computer"]],
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
   "8e44c311b0060c14": "Échec",
   "8e52844c1ee827e5": ["La connexion à ", ["host"], " a échoué de manière inattendue."],
@@ -11523,6 +11524,7 @@
   "adcd37a924a1963c": "Commencer la visite",
   "ade298c5abfaf274": "Abonnement restant",
   "ade9e61c4ba82bd0": "Projet",
+  "adef1f5a216b3d2b": [["device"], " s’est connecté à votre compte"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -13080,7 +13082,6 @@
   "c5f3c59f030f5efb": "Le titre du fil n’a pas pu être régénéré.",
   "c601a451642efad7": ["Arrêt de l’agent ", ["label"]],
   "c60676440f8e2566": "Il a peut-être été supprimé là-bas.",
-  "c6073241d3f29c10": ["Un nouvel appareil s’est connecté à ", ["computer"]],
   "c6132779c1e7afef": "Demande quelques mots à un modèle",
   "c61cc5c2f6e0f609": [
     "Phase ",
@@ -14612,6 +14613,17 @@
   "dc00611d101531f3": "Monter et Descendre réordonnent dans cette section. Les autres actions déplacent entre les sections.",
   "dc0b6c3b3e9d9c2c": "réduire",
   "dc0e44a1bcde38ca": ["Recherche des fichiers ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Peut utiliser ", ["count"], " ordinateur"],
+        "many": ["Peut utiliser ", ["count"], " ordinateurs"],
+        "other": ["Peut utiliser ", ["count"], " ordinateurs"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "Cette connexion ne peut pas modifier les paramètres sur ",
     {
@@ -15888,7 +15900,6 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Effacer les filtres",
   "edc61db5a86061b3": "Compactage automatique après",
-  "edce71466fb7d6f9": [["device"], " s’est connecté pour la première fois à ", ["computer"]],
   "ede7243a4d410419": "Aucun fichier non consulté chargé pour l’instant",
   "edfb4e1dda239c75": [
     "Cette session peut afficher les fournisseurs de ",

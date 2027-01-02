@@ -9225,6 +9225,7 @@
     ]
   ],
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
+  "8e3e6bd3bbe9df52": ["Kann ", ["computer"], " nutzen"],
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
   "8e44c311b0060c14": "Fehlgeschlagen",
   "8e52844c1ee827e5": ["Die Verbindung zu ", ["host"], " ist unerwartet fehlgeschlagen."],
@@ -11507,6 +11508,7 @@
   "adcd37a924a1963c": "Tour starten",
   "ade298c5abfaf274": "Verbleibendes Abonnement",
   "ade9e61c4ba82bd0": "Projekt",
+  "adef1f5a216b3d2b": [["device"], " hat sich in deinem Konto angemeldet"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -13066,7 +13068,6 @@
   "c5f3c59f030f5efb": "Der Thread-Titel konnte nicht neu generiert werden.",
   "c601a451642efad7": ["Agent ", ["label"], " wird gestoppt"],
   "c60676440f8e2566": "Möglicherweise wurde er dort gelöscht.",
-  "c6073241d3f29c10": ["Neues Gerät bei ", ["computer"], " angemeldet"],
   "c6132779c1e7afef": "Bittet ein Modell um ein paar Wörter",
   "c61cc5c2f6e0f609": [
     "Phase ",
@@ -14611,6 +14612,16 @@
   "dc00611d101531f3": "„Nach oben“ und „Nach unten“ ordnen innerhalb dieses Bereichs neu. Andere Aktionen verschieben zwischen Bereichen.",
   "dc0b6c3b3e9d9c2c": "verkleinern",
   "dc0e44a1bcde38ca": ["Dateien ", ["glob"], " gesucht"],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kann ", ["count"], " Computer nutzen"],
+        "other": ["Kann ", ["count"], " Computer nutzen"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "Diese Verbindung kann keine Einstellungen auf ",
     {
@@ -15878,7 +15889,6 @@
   "edb9a18f0af4a5f9": "Pull Requests",
   "edbf20fd9c940163": "Filter zurücksetzen",
   "edc61db5a86061b3": "Automatisch komprimieren nach",
-  "edce71466fb7d6f9": [["device"], " hat sich zum ersten Mal mit ", ["computer"], " verbunden"],
   "ede7243a4d410419": "Noch keine nicht angesehenen Dateien geladen",
   "edfb4e1dda239c75": [
     "Diese Sitzung kann die Anbieter von ",

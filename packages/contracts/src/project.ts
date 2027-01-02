@@ -294,6 +294,9 @@ export const ProjectEntry = Schema.Struct({
   path: Schema.NonEmptyString,
   kind: ProjectEntryKind,
   ignored: Schema.optional(Schema.Boolean),
+  // bottega: Direct listings can include file details without reading the contents.
+  modifiedAtMs: Schema.optionalKey(Schema.Finite),
+  byteLength: Schema.optionalKey(NonNegativeInt),
 });
 export type ProjectEntry = typeof ProjectEntry.Type;
 
@@ -341,6 +344,8 @@ export type ProjectSearchContentsResult = typeof ProjectSearchContentsResult.Typ
 export const ProjectListEntriesInput = Schema.Struct({
   cwd: NonBlankString,
   directoryPath: Schema.optional(Schema.String),
+  // bottega: Search and bulk tree expansion need only names and kinds.
+  includeDetails: Schema.optionalKey(Schema.Boolean),
 });
 export type ProjectListEntriesInput = typeof ProjectListEntriesInput.Type;
 

@@ -17,7 +17,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { AppDataId, BaseViewScope } from "@t3tools/contracts/bottega";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronLeftIcon, DatabaseIcon, ShieldCheckIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -29,6 +29,9 @@ import { useBaseDocument } from "./useBaseDocument";
 import { appDataChanges } from "../apps/appRpc";
 import { AccessList } from "./AccessList";
 import { baseClient, webBaseStore } from "./client";
+
+const BASE_PRODUCT_NAME = "Base";
+
 type Props = {
   environmentId: EnvironmentId;
   dataId?: AppDataId;
@@ -37,8 +40,7 @@ type Props = {
   result?: BaseViewScope;
   tableId?: string | undefined;
   onBack: () => void;
-  initialChoice?: string | undefined;
-  manage?: (selected: string | undefined) => void;
+  renderManagementHeader?: (tableId: string | undefined, close: () => void) => ReactNode;
 };
 export function IndependentBasePage(props: Props) {
   const session = useEnvironmentSessionId(props.environmentId);
@@ -64,8 +66,7 @@ function SessionPage({
   result: opened,
   tableId,
   onBack,
-  initialChoice,
-  manage,
+  renderManagementHeader,
 }: Props) {
   const gt = useGT();
   const resolve = useMessages();
@@ -75,7 +76,7 @@ function SessionPage({
   const canManage = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const canClean = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
 
-  const [choice, select] = useState(tableId ?? initialChoice);
+  const [choice, select] = useState(tableId);
   const { loaded, error, reload } = useBaseDocument({
     host,
     environmentId,
@@ -87,6 +88,7 @@ function SessionPage({
   });
   const [code, setCode] = useState("");
   const [permissions, setPermissions] = useState(!!initialPermissions);
+  const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<{
     document: NonNullable<typeof loaded>["document"];
     id: string;
@@ -121,6 +123,8 @@ function SessionPage({
   }, [loaded, locale, theme]);
 
   const table = loaded?.catalog.tables.find((t) => t.id === loaded.tableId);
+  // Keep the document mounted when its controls change so filters and scroll survive.
+  const canManageData = dataId && canClean && !permissions && !selection && renderManagementHeader;
   const goBack = () => {
     if (selection) setPicked(undefined);
     else if (initialPermissions) onBack();
@@ -130,27 +134,31 @@ function SessionPage({
   };
   return (
     <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <WorkspacePageHeader electron={isElectron}>
-        <Button variant="ghost" size="icon-sm" aria-label={gt`Back`} onClick={goBack}>
-          <ChevronLeftIcon />
-        </Button>
-        <div className="min-w-0 flex-1 truncate text-sm font-medium">
-          {loaded?.catalog.label ?? gt`Base`}
-          {loaded && table ? " / " + baseTableLabel(loaded.catalog, table.name, resolve) : ""}
-        </div>
-        {canManage && loaded ? (
-          <Button variant="ghost" size="sm" onClick={() => setPermissions(!permissions)}>
-            <ShieldCheckIcon />
-            <T>Access</T>
+      {canManageData && managing ? (
+        renderManagementHeader(table?.id, () => setManaging(false))
+      ) : (
+        <WorkspacePageHeader electron={isElectron}>
+          <Button variant="ghost" size="icon-sm" aria-label={gt`Back`} onClick={goBack}>
+            <ChevronLeftIcon />
           </Button>
-        ) : null}
-        {manage && dataId && canClean ? (
-          <Button variant="ghost" size="sm" onClick={() => manage(choice ?? loaded?.tableId)}>
-            <DatabaseIcon />
-            <T>Manage data</T>
-          </Button>
-        ) : null}
-      </WorkspacePageHeader>
+          <div className="min-w-0 flex-1 truncate text-sm font-medium">
+            {loaded?.catalog.label ?? BASE_PRODUCT_NAME}
+            {loaded && table ? " / " + baseTableLabel(loaded.catalog, table.name, resolve) : ""}
+          </div>
+          {canManage && loaded ? (
+            <Button variant="ghost" size="sm" onClick={() => setPermissions(!permissions)}>
+              <ShieldCheckIcon />
+              <T>Access</T>
+            </Button>
+          ) : null}
+          {canManageData ? (
+            <Button variant="ghost" size="sm" onClick={() => setManaging(true)}>
+              <DatabaseIcon />
+              <T>Manage data</T>
+            </Button>
+          ) : null}
+        </WorkspacePageHeader>
+      )}
       {error || !host ? (
         <div className="m-auto flex max-w-md flex-col gap-3 p-6 text-sm">
           {error === "verify" || error === "changed" ? (
@@ -209,7 +217,7 @@ function SessionPage({
         <iframe
           key={loaded.document.key}
           ref={frame}
-          title={gt`Base`}
+          title={BASE_PRODUCT_NAME}
           src={loaded.document.entry}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"

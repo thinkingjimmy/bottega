@@ -137,6 +137,26 @@ describe("Billing on: an ended plan and a device that connects", () => {
         expect(entitlementQuestions(state)).toBe(asked.current),
       ),
 
+      // A late first answer holds up no device. An end that came in time is confirmed, however
+      // long that takes, with the two questions that an end needs.
+      Story.do("the answer takes longer than a device waits", (state) =>
+        whileThePlanIsLookedUp(state, TestClock.adjust("1 second")),
+      ),
+      Story.User.connect(user, hostA),
+      expectCredential("with a slow service the credential is made"),
+      Story.do("only the confirmation is slow", (state) => {
+        asked.current = entitlementQuestions(state);
+        whileThePlanIsLookedUp(
+          state,
+          Effect.sync(() => whileThePlanIsLookedUp(state, TestClock.adjust("3 seconds"))),
+        );
+      }),
+      Story.User.connect(user, hostA),
+      Story.response("a slow confirmation still refuses", expectError(403, "plan_expired")),
+      Story.expect("and is asked for once", (state) =>
+        expect(entitlementQuestions(state)).toBe(asked.current + 2),
+      ),
+
       // Rule 19: the relay refuses nothing by a plan it cannot read.
       setDown(true),
       Story.User.connect(user, hostA),
@@ -190,12 +210,12 @@ describe("Billing on: an ended plan and a device that connects", () => {
         expectError(403, "plan_expired")(res),
       ),
 
-      // The same without a notice: the answer says the plan ends in 2 seconds, and takes 3.
+      // The same without a notice: the answer says the plan ends in 400 ms, and takes 800.
       setAccount(timed, PRO),
       Story.User.link(timed, timedHost),
       Story.do("the plan ends by time while it is looked up", (state) =>
         Effect.gen(function* () {
-          const endsAt = yield* service(state).timeFromNow(2_000);
+          const endsAt = yield* service(state).timeFromNow(400);
           service(state).setAccount(timed.userId, {
             ...PRO,
             validUntil: endsAt,
@@ -205,7 +225,7 @@ describe("Billing on: an ended plan and a device that connects", () => {
           whileThePlanIsLookedUp(
             state,
             Effect.gen(function* () {
-              yield* TestClock.adjust("3 seconds");
+              yield* TestClock.adjust("800 millis");
               service(state).setAccount(timed.userId, {
                 status: "expired",
                 limit: 0,

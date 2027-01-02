@@ -119,6 +119,27 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceEntries", (it) => {
         expect(root.entries.some((entry) => entry.path.includes("/"))).toBe(false);
         expect(root.entries.some((entry) => entry.path === ".git")).toBe(false);
         expect(root.truncated).toBe(false);
+        // bottega: Details include ignored files without exposing filtered paths or file contents.
+        const details = yield* workspaceEntries.list({
+          cwd,
+          directoryPath: "",
+          includeDetails: true,
+        });
+        expect(details.entries.find((entry) => entry.path === ".env")).toEqual({
+          path: ".env",
+          kind: "file",
+          ignored: true,
+          byteLength: 12,
+          modifiedAtMs: expect.any(Number),
+        });
+        expect(details.entries.find((entry) => entry.path === "empty")).toEqual({
+          path: "empty",
+          kind: "directory",
+          modifiedAtMs: expect.any(Number),
+        });
+        expect(details.entries.map((entry) => entry.path)).toEqual(
+          root.entries.map((entry) => entry.path),
+        );
         expect(yield* workspaceEntries.list({ cwd, directoryPath: "node_modules/pkg" })).toEqual({
           entries: expect.arrayContaining([
             { path: "node_modules/pkg/index.js", kind: "file", ignored: true },

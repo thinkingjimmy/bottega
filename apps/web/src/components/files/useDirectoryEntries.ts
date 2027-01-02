@@ -9,12 +9,19 @@ import { useMessages, msg } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
+// bottega: Deferred folder requests use the current view's options.
+import { useStableCallback } from "~/hooks/useStableCallback";
 // bottega: Prune closed files only after the workspace returned a complete directory listing.
 import { forgetMissingFiles } from "~/bottega/panel/closedWorkspaceFiles";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 
-export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
+// bottega: Keep bulk tree expansion cheap. Only folder views need file details.
+export function useDirectoryEntries(
+  environmentId: EnvironmentId,
+  cwd: string,
+  showDetails = false,
+) {
   const m = useMessages();
   const [directories, setDirectories] = useState(new Map<string, readonly ProjectEntry[]>());
   const [errors, setErrors] = useState(new Map<string, string>());
@@ -27,7 +34,8 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
   const requests = useRef(new Map<string, Promise<void>>());
   const detachedRequests = useRef(new Map<string, Promise<void>>());
   const followUpRefreshes = useRef(new Map<string, Promise<void>>());
-  const loaded = useRef(new Set<string>());
+  // bottega: Record whether each cached or pending listing includes details.
+  const loaded = useRef(new Map<string, boolean>());
   const requested = useRef(new Set<string>());
   // Listed folders a refresh has not read again yet. `revalidate` reads one once it is on screen.
   const stale = useRef(new Set<string>());
@@ -35,11 +43,19 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
   const running = useRef(0);
   const waiting = useRef<Array<() => void>>([]);
 
+  // bottega: A refresh queued in Tree can start after the user switches to List.
+  const wantsDetails = useStableCallback(() => showDetails);
   const startRequest = (directoryPath: string, refresh: boolean): Promise<void> => {
-    loaded.current.add(directoryPath);
+    // bottega: Remember the request kind even for an empty directory.
+    const includeDetails = wantsDetails();
+    loaded.current.set(directoryPath, includeDetails);
     requested.current.add(directoryPath);
     stale.current.delete(directoryPath);
-    const atom = projectEnvironment.listEntries({ environmentId, input: { cwd, directoryPath } });
+    // bottega: Request details in the same round trip as the directory listing.
+    const atom = projectEnvironment.listEntries({
+      environmentId,
+      input: { cwd, directoryPath, ...(includeDetails ? { includeDetails: true } : {}) },
+    });
     const detached = detachedRequests.current.get(directoryPath);
     let readAgain = false;
     const request = (async () => {
@@ -116,6 +132,9 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
               return (
                 entry.path === known.path &&
                 entry.kind === known.kind &&
+                // bottega: A file edit can change the list without changing the names.
+                entry.byteLength === known.byteLength &&
+                entry.modifiedAtMs === known.modifiedAtMs &&
                 entry.ignored === known.ignored
               );
             });
@@ -243,6 +262,9 @@ export function useDirectoryEntries(environmentId: EnvironmentId, cwd: string) {
 
   return {
     entries,
+    // bottega: The browser distinguishes an empty listing from an ancestor still loading.
+    directories,
+    needsDetails: (path: string) => loaded.current.get(path) === false,
     load,
     refresh,
     revalidate,
