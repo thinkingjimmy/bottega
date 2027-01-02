@@ -16980,6 +16980,7 @@
     ". To tylko zapisuje ścieżkę."
   ],
   "8e3bdf76bd97ef90": "Zalogowane konta",
+  "8e3e6bd3bbe9df52": ["Może używać: ", ["computer"]],
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Coś poszło nie tak.",
   "8e4409d2062d8f3d": "Nie udało się otrzymać tam kodu parowania",
@@ -20567,6 +20568,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " – zalogowano na Twoje konto"],
   "adf0d0f92585a08b": "Zewnętrzny folder",
   "adf26ff82af9d40a": [
     [
@@ -23608,7 +23610,6 @@
   "c5fe746ec731243f": "dostępność a11y czytnik ekranu nvda jaws voiceover orca narrator mowa ogłaszaj czytaj na głos wiadomości aktywność kroki",
   "c604e6989b8bf55c": ["Powiąż także każdy komputer z powrotem z ", ["source"]],
   "c60676440f8e2566": "Możliwe, że zostało tam usunięte.",
-  "c6073241d3f29c10": ["Logowanie z nowego urządzenia na komputerze ", ["computer"]],
   "c60e1bdea6022614": "Ten commit nie znajduje się w obszarze roboczym wątku",
   "c611aaf7a35f915f": "Bottega uruchomi ponownie lokalny backend bez Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Połączone urządzenia",
@@ -26308,6 +26309,18 @@
   "dc07cb068965209c": "Ścieżka nawigacji",
   "dc0bf5383edd3960": "Żadna etykieta nie pasuje.",
   "dc0e44a1bcde38ca": ["Przeszukano pliki ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Może używać ", ["count"], " komputera"],
+        "few": ["Może używać ", ["count"], " komputerów"],
+        "many": ["Może używać ", ["count"], " komputerów"],
+        "other": ["Może używać ", ["count"], " komputera"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "Właściciel zatwierdza każdą wiadomość",
   "dc16de3948864be0": "minuty, opcjonalnie",
   "dc1ba7aedde3017d": ["Szablon ", ["name"]],
@@ -28420,7 +28433,6 @@
   "edc383735f7efaa6": "Akcje planu",
   "edc549cc4889ea3a": "Odblokuj proporcje viewportu",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
-  "edce71466fb7d6f9": [["device"], " po raz pierwszy łączy się z komputerem ", ["computer"]],
   "edd2ca03885c8c63": "Ścieżka jest katalogiem lub plikiem specjalnym, a nie zwykłym plikiem.",
   "edd5611a96a67013": "Odrzucone",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

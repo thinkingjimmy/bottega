@@ -9132,6 +9132,7 @@
     "."
   ],
   "8e204ff0a93b163a": "Hålls utanför chatten, i en privat fil som den här agentens kommandon kan läsa i 24 timmar",
+  "8e3e6bd3bbe9df52": ["Kan använda ", ["computer"]],
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
   "8e44c311b0060c14": "Misslyckades",
   "8e52844c1ee827e5": ["Anslutningen till ", ["host"], " misslyckades oväntat."],
@@ -11399,6 +11400,7 @@
   "adcd37a924a1963c": "Starta rundturen",
   "ade298c5abfaf274": "Kvar av prenumerationen",
   "ade9e61c4ba82bd0": "Projekt",
+  "adef1f5a216b3d2b": [["device"], " loggade in på ditt konto"],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -12938,7 +12940,6 @@
   "c5f3c59f030f5efb": "Trådtiteln kunde inte genereras om.",
   "c601a451642efad7": ["Stoppar agenten ", ["label"]],
   "c60676440f8e2566": "Den kan ha raderats där.",
-  "c6073241d3f29c10": ["En ny enhet loggade in på ", ["computer"]],
   "c6132779c1e7afef": "Ber en modell om några ord",
   "c61cc5c2f6e0f609": [
     "Fasen ",
@@ -14454,6 +14455,16 @@
   "dc00611d101531f3": "Flytta upp och Flytta ned ändrar ordning inom avsnittet. Andra åtgärder flyttar mellan avsnitt.",
   "dc0b6c3b3e9d9c2c": "förminska",
   "dc0e44a1bcde38ca": ["Sökte efter filer ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kan använda ", ["count"], " dator"],
+        "other": ["Kan använda ", ["count"], " datorer"]
+      }
+    ]
+  ],
   "dc16fc958b82f0b8": [
     "Den här anslutningen kan inte ändra inställningar på ",
     {
@@ -15698,7 +15709,6 @@
   "edb9a18f0af4a5f9": "Pull requests",
   "edbf20fd9c940163": "Rensa filter",
   "edc61db5a86061b3": "Komprimera automatiskt efter",
-  "edce71466fb7d6f9": [["device"], " anslöt till ", ["computer"], " för första gången"],
   "ede7243a4d410419": "Inga ovisade filer har lästs in än",
   "edfb4e1dda239c75": [
     "Den här sessionen kan visa leverantörerna för ",

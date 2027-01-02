@@ -16057,6 +16057,7 @@
     " agora. Isso só salva o canal."
   ],
   "8e3bdf76bd97ef90": "Contas conectadas",
+  "8e3e6bd3bbe9df52": ["Pode usar ", ["computer"]],
   "8e3f9a9c986df614": "O status do provedor está indisponível. Abra as configurações de issues e verifique novamente.",
   "8e4277cf7192b12d": "Algo deu errado.",
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
@@ -19453,6 +19454,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " entrou na sua conta"],
   "adf0d0f92585a08b": "Pasta externa",
   "adf26ff82af9d40a": [
     [
@@ -22205,7 +22207,6 @@
   "c5fe746ec731243f": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador fala anunciar ler em voz alta mensagens atividade etapas",
   "c604e6989b8bf55c": ["Vincular também cada máquina de volta a ", ["source"]],
   "c60676440f8e2566": "Talvez tenha sido excluída lá.",
-  "c6073241d3f29c10": ["Um novo dispositivo entrou em ", ["computer"]],
   "c60e1bdea6022614": "Este commit não está no workspace da thread",
   "c611aaf7a35f915f": "O Bottega vai reiniciar o backend local sem o Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Dispositivos conectados",
@@ -24723,6 +24724,17 @@
   "dc07cb068965209c": "Navegação estrutural",
   "dc0bf5383edd3960": "Nenhum rótulo corresponde.",
   "dc0e44a1bcde38ca": ["Pesquisou arquivos ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pode usar ", ["count"], " computador"],
+        "many": ["Pode usar ", ["count"], " computadores"],
+        "other": ["Pode usar ", ["count"], " computadores"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "O proprietário aprova cada mensagem",
   "dc16de3948864be0": "minutos, opcional",
   "dc1ba7aedde3017d": ["Modelo ", ["name"]],
@@ -26736,7 +26748,6 @@
   "edc383735f7efaa6": "Ações do plano",
   "edc549cc4889ea3a": "Destravar a proporção da viewport",
   "edc61db5a86061b3": "Compactar automaticamente após",
-  "edce71466fb7d6f9": [["device"], " se conectou pela primeira vez a ", ["computer"]],
   "edd2ca03885c8c63": "O caminho é um diretório ou arquivo especial, não um arquivo comum.",
   "edd5611a96a67013": "Dispensado",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

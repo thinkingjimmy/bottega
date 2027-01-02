@@ -15848,6 +15848,7 @@
   "8e373b62a1f163c4": "Border",
   "8e37da8f57090188": ["No machine can switch to ", ["label"], " now. This only saves the track."],
   "8e3bdf76bd97ef90": "Signed-in accounts",
+  "8e3e6bd3bbe9df52": ["Can use ", ["computer"]],
   "8e3f9a9c986df614": "Provider status unavailable. Open Issue settings and rescan.",
   "8e4277cf7192b12d": "Something went wrong.",
   "8e4409d2062d8f3d": "Could not get a pairing code there",
@@ -19197,6 +19198,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " signed in to your account"],
   "adf0d0f92585a08b": "External folder",
   "adf26ff82af9d40a": [
     [
@@ -21895,7 +21897,6 @@
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "c604e6989b8bf55c": ["Also link each machine back to ", ["source"]],
   "c60676440f8e2566": "It may have been deleted there.",
-  "c6073241d3f29c10": ["New device signed in to ", ["computer"]],
   "c60e1bdea6022614": "This commit is not in the thread's workspace",
   "c611aaf7a35f915f": "Bottega will restart the local backend without Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Connected devices",
@@ -24400,6 +24401,16 @@
   "dc07cb068965209c": "Breadcrumb",
   "dc0bf5383edd3960": "No label matches that.",
   "dc0e44a1bcde38ca": ["Searched files ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Can use ", ["count"], " computer"],
+        "other": ["Can use ", ["count"], " computers"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "The owner approves each message",
   "dc16de3948864be0": "minutes, optional",
   "dc1ba7aedde3017d": [["name"], " template"],
@@ -26390,7 +26401,6 @@
   "edc383735f7efaa6": "Plan actions",
   "edc549cc4889ea3a": "Unlock viewport aspect ratio",
   "edc61db5a86061b3": "Auto-compact after",
-  "edce71466fb7d6f9": [["device"], " first connected to ", ["computer"]],
   "edd2ca03885c8c63": "The path is a directory or special file, not a regular file.",
   "edd5611a96a67013": "Dismissed",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

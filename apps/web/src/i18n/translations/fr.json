@@ -16131,6 +16131,7 @@
     " pour l’instant. Seul le canal est enregistré."
   ],
   "8e3bdf76bd97ef90": "Comptes connectés",
+  "8e3e6bd3bbe9df52": ["Peut utiliser ", ["computer"]],
   "8e3f9a9c986df614": "Le statut du fournisseur est indisponible. Ouvrez les paramètres des tickets et relancez la détection.",
   "8e4277cf7192b12d": "Une erreur s’est produite.",
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
@@ -19533,6 +19534,7 @@
       }
     ]
   ],
+  "adef1f5a216b3d2b": [["device"], " s’est connecté à votre compte"],
   "adf0d0f92585a08b": "Dossier externe",
   "adf26ff82af9d40a": [
     [
@@ -22311,7 +22313,6 @@
   "c5fe746ec731243f": "accessibilité a11y lecteur d’écran nvda jaws voiceover orca narrateur synthèse vocale annoncer lire à voix haute messages activité étapes",
   "c604e6989b8bf55c": ["Associer aussi chaque machine en retour à ", ["source"]],
   "c60676440f8e2566": "Il a peut-être été supprimé là-bas.",
-  "c6073241d3f29c10": ["Un nouvel appareil s’est connecté à ", ["computer"]],
   "c60e1bdea6022614": "Ce commit n’est pas dans l’espace de travail du fil",
   "c611aaf7a35f915f": "Bottega va redémarrer le backend local sans Tailscale Serve.",
   "c61bdc1f3eb83ae6": "Appareils connectés",
@@ -24840,6 +24841,17 @@
   "dc07cb068965209c": "Fil d'Ariane",
   "dc0bf5383edd3960": "Aucun label ne correspond.",
   "dc0e44a1bcde38ca": ["Recherche des fichiers ", ["glob"]],
+  "dc0f64b635208d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Peut utiliser ", ["count"], " ordinateur"],
+        "many": ["Peut utiliser ", ["count"], " ordinateurs"],
+        "other": ["Peut utiliser ", ["count"], " ordinateurs"]
+      }
+    ]
+  ],
   "dc1543f009a27f50": "Le propriétaire approuve chaque message",
   "dc16de3948864be0": "minutes, facultatif",
   "dc1ba7aedde3017d": ["Modèle ", ["name"]],
@@ -26864,7 +26876,6 @@
   "edc383735f7efaa6": "Actions du plan",
   "edc549cc4889ea3a": "Déverrouiller le format de la fenêtre d’affichage",
   "edc61db5a86061b3": "Compactage automatique après",
-  "edce71466fb7d6f9": [["device"], " s’est connecté pour la première fois à ", ["computer"]],
   "edd2ca03885c8c63": "Le chemin est un dossier ou un fichier spécial, pas un fichier ordinaire.",
   "edd5611a96a67013": "Écartée",
   "edd595dc3d8f92ce": "That code did not work. Check it and try again.",

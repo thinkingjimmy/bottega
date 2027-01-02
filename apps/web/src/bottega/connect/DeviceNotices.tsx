@@ -8,6 +8,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   deviceNotices,
   deviceNoticeText,
+  deviceSignInText,
   type DeviceNoticeEntry,
   type DeviceNoticeReview,
 } from "@t3tools/client-runtime/connect-device-notices";
@@ -80,25 +81,20 @@ export function DeviceNoticeToast() {
   const m = useMessages();
   const locale = useFormattingLocale();
   const shown = useRef<{ id: string; key: string } | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep one imperative toast in sync with the next outstanding event
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep one imperative toast in sync with the next outstanding sign-in
   useEffect(() => {
-    const first = group?.entries[0];
     // A close click removes the old toast after calling onClose. The next event needs its own id.
     if (shown.current && shown.current.key !== group?.key) {
       toastManager.close(shown.current.id);
       shown.current = null;
     }
-    if (!group || !first) return;
-    const text = deviceNoticeText(first, m, locale);
+    if (!group) return;
+    const text = deviceNoticeText(group, m, locale);
+    const confirmable = group.entries.find((entry) => entry.canConfirm);
     const options = stackedThreadToast({
-      type: group.light ? "info" : "warning",
+      type: "warning",
       title: <span data-broadcast-private>{text.title}</span>,
-      description: (
-        <span data-broadcast-private>
-          {group.light ? text.time : text.detail}
-          {group.entries.length > 1 ? `  +${group.entries.length - 1}` : null}
-        </span>
-      ),
+      description: <span data-broadcast-private>{text.detail}</span>,
       timeout: 0,
       actionProps: {
         children: text.view,
@@ -108,11 +104,11 @@ export function DeviceNoticeToast() {
       data: {
         hideCopyButton: true,
         onClose: () => void deviceNotices.read(group),
-        ...(first.canConfirm
+        ...(confirmable
           ? {
               secondaryActionProps: {
                 children: text.confirm,
-                onClick: () => confirmDevice(first, text.failed),
+                onClick: () => confirmDevice(confirmable, text.failed),
               },
             }
           : {}),
@@ -120,9 +116,6 @@ export function DeviceNoticeToast() {
     });
     if (shown.current) toastManager.update(shown.current.id, options);
     else shown.current = { key: group.key, id: toastManager.add(options) };
-    if (!group.light) return;
-    const timer = window.setTimeout(() => deviceNotices.hide(group), 6000);
-    return () => window.clearTimeout(timer);
   }, [group, m, locale]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- close without sending a read receipt when the renderer unmounts
   useEffect(
@@ -160,7 +153,7 @@ export function DeviceNoticeToast() {
 
 function DeviceSignIn({ entry }: { entry: DeviceNoticeReview }) {
   const m = useMessages();
-  const text = deviceNoticeText(entry, m, useFormattingLocale());
+  const text = deviceSignInText(entry, m, useFormattingLocale());
   const canDisconnect = useEnvironmentScope(entry.environmentId, AuthSettingsWriteScope);
   const [disconnecting, setDisconnecting] = useState(false);
   const busy = !!entry.busy;

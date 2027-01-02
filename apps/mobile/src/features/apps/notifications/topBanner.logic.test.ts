@@ -636,9 +636,12 @@ describe("selectWinningTopNoticeId", () => {
   });
 });
 
-it("keeps a login warning above a connection banner while letting a short undo finish", () => {
-  const warning = { kind: "device", id: "login", seq: 1 } as const;
-  expect(selectWinningTopNoticeId([{ kind: "connection", id: "offline", seq: 2 }, warning])).toBe(
+it("shows that the phone is offline before a login warning, which stays until it is answered", () => {
+  const warning = { kind: "device", id: "login", seq: 2 } as const;
+  expect(selectWinningTopNoticeId([{ kind: "connection", id: "offline", seq: 1 }, warning])).toBe(
+    "offline",
+  );
+  expect(selectWinningTopNoticeId([{ kind: "syncing", id: "sync", seq: 3 }, warning])).toBe(
     "login",
   );
   expect(selectWinningTopNoticeId([warning, { kind: "undo", id: "undo", seq: 2 }])).toBe("undo");
