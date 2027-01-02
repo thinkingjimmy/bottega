@@ -157,6 +157,9 @@ export function LocalPreviewScreen(props: {
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
     url: initialUrl,
+    // bottega: Keep reload in the editor menu until a link needs the normal browser controls.
+    currentUrl: current,
+    onReload: retry,
     sessionKey: props.sessionKey,
     artifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
@@ -195,6 +198,8 @@ export function LocalPreviewScreen(props: {
         holdExpanded={failed || tunnelOff || unsupported !== null}
         bar={{
           url: current,
+          // bottega: Hide the address only while showing the Open Artifact editor.
+          artifact: artifactControls.editor,
           editable: true,
           // bottega: Fold Back into the artifact options menu when the third column is narrow.
           canGoBack: artifactControls.showInlineBack,

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment ID, optional Thread artifact ref or Space/pinned artifact context, live artifact & thread shell state, and held-request resolver.
- * [OUTPUT]: Ask agent button, settled/archived two-option BottomSheet overlay, and Send to agent guard/dispatcher with feedback replay.
+ * [OUTPUT]: Ask agent icon button, settled/archived two-option BottomSheet overlay, and Send to agent guard/dispatcher with feedback replay.
  * [POS]: Coordinates mobile Open Artifact collaboration across Thread, Space, pinned sidebar, and Home Dock entries.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,7 +29,8 @@ import {
   seedSpaceArtifactDesignDraft,
 } from "../space/spaceDesignDefaults";
 import type { SpaceArtifactThreadState } from "../space/spaceTypes";
-import { ArtifactAskAgentSheet, BrowserBarAskAgentButton } from "./ArtifactAskAgentSheet";
+import { BrowserBarControl } from "../workspace/BrowserBarButton";
+import { ArtifactAskAgentSheet } from "./ArtifactAskAgentSheet";
 import {
   resolveArtifactCollaborationDecision,
   resolveArtifactCollaborationThread,
@@ -413,7 +414,13 @@ export function useArtifactCollaboration(props: {
   };
 
   const askAgentButton = showAskAgent ? (
-    <BrowserBarAskAgentButton loading={busyAction !== null && !sheetOpen} onPress={onAskAgent} />
+    <BrowserBarControl
+      testID="artifact-preview-ask-agent"
+      icon="text.bubble"
+      accessibilityLabel={gt`Ask agent`}
+      loading={busyAction !== null && !sheetOpen}
+      onPress={onAskAgent}
+    />
   ) : null;
 
   const effectiveSheetState = sheetOverride?.threadState ?? resolvedThread.threadState;

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active split Space selection, Space catalogs, connection/tunnel state, and workspace sidebar toggle controls.
- * [OUTPUT]: Right-column Option-C Space workbench panel with item header actions (pin, Ask agent, full screen) and live embedded Base / Open Artifact previews.
+ * [OUTPUT]: Right-column Option-C Space workbench panel with header actions (pin, Ask agent icon, full screen) and live embedded Base / Open Artifact previews.
  * [POS]: Mounted in the split detail column on iPad and unfolded foldables when the Space workspace tab is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1047,28 +1047,14 @@ function SpaceSplitSelectedWorkbench(props: {
                 accessibilityRole="button"
                 accessibilityLabel={gt`Ask agent`}
                 onPress={collaboration.onAskAgent}
-                style={{
-                  minHeight: 36,
-                  paddingHorizontal: 11,
-                  borderRadius: 9,
-                  borderWidth: 1,
-                  borderColor: colors["--color-border"],
-                  backgroundColor: colors["--color-screen"],
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 5,
-                }}
-                className="active:opacity-70"
+                className="size-[44px] items-center justify-center rounded-full active:opacity-70"
               >
                 <SymbolView
-                  name="bubble.left.and.bubble.right"
-                  size={14}
+                  name="text.bubble"
+                  size={19}
                   tintColorClassName="accent-foreground"
                   type="monochrome"
                 />
-                <AppText numberOfLines={1} className="text-xs font-t3-medium text-foreground">
-                  {gt`Ask agent`}
-                </AppText>
               </Pressable>
             ) : null}
 

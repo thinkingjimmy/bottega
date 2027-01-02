@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Active environment and thread identity, server config, session scopes, and open server browser tabs.
+ * [INPUT]: Active environment and thread identity, server config, session scopes, open server tabs, and the dedicated Space tab ID.
  * [OUTPUT]: Unified click handler that opens Open Artifact server tabs on this device when preview tunneling is available, and falls back to the streamed browser otherwise.
  * [POS]: Shared across composer `x tab open`, floating preview player, and third-column / compact inspector Browser entries on iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
@@ -93,13 +93,13 @@ export function useOpenThreadBrowserTab(input: {
 }
 
 /**
- * Routes tab selection inside the streamed browser through the same Open Artifact target resolver
- * so switching from a regular tab back to an artifact tab returns to on-device LocalPreview.
+ * Reuse the tab resolver when switching between the Space preview, thread cards, and web pages.
  */
 export function useSelectBrowserPreviewTab(input: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly inPane: boolean;
+  readonly spaceArtifactTabId: string | null;
   readonly onSelectStreamedTab: (tabId: string) => void;
 }) {
   const navigation = useNavigation();
@@ -123,6 +123,7 @@ export function useSelectBrowserPreviewTab(input: {
       panelThreadId: input.threadId,
       tabs,
       tabId: nextTabId,
+      spaceArtifactTabId: input.spaceArtifactTabId,
       strategy,
     });
 

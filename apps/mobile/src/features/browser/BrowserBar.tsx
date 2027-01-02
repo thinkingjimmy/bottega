@@ -24,14 +24,17 @@ import { resolveBrowserBarSlots } from "../apps/workspace/inspectorChrome.logic"
 // bottega: Delegate pane alignment, surface, and unified bar buttons to Bottega's workspace module.
 import {
   BrowserBarBackdrop,
-  BrowserBarControl,
   BrowserBarGlass,
   BrowserBarRow,
   useBrowserBarPaneGeometry,
+  useBrowserBarScroll,
   useBrowserBarTheme,
 } from "../apps/workspace/BrowserBarButton";
 
 type BrowserBarProps = {
+  // bottega: Open Artifact editors have actions but no browser address.
+  readonly artifact?: boolean;
+  readonly browserActions?: ReactNode;
   readonly url: string;
   readonly editable: boolean;
   readonly canGoBack: boolean;
@@ -63,8 +66,8 @@ export function BrowserChrome(props: {
     readonly onScrollDirection: (direction: "up" | "down") => void;
   }) => ReactNode;
 }) {
-  const [scrolledDown, setScrolledDown] = useState(false);
-  const compact = scrolledDown && !props.holdExpanded;
+  // bottega: Scroll an editor without switching to a compact address bar.
+  const { compact, setScrolledDown } = useBrowserBarScroll(props.bar.artifact, props.holdExpanded);
   const overlay = Platform.OS === "ios" && props.scrollsUnderBar;
   const duo = isDuoDevice(useDeviceType());
   const hidesStatusBar = !props.inPane && duo;
@@ -189,17 +192,16 @@ function BrowserBar(
           controlsStyle,
         ]}
       >
-        {/* bottega: Share uniform control sizing and glass/surface styling across built-in and trailing bar controls. */}
-        <BrowserBarRow ink={ink} metrics={controlMetrics} narrow={layout.narrow}>
-          {barSlots.leading.map((button) => (
-            <BrowserBarControl
-              key={button.key}
-              icon={button.icon}
-              accessibilityLabel={button.label}
-              onPress={button.onPress}
-            />
-          ))}
-          {/* On a tablet the address stays a readable width, centered between the buttons. */}
+        {/* bottega: The shared row groups editor actions and omits the address field. */}
+        <BrowserBarRow
+          ink={ink}
+          metrics={controlMetrics}
+          narrow={layout.narrow}
+          slots={barSlots}
+          browserActions={props.browserActions}
+          trailing={props.trailing}
+          artifact={!!props.artifact}
+        >
           <View className="min-w-0 flex-1 items-center">
             <BrowserBarGlass
               ink={ink}
@@ -249,38 +251,32 @@ function BrowserBar(
               </Pressable>
             </BrowserBarGlass>
           </View>
-          {props.trailing}
-          {barSlots.trailing.map((button) => (
-            <BrowserBarControl
-              key={button.key}
-              icon={button.icon}
-              accessibilityLabel={button.label}
-              onPress={button.onPress}
-            />
-          ))}
         </BrowserBarRow>
       </Animated.View>
-      <Animated.View
-        pointerEvents={compact ? "auto" : "none"}
-        style={[
-          { position: "absolute", top: pillTop, left: 0, right: 0, height: PILL_ROW_HEIGHT },
-          pillStyle,
-        ]}
-        className="items-center justify-center"
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={gt`Address ${{ url: props.url }}. Show the browser controls`}
-          onPress={props.onExpand}
+      {/* bottega: Never mount the host pill when returning from a web link to the editor. */}
+      {props.artifact ? null : (
+        <Animated.View
+          pointerEvents={compact ? "auto" : "none"}
+          style={[
+            { position: "absolute", top: pillTop, left: 0, right: 0, height: PILL_ROW_HEIGHT },
+            pillStyle,
+          ]}
+          className="items-center justify-center"
         >
-          {/* bottega: Reuse the shared BrowserBarGlass surface for the compact host pill. */}
-          <BrowserBarGlass ink={ink} className="h-7 justify-center rounded-full px-3.5">
-            <AppText numberOfLines={1} className="text-xs" style={{ color: inkColor }}>
-              {hostOf(props.url)}
-            </AppText>
-          </BrowserBarGlass>
-        </Pressable>
-      </Animated.View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Address ${{ url: props.url }}. Show the browser controls`}
+            onPress={props.onExpand}
+          >
+            {/* bottega: Reuse the shared BrowserBarGlass surface for the compact host pill. */}
+            <BrowserBarGlass ink={ink} className="h-7 justify-center rounded-full px-3.5">
+              <AppText numberOfLines={1} className="text-xs" style={{ color: inkColor }}>
+                {hostOf(props.url)}
+              </AppText>
+            </BrowserBarGlass>
+          </Pressable>
+        </Animated.View>
+      )}
       <Animated.View
         pointerEvents="none"
         style={[

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Active environment, optional Open Artifact card ref, pane width, visibility, back state, tunnel failures, and optional in-pane tab and browser switchers.
- * [OUTPUT]: Preview controls, recovery action, and pending state for one automatic switch guarded against unmount, blur, and target changes.
+ * [INPUT]: Active environment, initial and current URLs, Open Artifact context, pane width, visibility, back state, tunnel failures, and optional in-pane tab and browser switchers.
+ * [OUTPUT]: Editor bar mode, preview controls, recovery action, and pending state for one automatic switch guarded against unmount, blur, and target changes.
  * [POS]: Connects LocalPreviewScreen to thread browser tab switching, narrow-pane chrome adaptation, and on-demand streamed Open Artifact tabs without crowding the inherited screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,7 +13,7 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import { BrowserBarControl } from "../workspace/BrowserBarButton";
 import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
@@ -36,6 +36,7 @@ import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
   artifactRefForBrowserTab,
+  isArtifactPreviewPage,
   isLocalArtifactEntry,
   shouldAutoFallbackArtifactToStreamedBrowser,
   type LocalPreviewArtifactRef,
@@ -86,6 +87,8 @@ export function useLocalPreviewFailure(initialUrl: string) {
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly url: string;
+  readonly currentUrl: string;
+  readonly onReload: () => void;
   readonly sessionKey?: string | undefined;
   readonly artifact: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
@@ -310,8 +313,14 @@ export function useLocalPreviewArtifact(props: {
         }
       : undefined;
 
+  const canStream = !!(props.artifact || props.spaceArtifact);
+  // A sibling opened directly in the inspector can have only its pooled session key.
+  const editor = isArtifactPreviewPage(
+    props.currentUrl,
+    canStream || !!props.sessionKey?.startsWith("artifact:"),
+  );
   const { showInlineBack, foldBackIntoMenu } = resolveLocalPreviewBackPlacement({
-    hasArtifact: props.artifact !== undefined || props.spaceArtifact !== undefined,
+    hasArtifact: canStream || editor,
     inPane: props.inPane,
     paneWidth,
     canGoBack: props.canGoBack,
@@ -339,63 +348,10 @@ export function useLocalPreviewArtifact(props: {
     </>
   );
 
-  if (!props.artifact || panelThreadId === null) {
-    const spaceMenu = liveSpaceArtifact ? (
-      <Menu
-        accessible
-        accessibilityLabel={gt`Artifact preview options`}
-        accessibilityRole="button"
-        actions={[
-          ...(canOperateSpace
-            ? [{ id: "move-to-folder", title: gt`Move to folder…`, image: "folder" }]
-            : []),
-          { id: "open-in-streamed-browser", title: label, image: "globe" },
-        ]}
-        onPressAction={({ nativeEvent }) => {
-          if (nativeEvent.event === "move-to-folder" && canOperateSpace) {
-            setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
-            return;
-          }
-          if (nativeEvent.event === "open-in-streamed-browser") {
-            void openInStreamedBrowser(false);
-          }
-        }}
-      >
-        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
-      </Menu>
-    ) : null;
-
-    return {
-      openingStream,
-      onLayout: undefined,
-      showInlineBack,
-      trailing:
-        collaboration.askAgentButton && spaceMenu ? (
-          <View className="flex-row items-center gap-1.5">
-            {collaboration.askAgentButton}
-            {spaceMenu}
-          </View>
-        ) : (
-          (collaboration.askAgentButton ?? spaceMenu ?? undefined)
-        ),
-      overlay: combinedOverlay,
-      injectedJavaScript: webViewBridgeScript,
-      bridgeAllowedOrigin,
-      onPageMessage,
-      onSendToAgent: collaboration.onSendToAgent,
-      fallbackAction: props.spaceArtifact
-        ? {
-            actionLabel: label,
-            onAction: () => void openInStreamedBrowser(false),
-          }
-        : undefined,
-    };
-  }
-
   const currentArtifact = props.artifact;
   const selectTab = (tabId: string) => {
     const selected = tabs.find((entry) => entry.tabId === tabId);
-    if (!selected) return;
+    if (!selected || panelThreadId === null) return;
     const nextArtifact = artifactRefForBrowserTab(panelThreadId, selected);
     const deviceUrl = !props.tunnelOff ? loopbackUrlForDevice(browserTabUrl(selected)) : null;
     if (nextArtifact && deviceUrl !== null) {
@@ -422,12 +378,13 @@ export function useLocalPreviewArtifact(props: {
     openStreamedTab(panelThreadId, selected.tabId);
   };
 
-  const onLayout = props.inPane
-    ? (event: LayoutChangeEvent) => {
-        const nextWidth = Math.round(event.nativeEvent.layout.width);
-        if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
-      }
-    : undefined;
+  const onLayout =
+    props.inPane && (canStream || editor)
+      ? (event: LayoutChangeEvent) => {
+          const nextWidth = Math.round(event.nativeEvent.layout.width);
+          if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
+        }
+      : undefined;
   const actions: MenuAction[] = [
     ...(foldBackIntoMenu && props.canGoBack
       ? [
@@ -438,7 +395,8 @@ export function useLocalPreviewArtifact(props: {
           },
         ]
       : []),
-    ...(tabs.length > 1
+    ...(editor ? [{ id: "reload", title: gt`Reload page`, image: "arrow.clockwise" }] : []),
+    ...(currentArtifact && tabs.length > 1
       ? [
           {
             id: "tabs",
@@ -460,45 +418,51 @@ export function useLocalPreviewArtifact(props: {
     ...(liveSpaceArtifact && canOperateSpace
       ? [{ id: "move-to-folder", title: gt`Move to folder…`, image: "folder" }]
       : []),
-    { id: "open-in-streamed-browser", title: label, image: "globe" },
+    ...(canStream ? [{ id: "open-in-streamed-browser", title: label, image: "globe" }] : []),
   ];
-  const optionsMenu = (
-    <Menu
-      accessible
-      accessibilityLabel={gt`Artifact preview options`}
-      accessibilityRole="button"
-      actions={actions}
-      onPressAction={({ nativeEvent }) => {
-        if (nativeEvent.event === "pane:back") {
-          props.onBack();
-          return;
-        }
-        if (nativeEvent.event === "move-to-folder" && liveSpaceArtifact && canOperateSpace) {
-          setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
-          return;
-        }
-        if (nativeEvent.event === "open-in-streamed-browser") {
-          void openInStreamedBrowser(false);
-          return;
-        }
-        if (nativeEvent.event.startsWith("tab:")) {
-          selectTab(nativeEvent.event.slice("tab:".length));
-        }
-      }}
-    >
-      <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
-    </Menu>
-  );
+  const optionsMenu =
+    actions.length > 0 ? (
+      <Menu
+        accessible
+        accessibilityLabel={gt`Artifact preview options`}
+        accessibilityRole="button"
+        actions={actions}
+        onPressAction={({ nativeEvent }) => {
+          if (nativeEvent.event === "reload") {
+            props.onReload();
+            return;
+          }
+          if (nativeEvent.event === "pane:back") {
+            props.onBack();
+            return;
+          }
+          if (nativeEvent.event === "move-to-folder" && liveSpaceArtifact && canOperateSpace) {
+            setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
+            return;
+          }
+          if (nativeEvent.event === "open-in-streamed-browser") {
+            void openInStreamedBrowser(false);
+            return;
+          }
+          if (nativeEvent.event.startsWith("tab:")) {
+            selectTab(nativeEvent.event.slice("tab:".length));
+          }
+        }}
+      >
+        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+      </Menu>
+    ) : null;
 
   return {
+    editor,
     openingStream,
     onLayout,
     showInlineBack,
     trailing: collaboration.askAgentButton ? (
-      <View className="flex-row items-center gap-1.5">
+      <>
         {collaboration.askAgentButton}
         {optionsMenu}
-      </View>
+      </>
     ) : (
       optionsMenu
     ),
@@ -507,9 +471,11 @@ export function useLocalPreviewArtifact(props: {
     bridgeAllowedOrigin,
     onPageMessage,
     onSendToAgent: collaboration.onSendToAgent,
-    fallbackAction: {
-      actionLabel: label,
-      onAction: () => void openInStreamedBrowser(false),
-    },
+    fallbackAction: canStream
+      ? {
+          actionLabel: label,
+          onAction: () => void openInStreamedBrowser(false),
+        }
+      : undefined,
   };
 }

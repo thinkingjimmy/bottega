@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Active environment, streamed browser thread ID, original dedicated artifact tab ID, currently selected tab ID, optional Space artifact context, and close-on-exit flag.
- * [OUTPUT]: Ask agent button scoped to the artifact tab, settled/archived thread-choice sheet fed by server `openArtifacts.changes` (`comment_needs_chat` / `ask_agent` / `comment_sent`), and original artifact tab cleanup on close/unmount.
+ * [INPUT]: Active environment, streamed browser thread ID, original artifact tab ID, current tab, reload command, optional Space context and close-on-exit flag.
+ * [OUTPUT]: Editor bar and menu actions, tab-scoped Ask agent collaboration, thread-choice sheet and original tab cleanup.
  * [POS]: Bridges streamed BrowserPreviewScreen fallback sessions for Space/Dock Open Artifacts with host collaboration events and session lifecycle cleanup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,12 +15,14 @@ import type { MenuAction } from "@react-native-menu/menu";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { OpenArtifactChanged } from "@t3tools/contracts/bottega";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { useEnvironmentScope } from "../../../state/session";
+import { browserTabUrl } from "../../browser/browserTabs";
 
 import { mobileApps } from "../mobileApps";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
@@ -32,6 +34,7 @@ import {
 import { moveTargetFromSpaceItem } from "../space/spaceFolders.logic";
 import type { SpaceMoveTarget } from "../space/spaceTypes";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
+import { isArtifactPreviewPage } from "./artifactOpenMode.logic";
 import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
 const IDLE_OPEN_ARTIFACT_CHANGE = Atom.make<AsyncResult.AsyncResult<OpenArtifactChanged, unknown>>(
@@ -43,12 +46,13 @@ export function useStreamedSpaceArtifact(props: {
   readonly threadId: ThreadId;
   /** The dedicated host tab ID originally opened for this Space artifact (never changes when switching tabs). */
   readonly artifactTabId: string | null;
-  /** The currently active tab ID displayed by BrowserPreviewScreen. */
-  readonly activeTabId: string | null;
+  readonly tab: PreviewSessionSnapshot | null;
+  readonly onReload: (() => void) | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
   readonly closeTabOnExit?: boolean | undefined;
   readonly onClose: () => void;
 }): {
+  readonly editor: boolean;
   readonly askAgentButton: ReactNode;
   readonly extraActions: ReadonlyArray<MenuAction>;
   readonly onExtraAction: (id: string) => boolean;
@@ -68,9 +72,13 @@ export function useStreamedSpaceArtifact(props: {
           entry.artifactId === props.spaceArtifact?.artifact.artifactId,
       ) ?? props.spaceArtifact.artifact)
     : null;
+  const activeTabId = props.tab?.tabId ?? props.artifactTabId;
   const isViewingArtifactTab =
-    artifactId !== null &&
-    (props.artifactTabId === null || props.activeTabId === props.artifactTabId);
+    artifactId !== null && (props.artifactTabId === null || activeTabId === props.artifactTabId);
+  const editor = isArtifactPreviewPage(
+    props.tab ? browserTabUrl(props.tab) : "",
+    !!props.tab?.artifactItemId || isViewingArtifactTab,
+  );
 
   const collaboration = useArtifactCollaboration({
     environmentId: props.environmentId,
@@ -91,7 +99,7 @@ export function useStreamedSpaceArtifact(props: {
       AppState.currentState === "active" &&
       navigation.isFocused() &&
       pendingFeedback.current === change.pendingRequestId &&
-      matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null),
+      matchesFeedbackTab(change, activeTabId, isViewingArtifactTab ? artifactId : null),
   );
 
   const handleServerChange = useEffectEvent((change: OpenArtifactChanged) => {
@@ -103,7 +111,7 @@ export function useStreamedSpaceArtifact(props: {
       change.threadId &&
       change.pendingRequestId
     ) {
-      if (!matchesFeedbackTab(change, props.activeTabId, isViewingArtifactTab ? artifactId : null))
+      if (!matchesFeedbackTab(change, activeTabId, isViewingArtifactTab ? artifactId : null))
         return;
       pendingFeedback.current = change.pendingRequestId;
       if (!currentFeedback(change)) return;
@@ -175,12 +183,19 @@ export function useStreamedSpaceArtifact(props: {
     props.onClose();
   };
 
-  const extraActions: ReadonlyArray<MenuAction> =
-    isViewingArtifactTab && liveArtifact && canOperateSpace
-      ? [{ id: "space:move-to-folder", title: gt`Move to folder…`, image: "folder" }]
-      : [];
+  const extraActions: MenuAction[] = [];
+  if (editor && props.onReload) {
+    extraActions.push({ id: "artifact:reload", title: gt`Reload page`, image: "arrow.clockwise" });
+  }
+  if (isViewingArtifactTab && liveArtifact && canOperateSpace) {
+    extraActions.push({ id: "space:move-to-folder", title: gt`Move to folder…`, image: "folder" });
+  }
 
   const onExtraAction = (id: string): boolean => {
+    if (id === "artifact:reload" && editor && props.onReload) {
+      props.onReload();
+      return true;
+    }
     if (id === "space:move-to-folder" && liveArtifact && canOperateSpace) {
       setMoveTarget(moveTargetFromSpaceItem(liveArtifact));
       return true;
@@ -189,6 +204,7 @@ export function useStreamedSpaceArtifact(props: {
   };
 
   return {
+    editor,
     askAgentButton: isViewingArtifactTab ? collaboration.askAgentButton : null,
     extraActions,
     onExtraAction,
