@@ -6,6 +6,8 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+// bottega: The desktop tab snapshot test reserves its port.
+import * as NetService from "@t3tools/shared/Net";
 import { it } from "@effect/vitest";
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { PreviewTabId } from "@t3tools/contracts/preview";
@@ -3727,11 +3729,17 @@ it.live("a desktop tab's first snapshot lists what its page logged and requested
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const profile = yield* fs.makeTempDirectoryScoped();
+      // bottega: Chromium can write DevToolsActivePort after the launch resolves, so choose the port here.
+      const port = yield* NetService.NetService.pipe(
+        Effect.flatMap((net) => net.reserveLoopbackPort()),
+        Effect.provide(NetService.layer),
+      );
       const desktop = yield* Effect.acquireRelease(
         Effect.promise(() =>
           chromium.launchPersistentContext(profile, {
             headless: true,
-            args: ["--remote-debugging-port=0"],
+            // bottega: The port reserved above.
+            args: [`--remote-debugging-port=${port}`],
           }),
         ),
         (context) => Effect.promise(() => context.close()),
@@ -3747,7 +3755,6 @@ it.live("a desktop tab's first snapshot lists what its page logged and requested
             : route.fulfill({ status: 404 }),
         ),
       );
-      const [port] = (yield* fs.readFileString(`${profile}/DevToolsActivePort`)).split("\n");
       // The desktop loads the page itself, before the server connects to it.
       realDesktopPage = async () => {
         await desktop.pages()[0]!.goto(url, { waitUntil: "networkidle" });

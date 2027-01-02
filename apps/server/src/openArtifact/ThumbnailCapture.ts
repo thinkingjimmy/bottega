@@ -19,8 +19,12 @@ import { computeThumbnailClip, thumbnailCaptureStyle } from "./thumbnailClip.ts"
 const viewport = { width: 1280, height: 800 };
 // The packaged server needs Playwright's files on disk.
 const requirePlaywright = NodeModule.createRequire(import.meta.url);
-const captureFailed = () =>
-  new OpenArtifactLibraryError({ code: "unavailable", message: "Preview unavailable." });
+// The cause stays on this machine: the error's schema does not encode it for clients.
+const captureFailed = (cause: unknown) =>
+  Object.assign(
+    new OpenArtifactLibraryError({ code: "unavailable", message: "Preview unavailable." }),
+    { cause },
+  );
 
 async function launchBrowser(executable: string | undefined, chromiumSandbox: boolean) {
   const { chromium } = requirePlaywright("playwright-core") as typeof import("playwright-core");
@@ -36,7 +40,11 @@ async function launchBrowser(executable: string | undefined, chromiumSandbox: bo
   };
   // Visiting Space must never start a browser download.
   if (executable) return chromium.launch({ ...options, executablePath: executable });
-  return chromium.launch(options).catch(() => chromium.launch({ ...options, channel: "chrome" }));
+  return chromium.launch(options).catch((bundled) =>
+    chromium.launch({ ...options, channel: "chrome" }).catch((chrome) => {
+      throw new AggregateError([bundled, chrome], "No installed browser could start.");
+    }),
+  );
 }
 
 const readEndpoints = new Set([
@@ -115,12 +123,13 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
   const boxes = await Promise.all(targets.map((part) => part.boundingBox()));
   const visible = boxes.filter((box) => box !== null);
   const clip = computeThumbnailClip(type, visible, viewport);
-  if (!clip) throw captureFailed();
+  if (!clip) throw new Error("The artwork has no visible part.");
   // Slides can request project images and fonts after the frame loads. Never cache a partial cover.
   await Promise.all(
     assets.map(async (request) => {
       const response = await request.response();
-      if (!response?.ok() || (await response.finished())) throw captureFailed();
+      if (!response?.ok() || (await response.finished()))
+        throw new Error(`The artwork could not load ${request.url()}`);
     }),
   );
   const style = thumbnailCaptureStyle(type);
