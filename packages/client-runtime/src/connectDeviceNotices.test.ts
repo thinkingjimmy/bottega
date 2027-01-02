@@ -105,13 +105,14 @@ describe("device notices", () => {
     expect(store.getSnapshot().pending).toHaveLength(1);
   });
 
-  it("accepts a confirmation that only one computer could save", async () => {
+  it("adds a computer that answers late to the open review, and needs one that can confirm", async () => {
     const store = createDeviceNotices();
-    await store.observe(host([device("a")], "one"), inspect);
-    await store.observe(host([device("b")], "two"), async (request) =>
+    await store.observe(host([device("a")], "one"), async (request) =>
       request.action === "confirm" ? null : inspect(request),
     );
     await store.read(store.getSnapshot().pending[0]!, "review");
+    await store.observe(host([device("b")], "two"), inspect);
+    expect(store.getSnapshot().review.map((entry) => entry.canConfirm)).toEqual([true, true]);
     expect(await store.confirm(store.getSnapshot().review[0]!)).toBe(true);
     expect(store.getSnapshot().review.map((entry) => entry.confirmed)).toEqual([true, true]);
   });
@@ -263,16 +264,47 @@ describe("device notices", () => {
       expect(announced(updated)).toEqual([]);
     });
 
-    it("says nothing about a login that was confirmed elsewhere, also when the relay is away later", async () => {
+    it("settles a login that was confirmed on its own computer, for the ones that joined with it", async () => {
       const start = makeClient();
       const first = start();
-      await first.observe(host([]), unavailable);
+      for (const id of ["one", "two"]) await first.observe(host([], id), unavailable);
       settle();
-      await first.observe(host([device("new")]), async () => reply("new", "recognized"));
+      await first.observe(host([device("b")], "two"), unavailable);
+      await first.observe(host([device("a")], "one"), async () => ({
+        ...reply("a", "read"),
+        confirmed: true,
+      }));
       expect(announced(first)).toEqual([]);
       const restarted = start();
-      await restarted.observe(host([device("new")]), unavailable);
+      await restarted.observe(host([device("b")], "two"), unavailable);
       expect(announced(restarted)).toEqual([]);
+    });
+
+    it("keeps a warning that only another event, or an unnamed computer, answered", async () => {
+      const store = makeClient()();
+      for (const id of ["one", "two", "three"]) await store.observe(host([], id), unavailable);
+      settle();
+      await store.observe(host([device("a")], "one"), async () => reply("a", "read"));
+      await store.observe(host([device("b")], "two"), inspect);
+      await store.observe(host([device("c")], "three"), async () => ({
+        ...reply("c", "recognized"),
+        confirmed: true,
+      }));
+      expect(store.getSnapshot().pending.map((group) => group.entries.length)).toEqual([2]);
+      expect(store.getSnapshot().pending[0]!.entries.map((entry) => entry.confirmed)).toEqual([
+        false,
+        false,
+      ]);
+    });
+
+    it("keeps the unread warnings and the history of the form without times", async () => {
+      let saved: string | null = JSON.stringify({
+        one: { [JSON.stringify(["mini", "login", 500, null])]: "seen" },
+      });
+      const store = createDeviceNotices();
+      store.persist({ read: () => saved, write: (value) => (saved = value) });
+      await store.observe(host([known, device("unread")]), unavailable);
+      expect(announced(store)).toEqual(["unread"]);
     });
 
     it("does not report the account's devices on a new computer, and reports the new computer once", async () => {
@@ -316,6 +348,17 @@ describe("device notices", () => {
       await store.observe(host([device("x", 1, "stranger")], "joined later"), unavailable);
       await store.observe(host([device("y", 2, "stranger")], "office"), unavailable);
       expect(announced(store)).toEqual(["y"]);
+
+      // Also not through a computer between them, which can hear from both.
+      const chain = makeClient()();
+      for (const id of ["oldest", "middle", "newest"]) {
+        await chain.observe(host([], id), unavailable);
+        vi.advanceTimersByTime(9 * 60_000);
+      }
+      await chain.observe(host([device("new", 1, "stranger")], "newest"), unavailable);
+      await chain.observe(host([device("mid", 2, "stranger")], "middle"), unavailable);
+      await chain.observe(host([device("old", 3, "stranger")], "oldest"), unavailable);
+      expect(announced(chain)).toEqual(["old"]);
     });
 
     it("asks the relay about no login that is already settled", async () => {

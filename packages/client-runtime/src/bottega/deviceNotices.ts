@@ -52,31 +52,39 @@ interface NoticeStorage {
 // The devices of the account reach a computer that just joined, so its first minutes are no news.
 const SETTLE_MS = 10 * 60_000;
 
-// Per computer, when this client first saw it and the logins that are not news. "read" is the
-// user's own answer and holds on every computer. "seen" is what a computer or its relay reported.
+// Per computer, when this client first saw it and the logins that are not news. "read" is this
+// user's own answer here and holds on every computer. A number is when this client first saw the
+// computer that reported the login, and LOCAL holds only where it was reported.
+const LOCAL = Number.MAX_SAFE_INTEGER;
 const NoticeMemory = Schema.Record(
   Schema.String,
   Schema.Struct({
     since: Schema.optionalKey(Schema.Number),
-    logins: Schema.Record(Schema.String, Schema.Literals(["seen", "read"])),
+    logins: Schema.Record(Schema.String, Schema.Union([Schema.Literal("read"), Schema.Number])),
   }),
 );
 type NoticeMemory = typeof NoticeMemory.Type;
 type ComputerMemory = NoticeMemory[string];
+type Known = ComputerMemory["logins"][string];
 const decodeMemory = Schema.decodeUnknownOption(Schema.fromJsonString(NoticeMemory));
+// Until 0.2.13: no time, and the trust time in each login. Its unread warnings must not get lost.
+const decodeUntimedMemory = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Literals(["seen", "light"]))),
+  ),
+);
 
 // The same login keeps this on every computer, and when a computer gives it an event, or verifies
-// it, after an update. A new sign-in and a renewed trust do not.
-const loginOf = ({ proofKeyThumbprint, client, notice }: AuthConnectDevice) =>
+// it, after an update. A new sign-in, a renewed trust and a login without an id are on their own.
+const loginOf = ({ proofKeyThumbprint, client, notice, approvedAt }: AuthConnectDevice) =>
   JSON.stringify([
     proofKeyThumbprint,
-    client?.signInId ?? null,
+    client?.signInId ?? approvedAt.epochMilliseconds,
     notice?.reauthorized ? notice.eventId : null,
   ]);
 
 interface RecordState {
   readonly login: string;
-  readonly group: string;
   readonly entry: DeviceNoticeEntry;
   readonly sync: Sync | null;
 }
@@ -121,13 +129,38 @@ export function deviceSignInText(entry: DeviceNoticeEntry, m: M, locale: string 
   };
 }
 
+/** What holds on more computers: the user's own answer, then the computer seen first. */
+const stronger = (a: Known | undefined, b: Known): Known =>
+  a === "read" || b === "read" ? "read" : Math.min(a ?? b, b);
+
+function parseMemory(text: string | null): NoticeMemory {
+  const memory = Option.getOrUndefined(decodeMemory(text));
+  if (memory) return memory;
+  const untimed = Option.getOrElse(decodeUntimedMemory(text), () => ({}));
+  return Object.fromEntries(
+    Object.entries(untimed).map(([id, logins]) => [
+      id,
+      {
+        since: 0,
+        logins: Object.fromEntries(
+          Object.keys(logins).map((login) => {
+            const [key, signInId, approvedAt, event] = JSON.parse(login) as unknown[];
+            return [JSON.stringify([key, signInId ?? approvedAt, event ?? null]), 0];
+          }),
+        ),
+      },
+    ]),
+  );
+}
+
 export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) {
   const listeners = new Set<() => void>();
   const hosts = new Map<EnvironmentId, ReadonlyArray<RecordState>>();
   const versions = new Map<EnvironmentId, symbol>();
   const confirmations = new Map<string, Promise<boolean>>();
-  const confirmed = new Set<string>();
   const disconnecting = new Set<string>();
+  // The login that is open for review. Its later computers join it, a later login does not.
+  let reviewed: string | undefined;
   let snapshot: Snapshot = { pending: [], review: [] };
   let storage: NoticeStorage | undefined;
   let memory: NoticeMemory = {};
@@ -137,7 +170,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   function recall(): NoticeMemory | undefined {
     if (!storage) return undefined;
     try {
-      return Option.getOrElse(decodeMemory(storage.read()), () => ({}));
+      return parseMemory(storage.read());
     } catch {
       return undefined;
     }
@@ -147,7 +180,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     const saved = recall();
     const logins = { ...memory[id]?.logins };
     for (const [login, value] of Object.entries(saved?.[id]?.logins ?? {}))
-      if (logins[login] !== "read") logins[login] = value;
+      logins[login] = stronger(logins[login], value);
     memory = { ...memory, ...saved, [id]: change({ ...memory[id], ...saved?.[id], logins }) };
     if (!saved || JSON.stringify(saved) === JSON.stringify(memory)) return;
     try {
@@ -156,15 +189,15 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       // The warning shows again after a restart.
     }
   }
-  const mark = (id: EnvironmentId, login: string, value: "seen" | "read") => {
-    if (memory[id]?.logins[login] === value || memory[id]?.logins[login] === "read") return;
+  const mark = (id: EnvironmentId, login: string, value: Known) => {
+    if (stronger(memory[id]?.logins[login], value) === memory[id]?.logins[login]) return;
     remember(id, (known) => ({ ...known, logins: { ...known.logins, [login]: value } }));
   };
 
   /**
    * Carries what is known of a login to the other computers that have it. A computer vouches only
-   * for computers that joined with it or later: one that someone adds to the account must not be
-   * able to hide a login from the ones that were there before.
+   * for computers that joined with it or later, also through others: one that someone adds to the
+   * account must not be able to hide a login from the ones that were there before.
    */
   function shareMemory() {
     for (const [id, records] of hosts) {
@@ -173,39 +206,37 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
         const since = memory[id]?.since;
         for (const other of Object.values(memory)) {
           const value = other.logins[login];
-          const vouches =
-            since !== undefined && other.since !== undefined && other.since <= since + SETTLE_MS;
-          if (value === "read" || (value === "seen" && vouches)) mark(id, login, value);
+          if (
+            value === "read" ||
+            (value !== undefined && since !== undefined && value <= since + SETTLE_MS)
+          )
+            mark(id, login, value);
         }
       }
     }
   }
   const isKnown = (id: EnvironmentId, login: string) => memory[id]?.logins[login] !== undefined;
 
-  function publish(review: readonly DeviceNoticeEntry[] = snapshot.review) {
+  function publish() {
     shareMemory();
     const groups = new Map<string, DeviceNoticeEntry[]>();
-    for (const { entry, group, login } of [...hosts.values()]
-      .flat()
-      .sort((a, b) => b.entry.occurredAt - a.entry.occurredAt)) {
+    const rows = [...hosts.values()].flat().sort((a, b) => b.entry.occurredAt - a.entry.occurredAt);
+    for (const { entry, login } of rows) {
       if (isKnown(entry.environmentId, login)) continue;
-      groups.set(group, [...(groups.get(group) ?? []), entry]);
+      groups.set(login, [...(groups.get(login) ?? []), entry]);
     }
-    // Follow changes to the selected events, never a later login on the same device.
+    const review = rows.filter((row) => row.login === reviewed);
+    if (!review.length) reviewed = undefined;
     snapshot = {
       pending: [...groups].map(([key, entries]) => ({ key, entries })),
-      review: review.flatMap((entry) => {
-        const row = current(entry);
-        if (!row) return [];
-        const busy = confirmations.has(row.group)
+      review: review.map(({ entry, login }) => ({
+        ...entry,
+        busy: confirmations.has(login)
           ? "confirm"
           : disconnecting.has(entry.key)
             ? "disconnect"
-            : undefined;
-        return confirmed.has(entry.key)
-          ? { ...row.entry, confirmed: true, canConfirm: false, busy }
-          : { ...row.entry, busy };
-      }),
+            : undefined,
+      })),
     };
     for (const listener of listeners) listener();
   }
@@ -232,9 +263,7 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       return {
         ...(since === undefined ? {} : { since }),
         logins: {
-          ...(isSettling
-            ? Object.fromEntries([...logins].map((login) => [login, "seen" as const]))
-            : {}),
+          ...(isSettling ? Object.fromEntries([...logins].map((login) => [login, since])) : {}),
           ...Object.fromEntries(kept),
         },
       };
@@ -265,7 +294,6 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       const { notice, client, proofKeyThumbprint: thumbprint } = device;
       return {
         login: loginOf(device),
-        group: JSON.stringify([thumbprint, client?.signInId, notice?.reauthorized === true]),
         entry: {
           key: keyOf(device),
           environmentId,
@@ -284,19 +312,34 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       rows.map(async (row): Promise<RecordState> => {
         const { eventId, key } = row.entry;
         // A settled login has nothing to ask the relay, unless the user has it open.
-        const isOpen = snapshot.review.some((entry) => entry.key === key);
-        if (!row.sync || !eventId || (isKnown(environmentId, row.login) && !isOpen)) {
+        if (
+          !row.sync ||
+          !eventId ||
+          (isKnown(environmentId, row.login) && row.login !== reviewed)
+        ) {
           return { ...row, sync: null };
         }
+        const before = previous?.find((old) => old.entry.key === key)?.entry;
         const reply = await row.sync({ eventId, action: "inspect" }).catch(() => null);
+        const isConfirmed =
+          before?.confirmed === true || (reply?.status === "read" && reply.confirmed === true);
         if (reply?.eventId !== eventId || reply.status === "unavailable") {
-          return { ...row, sync: null };
+          return {
+            ...row,
+            sync: null,
+            entry: { ...row.entry, confirmed: before?.confirmed === true },
+          };
         }
-        if (versions.get(environmentId) === version && reply.status !== "unread") {
-          mark(environmentId, row.login, "seen");
+        // Only an answer for this event settles it: any computer of the account can confirm a
+        // login, also one that was added to hide it ("recognized"). A confirmation counts for the
+        // computers that this one can vouch for, a read receipt for this computer alone.
+        if (versions.get(environmentId) === version && reply.status === "read") {
+          mark(
+            environmentId,
+            row.login,
+            isConfirmed ? (memory[environmentId]?.since ?? LOCAL) : LOCAL,
+          );
         }
-        // A read receipt alone never means the user confirmed this device.
-        const isConfirmed = reply.confirmed === true || reply.status === "recognized";
         return {
           ...row,
           entry: {
@@ -324,7 +367,8 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   async function read(group: DeviceNoticeGroup, intent: "dismiss" | "review" = "dismiss") {
     const rows = group.entries.flatMap((entry) => current(entry) ?? []);
     for (const row of rows) mark(row.entry.environmentId, row.login, "read");
-    publish(intent === "review" ? group.entries : snapshot.review);
+    if (intent === "review") reviewed = group.key;
+    publish();
     await Promise.all(
       rows.map(({ entry: { eventId }, sync }) =>
         eventId ? sync?.({ eventId, action: "read" }).catch(() => null) : null,
@@ -333,8 +377,8 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
   }
 
   /** The relay recognizes the sign-in everywhere once one computer saved the answer. */
-  async function confirmOnce(group: string) {
-    const rows = [...hosts.values()].flat().filter((row) => row.group === group);
+  async function confirmOnce(login: string) {
+    const rows = [...hosts.values()].flat().filter((row) => row.login === login);
     const saved = await Promise.all(
       rows.map(async ({ entry, sync }) => {
         const { eventId } = entry;
@@ -344,10 +388,17 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
       }),
     );
     if (!saved.includes(true)) return false;
-    for (const { entry, login } of rows) {
-      if (!current(entry)) continue;
-      confirmed.add(entry.key);
-      mark(entry.environmentId, login, "read");
+    for (const [id, records] of hosts) {
+      if (!records.some((row) => row.login === login)) continue;
+      mark(id, login, "read");
+      hosts.set(
+        id,
+        records.map((row) =>
+          row.login === login
+            ? { ...row, entry: { ...row.entry, confirmed: true, canConfirm: false } }
+            : row,
+        ),
+      );
     }
     return true;
   }
@@ -362,7 +413,9 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     read,
     // Keep the only retry path open while a request is in flight.
     closeReview() {
-      if (!snapshot.review.some((entry) => entry.busy)) publish([]);
+      if (snapshot.review.some((entry) => entry.busy)) return;
+      reviewed = undefined;
+      publish();
     },
     async disconnect(entry: DeviceNoticeReview, run: () => Promise<void>) {
       if (!snapshot.review.some((item) => item.key === entry.key && !item.busy)) return;
@@ -377,15 +430,15 @@ export function createDeviceNotices(enabled = !isHidden("connect-notice-sync")) 
     },
     /** Confirms the sign-in of this entry on every computer it reached. */
     confirm(entry: DeviceNoticeEntry) {
-      const group = current(entry)?.group;
-      if (group === undefined || disconnecting.has(entry.key)) return Promise.resolve(false);
-      const active = confirmations.get(group);
+      const login = current(entry)?.login;
+      if (login === undefined || disconnecting.has(entry.key)) return Promise.resolve(false);
+      const active = confirmations.get(login);
       if (active) return active;
-      const result = confirmOnce(group).finally(() => {
-        confirmations.delete(group);
+      const result = confirmOnce(login).finally(() => {
+        confirmations.delete(login);
         publish();
       });
-      confirmations.set(group, result);
+      confirmations.set(login, result);
       publish();
       return result;
     },

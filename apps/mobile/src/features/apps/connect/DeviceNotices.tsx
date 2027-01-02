@@ -23,6 +23,7 @@ import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Sheet } from "../../../components/ui/Sheet";
 import { SheetScrollView } from "../../../components/ui/SheetScrollView";
+import { environmentCatalog } from "../../../connection/catalog";
 import { useFormattingLocale } from "../../../i18n/formattingLocale";
 import { useEnvironmentScope } from "../../../state/session";
 import { authEnvironment } from "../../../state/auth";
@@ -74,7 +75,9 @@ export function DeviceNoticeBanner() {
   const group = review.length ? undefined : pending[0];
   const m = useMessages();
   const locale = useFormattingLocale();
-  const visible = useTopNoticeSlot("device", !!group);
+  // The offline banner waits a moment before it shows, and nothing here works without a network.
+  const online = useAtomValue(environmentCatalog.networkStatusValueAtom) !== "offline";
+  const visible = useTopNoticeSlot("device", online && !!group);
   if (review.length) {
     return (
       <Sheet

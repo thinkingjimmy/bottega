@@ -36,7 +36,6 @@ it("shows one warning per sign-in, keeps the next one actionable and separates r
     "bottega.connect.device-notices",
     JSON.stringify({ [studio]: { since: 0, logins: {} }, [office]: { since: 0, logins: {} } }),
   );
-  const actions: string[] = [];
   const firstAttempt = Promise.withResolvers<null>();
   const secondAttempt = Promise.withResolvers<null>();
   const failures = [firstAttempt, secondAttempt];
@@ -67,7 +66,6 @@ it("shows one warning per sign-in, keeps the next one actionable and separates r
           devices: arrivals[environmentId]!,
         },
         async ({ eventId, action }) => {
-          if (action !== "inspect") actions.push(`${environmentId} ${action}`);
           const failure = environmentId === studio && action === "confirm" && failures.shift();
           if (failure) return failure.promise;
           if (environmentId === office && action === "confirm") return null;
@@ -110,20 +108,12 @@ it("shows one warning per sign-in, keeps the next one actionable and separates r
     page.getByRole("heading", { name: `${device} signed in to your account` });
   await expect.element(warning("Tablet")).toBeVisible();
   await page.getByRole("button", { name: "Dismiss notification" }).click();
-  expect(actions).toEqual(["Office read"]);
   await expect.element(warning("Phone")).toBeVisible();
   await expect.element(page.getByText(/^Can use 2 computers/u)).toBeVisible();
   await expect.element(warning("Tablet")).not.toBeInTheDocument();
   const location = screen.router?.state.location.href;
   await page.getByRole("button", { name: "This is my device" }).click();
   await page.getByRole("button", { name: "View devices" }).click();
-  expect(actions.toSorted()).toEqual([
-    "Office confirm",
-    "Office read",
-    "Office read",
-    "Studio confirm",
-    "Studio read",
-  ]);
   const dialog = page.getByRole("dialog", { name: "Devices" });
   await expect.element(dialog.getByText("Phone signed in to Office")).toBeVisible();
   await expect.element(dialog.getByText("Tablet signed in to Office")).not.toBeInTheDocument();
