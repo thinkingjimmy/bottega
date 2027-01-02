@@ -870,6 +870,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         yield* Fiber.interrupt(reading);
         return Result.fail(opened.failure);
       }
+      // bottega: A tunnel whose descriptor fails is given up on like one that refuses the ticket.
       const read = yield* Fiber.join(reading).pipe(Effect.result);
       if (Result.isFailure(read)) {
         staleRelayDescriptor = true;
