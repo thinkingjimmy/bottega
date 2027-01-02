@@ -73,7 +73,7 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
-import { AssetImageDimensions } from "./assets.ts";
+import { AssetImageDimensions, MediaCopyName } from "./assets.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
@@ -1871,6 +1871,13 @@ export type OrchestrationV2IdleCompaction = typeof OrchestrationV2IdleCompaction
 export const OrchestrationV2MessageMediaSizes = Schema.Record(Schema.String, AssetImageDimensions);
 export type OrchestrationV2MessageMediaSizes = typeof OrchestrationV2MessageMediaSizes.Type;
 
+/**
+ * The copies kept of those images when the message finished, by the same keys. Agents overwrite and
+ * delete the files they show, so clients name the copy when they ask for one.
+ */
+export const OrchestrationV2MessageMediaCopies = Schema.Record(Schema.String, MediaCopyName);
+export type OrchestrationV2MessageMediaCopies = typeof OrchestrationV2MessageMediaCopies.Type;
+
 export const OrchestrationV2ConversationMessage = Schema.Struct({
   // bottega: Keep delivery limits with the operation, including delayed work.
   ...approvedAiFields,
@@ -1896,6 +1903,7 @@ export const OrchestrationV2ConversationMessage = Schema.Struct({
   context: Schema.optional(OrchestrationMessageContext),
   attachments: Schema.Array(ChatAttachment),
   mediaSizes: Schema.optional(OrchestrationV2MessageMediaSizes),
+  mediaCopies: Schema.optional(OrchestrationV2MessageMediaCopies),
   streaming: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   updatedAt: Schema.DateTimeUtc,
@@ -2430,6 +2438,7 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       textOmitted: DedupedBodyMarker,
       attachments: Schema.optional(Schema.Array(ChatAttachment)),
       mediaSizes: OrchestrationV2ConversationMessage.fields.mediaSizes,
+      mediaCopies: OrchestrationV2ConversationMessage.fields.mediaCopies,
       streaming: Schema.Boolean,
     }),
     Schema.Struct({

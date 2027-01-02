@@ -43,7 +43,10 @@ import {
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { EditorId } from "@t3tools/contracts/editor";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2MessageMediaSizes } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2MessageMediaCopies,
+  OrchestrationV2MessageMediaSizes,
+} from "@t3tools/contracts/orchestrationV2";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import type { ThreadPullRequestKey } from "@t3tools/contracts/threadPullRequest";
 import { chatMarkdownImageSource } from "@t3tools/shared/markdownHast";
@@ -350,6 +353,8 @@ interface ChatMarkdownProps {
   imageBaseDir?: string | undefined;
   /** Sizes the server read for this message's local images; placeholders take them before loading. */
   mediaSizes?: OrchestrationV2MessageMediaSizes | undefined;
+  /** The copies the server kept of those images. */
+  mediaCopies?: OrchestrationV2MessageMediaCopies | undefined;
   workspaceMutationId?: string | null | undefined;
   onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
   /** Keep one object per configuration (a module constant): it keys the shared parse cache. */
@@ -818,6 +823,7 @@ function useChatMarkdownState(
     onRunShellCommand,
     imageBaseDir,
     mediaSizes,
+    mediaCopies,
     workspaceMutationId,
     onImageExpand,
     renderContextReference,
@@ -1462,6 +1468,7 @@ function useChatMarkdownState(
     homeDirectory,
     imageBaseDir,
     mediaSizes,
+    mediaCopies,
     workspaceMutationId,
     inline,
     mathEnabled,
@@ -2172,6 +2179,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       homeDirectory,
       imageBaseDir,
       mediaSizes,
+      mediaCopies,
       threadRef,
       // bottega: Read standalone file navigation callback from markdown renderer context.
       onOpenFile,
@@ -2371,9 +2379,10 @@ const CHAT_MARKDOWN_COMPONENTS = {
     }
     // bottega: File previews keep their full image size.
     const imageSize = kind === "image" ? use(WorkspaceImageSizeContext) : undefined;
+    const copy = mediaCopies?.[markdownImageSizeKey(classifiedSrc)];
     const hostImageUrl = use(HostImageUrlContext);
     if (imageSource._tag === "WorkspaceFile" && kind === "image" && hostImageUrl !== null) {
-      const hostSrc = hostImageUrl(imageSource.path);
+      const hostSrc = hostImageUrl(imageSource.path, copy);
       return (
         <ChatMarkdownImage
           key={hostSrc}
@@ -2402,6 +2411,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   threadId: threadRef.threadId,
                   path: imageSource.path,
                   ...(imageSource.relative ? { hostOnly: true as const } : {}),
+                  ...(copy === undefined ? {} : { copy }),
                 }
               : {
                   _tag: "draft-workspace-file",

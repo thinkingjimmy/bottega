@@ -69,6 +69,7 @@ import * as NativeAppIconResolver from "./NativeAppIconResolver.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import { extractIcnsPng } from "./icns.ts";
+import { mediaCopyPath } from "./MediaCopies.ts";
 import {
   HEADER_IMAGE_EXTENSIONS,
   mediaFileRevision,
@@ -641,11 +642,21 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (r
   readonly projectCheckout?: "pending" | "cloned";
 }) {
   // bottega: Resolve generated-image embeds through their durable thread attachment copy across temp-file cleanup, restarts, and forks.
+  // A reply's own copy comes first: it is what the reply showed, and the path can name a newer image.
+  const fileSystem = yield* FileSystem.FileSystem;
+  const askedCopy =
+    rawInput.resource._tag === "media-file" && rawInput.resource.copy !== undefined
+      ? mediaCopyPath((yield* ServerConfig.ServerConfig).attachmentsDir, rawInput.resource.copy)
+      : null;
+  const hasCopy =
+    askedCopy !== null &&
+    (yield* fileSystem.exists(askedCopy).pipe(Effect.orElseSucceed(() => false)));
   const input = {
     ...rawInput,
-    resource: yield* resolveGeneratedMediaAssetResource(rawInput.resource),
+    resource: hasCopy
+      ? rawInput.resource
+      : yield* resolveGeneratedMediaAssetResource(rawInput.resource),
   };
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
   let expiresAt = (yield* Clock.currentTimeMillis) + ASSET_TOKEN_TTL_MS;
@@ -657,6 +668,27 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (r
 
   switch (input.resource._tag) {
     case "media-file": {
+      const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+      const copy =
+        input.resource.copy === undefined
+          ? null
+          : mediaCopyPath(attachmentsDir, input.resource.copy);
+      if (
+        copy !== null &&
+        (yield* fileSystem.exists(copy).pipe(Effect.orElseSucceed(() => false)))
+      ) {
+        const kept = yield* finalizeAbsoluteMediaFileAsset({
+          requestedPath: copy,
+          workspaceRoot: undefined,
+          resource: input.resource,
+          expiresAt,
+        });
+        claims = kept.claims;
+        fileName = kept.fileName;
+        imageDimensions = kept.imageDimensions;
+        fileRevision = kept.fileRevision;
+        break;
+      }
       let requestedPath = expandHomePath(
         yield* toHostDrivePath(input.resource.path),
         yield* HostProcess.HomeDirectory,
