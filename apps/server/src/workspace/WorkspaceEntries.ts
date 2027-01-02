@@ -29,6 +29,8 @@ import { isExplicitRelativePath, isNetworkPath, isWindowsAbsolutePath } from "@t
 import { PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared/searchRanking";
 
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+// bottega: Only interactive directory listings request file details.
+import { directoryDetails } from "../bottega/directoryDetails.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
@@ -627,18 +629,22 @@ export const make = Effect.gen(function* () {
               );
               if (dotGit) nestedGitRoots.push(candidate);
             }
+            // bottega: Enrich only entries that passed the existing directory and link checks.
+            const listed = children.flatMap((child, index): ProjectEntry[] => {
+              const kind = kinds[index];
+              if (kind === undefined) return [];
+              return [
+                {
+                  path: target.relativePath ? `${target.relativePath}/${child.name}` : child.name,
+                  kind,
+                },
+              ];
+            });
             return {
               nestedGitRoots,
-              entries: children.flatMap((child, index): ProjectEntry[] => {
-                const kind = kinds[index];
-                if (kind === undefined) return [];
-                return [
-                  {
-                    path: target.relativePath ? `${target.relativePath}/${child.name}` : child.name,
-                    kind,
-                  },
-                ];
-              }),
+              entries: input.includeDetails
+                ? await directoryDetails(listed, (name) => path.join(directory, name))
+                : listed,
               // Git refuses to classify paths beyond a symbolic link.
               throughSymlink: relative !== target.relativePath.split("/").join(path.sep),
             };

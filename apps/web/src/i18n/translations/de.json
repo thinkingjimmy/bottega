@@ -619,6 +619,7 @@
   "05c20e07375e8110": "Route hinzugefügt",
   "05c2fd21900a554a": "Verknüpfung eines Issues aufheben",
   "05cca2c86b13b183": "Grenze die Auswahl oben auf einen Checkout ein, um dessen Liste zu bearbeiten. Eine hier hinzugefügte Aktion wird jedem ausgewählten Checkout hinzugefügt.",
+  "05d26b30177be3a8": "Spaltenansicht",
   "05d5d32d5a866e9e": "Tailscale HTTPS",
   "05d70d9afda11c38": "Deaktivieren Sie die Fernsteuerung auf einem anderen Computer, um Platz für diesen zu schaffen.",
   "05d9e1b5134052c8": "Zum Ende scrollen",
@@ -2374,6 +2375,7 @@
   "15eb78d09462585e": "Ein Rundgang durch den Diff und was du genau lesen solltest.",
   "15ee2183bb2ad0dc": "Andere Computer in deinem Konto",
   "15ee8bc75c1646fe": "Wähle zuerst einen Pull Request",
+  "15f5f03f58a86ce7": "Listenansicht",
   "15faa4baa6e49919": "Kein Zugriff",
   "15fba5b93c66aa3f": "Dein ausstehender Kommentar konnte nicht zugestellt werden. Bitte sende ihn erneut.",
   "15ff0de995d2f414": "Keine eigenen Preise oder Zuordnungen. Füge eine Zeile hinzu, um einen festzulegen.",
@@ -10675,6 +10677,7 @@
   "5f81bd52fafe64f3": "Der Browserspeicher ist nicht verfügbar, daher wurde die Änderung nicht übernommen.",
   "5f85547820d636ab": "Melde dich mit der CLI in einem Terminal an und prüfe dann erneut.",
   "5f872c4ca52cab6c": "Hat Ordner-Design-System",
+  "5f8a3e7eb86b1879": "Suche schließen",
   "5f9284ed52ff7256": [
     [
       "term",
@@ -11423,6 +11426,7 @@
   ],
   "65ffeb57c792abf4": "Herkunft und Nebenchats",
   "66029954dc3532cb": "MCP-Server",
+  "6604f117073fcc46": "Vorschau schließen",
   "660cc8dae49b790d": "Eingereihte Nachricht konnte nicht gesendet werden",
   "660d62a2c17be79f": "Design",
   "6614c00a9291c96a": "Die Bereinigung wurde noch nicht ausgeführt.",
@@ -11737,6 +11741,7 @@
   "690ededdfdb226e2": "Sortieren",
   "6914a3bab90407f8": "Wort-Timing-Modell löschen",
   "69154433587763c0": "Keine passenden Aktionen.",
+  "6922b9ed93bc5079": "Leerer Ordner",
   "692428608f5bf02f": [
     [
       "count",
@@ -14229,6 +14234,7 @@
   "7c47ae41ef58ede0": "Videoframe kopieren",
   "7c49cd0e66fd0d9c": "Aktualisiere X auf dem Quellcomputer, um nach dem Anzeigedatum zu filtern.",
   "7c4ba57761477cff": "Textaufnahme aus Apps konnte nicht erlaubt werden",
+  "7c4bc288cfb8e392": "Größe",
   "7c51220e43ebf7cd": ["Aktualisiere diese Umgebung, um ", ["agent"], " einzurichten."],
   "7c5a779c141d3cb2": [
     [
@@ -19731,6 +19737,7 @@
   "af7899e312a4e8a6": "Kommentar hinzufügen…",
   "af795bee65c3f591": ["Verknüpfung zu ", ["target"], " erneuern"],
   "af79dd554d8d9fc9": "Größe",
+  "af7dc67a9668f752": "Geändert",
   "af7eb4f9c7f0f575": "Filter",
   "af80860428ffb6be": [
     [
@@ -21984,6 +21991,7 @@
     ],
     " und Projektdateien."
   ],
+  "c3c810dd61a490d5": "Symbolansicht",
   "c3d067503b300cdb": "Vorschläge",
   "c3d6c8494c7d4b8f": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt.",
   "c3d8d2c3bec5635f": "Einrichten",
@@ -24919,6 +24927,7 @@
   "dd12e4956281f080": "Pull Request verknüpfen",
   "dd167d2c6c832a58": "Ihr Konto hat keinen Platz für diesen Computer.",
   "dd1748ed56ee8f37": "Clipboard is unavailable.",
+  "dd17e16487b08617": "Baumansicht",
   "dd1b83ddc99d5efb": "Herz",
   "dd214af8d3aae5de": "Du kannst nur eine Base-Auswahl auf einmal senden. Entferne die weiteren Auswahlen, um fortzufahren.",
   "dd23ffb4bc888868": "Die Zwischenablage-API ist beim Kopieren der Webhook-URL nicht verfügbar.",
@@ -26876,6 +26885,7 @@
   "ee4d104c54e60bd3": "Agenten",
   "ee4e0ab2332a0cc5": "Terminals erstellen und Eingaben an laufende Shells senden.",
   "ee5117f2a534e3bf": "Animation",
+  "ee58ef645c643172": "Dateiansicht",
   "ee5965c6551e270b": "Zur aktuellen Stelle",
   "ee5ae0984a30bebf": "Zeitüberschreitung beim Laden der Rechneranfragen.",
   "ee5d3169444bf0f9": "Projekt konnte nicht entfernt werden",

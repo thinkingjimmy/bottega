@@ -10,7 +10,8 @@ import type {
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import type { ProjectEntry } from "@t3tools/contracts/project";
-import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
+// bottega: Bind tree search to the shared toolbar.
+import { FileTree, useFileTree, useFileTreeSelector } from "@pierre/trees/react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
@@ -19,6 +20,11 @@ import * as Cause from "effect/Cause";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
+
+// bottega: Keep the layout preference, navigation and responsive controls outside the tree.
+import { FileViewStatus, FileViewToolbar } from "~/bottega/files/FileViewToolbar";
+import { FolderView } from "~/bottega/files/FolderView";
+import { useFileBrowser, useFileViews, useTreeFilter } from "~/bottega/files/useFileBrowser";
 
 import { dismissChatOverlaysIn } from "~/components/chat/dismissChatOverlaysIn";
 import { Button } from "~/components/ui/button";
@@ -204,17 +210,21 @@ export default function FileBrowserPanel({
   const fileContextMenu = useFileContextMenu(environmentId);
   const downloadFile = useFileDownload(environmentId);
   const copyFile = useFileCopy(environmentId);
+  // bottega: Keep one cache for all layouts and use the tree during search.
+  const reveal = { path: selectedPath, revealId: selectedPathRevealId };
+  const layout = useFileViews(reveal);
+  const { folderView, query, setQuery, searching, focusSearch } = layout;
+  const showTree = folderView === null;
+  const listing = useDirectoryEntries(environmentId, cwd, !showTree);
   const {
     entries: directoryEntries,
     load,
-    refresh,
     revalidate,
     ready,
     error,
     isPending,
     loadingDirectories,
-  } = useDirectoryEntries(environmentId, cwd);
-  const [query, setQuery] = useState("");
+  } = listing;
   const rebuildingTreeRef = useRef(false);
   const [expandAll, setExpandAll] = useState(false);
   const pathSearch = useProjectPathSearch(
@@ -225,10 +235,14 @@ export default function FileBrowserPanel({
   );
   const { entries, entryKinds, treePaths, directoryPaths, expandableDirectoryPaths } =
     buildTreeEntries(directoryEntries, pathSearch.entries, pathSearch.isPending, query);
+  // bottega: Folder navigation can move independently of the open editor.
+  const browser = useFileBrowser(reveal, layout, entryKinds, listing, (path, mode) =>
+    onOpenFile(panelPath(path), mode),
+  );
+  const { navigation, motion, treeSelectionPathRef } = browser;
   const entryKindsRef = useRef(entryKinds);
   const previousTreePathsRef = useRef<readonly string[] | null>(null);
   const syncingSelectionRef = useRef(false);
-  const treeSelectionPathRef = useRef<string | null>(null);
   const handledRevealRef = useRef<{ path: string; revealId: number } | null>(null);
   // Tree path of the revealed row. Folders restored or loaded later insert rows above it, so each
   // path update scrolls to it again until the user takes over the scroll position.
@@ -243,7 +257,11 @@ export default function FileBrowserPanel({
   } | null>(null);
 
   const showEntryContextMenu = useStableCallback(
-    (item: TreeContextMenuItem, context: TreeContextMenuOpenContext) => {
+    // bottega: Ordinary DOM rows use the same actions as shadow-DOM tree rows.
+    (
+      item: Pick<TreeContextMenuItem, "path" | "kind">,
+      context: Pick<TreeContextMenuOpenContext, "anchorElement" | "close">,
+    ) => {
       const api = readLocalApi();
       if (!api) {
         context.close();
@@ -382,8 +400,9 @@ export default function FileBrowserPanel({
         return;
       }
       const selectedPath = selectedPaths.at(-1)?.replace(/\/$/, "");
+      // bottega: Folder selections also carry over to the other views.
+      if (selectedPath) browser.followTreeSelection(selectedPath);
       if (selectedPath && entryKindsRef.current.get(selectedPath) === "file") {
-        treeSelectionPathRef.current = selectedPath;
         onOpenFile(panelPath(selectedPath), "preview");
       }
     },
@@ -410,7 +429,8 @@ export default function FileBrowserPanel({
     loadingDirectoriesRef.current = loadingDirectories;
     model.setComposition(model.getComposition());
   }, [loadingDirectories, model]);
-  const search = useFileTreeSearch(model);
+  // bottega: Clear the tree filter when another view takes over.
+  const search = useTreeFilter(model, searching);
   // Pierre restores the unfiltered tree when a search has no matches.
   const hasNoSearchMatches = search.value.trim().length > 0 && search.matchingPaths.length === 0;
   const allDirectoriesExpanded = useFileTreeSelector(model, (currentModel) =>
@@ -426,18 +446,10 @@ export default function FileBrowserPanel({
       expanded,
     );
   };
-  const closeSearch = () => {
-    setQuery("");
-    search.close();
-  };
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const focusSearch = () => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.select();
-  };
   const onPanelAction = useEffectEvent((action: PreviewAction) => {
     // Hidden panel tabs stay mounted; only the visible Files tab answers.
-    if (action === "find" && searchInputRef.current?.getClientRects().length) focusSearch();
+    // bottega: The input starts collapsed, so test the panel itself.
+    if (action === "find" && motion.panel.current?.getClientRects().length) focusSearch();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the panel find command, which fires while focus is anywhere in the right panel
   useEffect(() => {
@@ -453,6 +465,8 @@ export default function FileBrowserPanel({
   const openingPathsRef = useRef(new Map<string, number>());
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Pierre tree model to load directories as they are expanded
   useEffect(() => {
+    // bottega: Restore saved expansions only when the tree is actually in use.
+    if (!showTree) return;
     const currentPaths = new Set(directoryPaths);
     for (const path of expandedPathsRef.current) {
       if (!currentPaths.has(path)) expandedPathsRef.current.delete(path);
@@ -527,7 +541,16 @@ export default function FileBrowserPanel({
     });
     loadExpanded();
     return model.subscribe(loadExpanded);
-  }, [directoryEntries, directoryPaths, expansionRoot, load, model, pendingExpandedPaths]);
+    // bottega: Resume expansion tracking on return to the tree.
+  }, [
+    directoryEntries,
+    directoryPaths,
+    expansionRoot,
+    load,
+    model,
+    pendingExpandedPaths,
+    showTree,
+  ]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes ignored-file status into the imperative Pierre tree model
   useEffect(() => {
     model.setGitStatus(
@@ -569,7 +592,8 @@ export default function FileBrowserPanel({
     setQuery(value);
   };
   const refreshDirectories = () => {
-    refresh();
+    // bottega: Revalidate the visible folder as well as the tree.
+    browser.refresh();
     // Renders the rows again, so each one on screen revalidates the folders it comes from.
     model.setComposition(model.getComposition());
   };
@@ -619,13 +643,23 @@ export default function FileBrowserPanel({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expands every directory in the Pierre tree model while expand-all is on and no search is active
   useEffect(() => {
-    if (expandAll && !query.trim())
+    // bottega: Do not expand directories in the background in other layouts.
+    if (showTree && expandAll && !query.trim())
       setAllDirectoriesExpanded(model, expandableDirectoryPaths, true);
-  }, [expandableDirectoryPaths, expandAll, model, query]);
+    // bottega: Reapply expand-all only in the tree.
+  }, [expandableDirectoryPaths, expandAll, model, query, showTree]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reveals an externally selected path in the Pierre tree model by expanding, selecting and scrolling
   useEffect(() => {
+    // bottega: Only reveal a selection in the visible, unfiltered tree.
+    const selectedPath = browser.treePath;
     if (!selectedPath) {
+      if (selectedPath === "") {
+        // bottega: Deselecting multiple rows emits intermediate selections that would open files.
+        syncingSelectionRef.current = true;
+        for (const path of model.getSelectedPaths()) model.getItem(path)?.deselect();
+        syncingSelectionRef.current = false;
+      }
       handledRevealRef.current = null;
       followedRevealRef.current = null;
       return;
@@ -662,7 +696,7 @@ export default function FileBrowserPanel({
     handledRevealRef.current = revealRequest;
 
     syncingSelectionRef.current = true;
-    setQuery("");
+    // bottega: The toolbar already cleared the query for this reveal.
     model.closeSearch();
     for (const path of model.getSelectedPaths()) {
       model.getItem(path)?.deselect();
@@ -687,11 +721,17 @@ export default function FileBrowserPanel({
     queueMicrotask(() => {
       syncingSelectionRef.current = false;
     });
-  }, [entryKinds, model, selectedPath, selectedPathRevealId]);
+    // bottega: Returning to the tree reveals the folder view's current selection.
+  }, [entryKinds, model, browser.treePath, selectedPathRevealId, treeSelectionPathRef]);
+  // bottega: Count the current folder rather than every cached descendant.
+  const visibleRows = useFileTreeSelector(model, (tree) => tree.getVisibleCount());
+  const count = showTree ? (hasNoSearchMatches ? 0 : visibleRows) : browser.folderCount;
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col bg-background"
+      // bottega: Respond to the explorer's width independently of the outer window.
+      ref={motion.panel}
+      className="@container/files flex min-h-0 min-w-0 flex-1 flex-col bg-background"
       data-file-browser-panel={`${environmentId}:${cwd}`}
       data-panel-find-responder={answersPanelFind ? "" : undefined}
       // Capture runs before the tree's shadow-internal row handler opens the menu.
@@ -711,6 +751,8 @@ export default function FileBrowserPanel({
       onTouchStart={stopFollowingReveal}
       onKeyDown={(event) => {
         stopFollowingReveal();
+        // bottega: Keep folder history local to the focused Files panel.
+        if (!searching) browser.navigateHistory(event);
         const isModPressed = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
         if (!isModPressed || event.altKey || event.shiftKey || !resolveEventKeys(event).has("f"))
           return;
@@ -719,38 +761,49 @@ export default function FileBrowserPanel({
       }}
     >
       <div
-        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9 in-data-[preview-panel-mode=inline]:border-b-transparent"
+        // bottega: Leave room for the picker even at the minimum split width.
+        className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 @max-[215px]/files:gap-0 @max-[215px]/files:px-1 in-data-[preview-panel-mode=inline]:mb-1 in-data-[preview-panel-mode=inline]:h-9 in-data-[preview-panel-mode=inline]:min-h-9 in-data-[preview-panel-mode=inline]:border-b-transparent"
         data-surface-subheader
       >
-        <RefreshFilesButton isPending={isPending} onRefresh={handleRefresh} />
-        <FileSearchField
-          ref={searchInputRef}
-          name="project-files-search"
-          ariaLabel={gt`Search ${{ projectName }} files`}
-          value={query}
-          onValueChange={handleSearchValueChange}
-          onClose={closeSearch}
+        {/* bottega: The picker becomes a menu below 460px. Search and tree actions stay shared. */}
+        <FileViewToolbar
+          layout={layout}
+          projectName={projectName}
+          navigation={navigation}
+          capture={motion.capture}
+          searchField={
+            <FileSearchField
+              ref={layout.searchInputRef}
+              name="project-files-search"
+              ariaLabel={gt`Search ${{ projectName }} files`}
+              value={query}
+              onValueChange={handleSearchValueChange}
+              onClose={query ? () => handleSearchValueChange("") : layout.closeSearch}
+            />
+          }
+          treeActions={
+            directoryPaths.length > 0 && !hostFolder ? (
+              <SharedTooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
+                    onClick={toggleAllDirectories}
+                  />
+                }
+                label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
+              >
+                {collapsesAll ? (
+                  <ChevronsDownUpIcon className="size-3.5" />
+                ) : (
+                  <ChevronsUpDownIcon className="size-3.5" />
+                )}
+              </SharedTooltipTrigger>
+            ) : null
+          }
         />
-        {directoryPaths.length > 0 && !hostFolder ? (
-          <SharedTooltipTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
-                onClick={toggleAllDirectories}
-              />
-            }
-            label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
-          >
-            {collapsesAll ? (
-              <ChevronsDownUpIcon className="size-3.5" />
-            ) : (
-              <ChevronsUpDownIcon className="size-3.5" />
-            )}
-          </SharedTooltipTrigger>
-        ) : null}
       </div>
       {error || pathSearch.error ? (
         <button
@@ -766,7 +819,8 @@ export default function FileBrowserPanel({
           <T>More matches available. Refine your search.</T>
         </div>
       ) : null}
-      {(!ready || pathSearch.isPending) && (
+      {/* bottega: Folder views already show loading in the affected column. */}
+      {showTree && (!ready || pathSearch.isPending) && (
         <div
           role="status"
           className={
@@ -778,7 +832,26 @@ export default function FileBrowserPanel({
           <T>Loading files…</T>
         </div>
       )}
-      {hasNoSearchMatches ? (
+      {/* bottega: Keep the existing tree for both tree mode and project-wide search. */}
+      {!showTree ? (
+        <FolderView
+          view={folderView}
+          navigation={navigation}
+          source={{ cwd, environmentId, theme: resolvedTheme, workspaceMutationId }}
+          projectName={projectName}
+          listings={listing.directories}
+          loading={loadingDirectories.has(navigation.directory)}
+          capture={motion.capture}
+          previewOpen={Boolean(onRefreshSelectedFile)}
+          panelWidth={() => motion.panel.current?.clientWidth ?? 0}
+          onOpen={browser.open}
+          onContextMenu={(entry, event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            showEntryContextMenu(entry, { anchorElement: event.currentTarget, close: () => {} });
+          }}
+        />
+      ) : hasNoSearchMatches ? (
         ready && !isPending && !pathSearch.isPending && !error && !pathSearch.error ? (
           <div role="status" className="px-3 py-4 text-xs text-muted-foreground">
             <T>No matching files.</T>
@@ -786,6 +859,8 @@ export default function FileBrowserPanel({
         ) : null
       ) : (
         <FileTree
+          // bottega: The tree owns its row rendering inside a shadow root.
+          data-file-tree=""
           model={model}
           aria-label={gt`${{ projectName }} files`}
           className="min-h-0 flex-1 overflow-hidden"
@@ -814,13 +889,22 @@ export default function FileBrowserPanel({
             const selected = model.getSelectedPaths();
             if (selected.length !== 1 || selected[0] !== path) return;
             if (entryKindsRef.current.get(path) !== "file") return;
-            treeSelectionPathRef.current = path;
+            // bottega: A second click on a search result also opens it locally.
+            browser.followTreeSelection(path);
             onOpenFile(panelPath(path), event.detail >= 2 ? "kept" : "preview");
           }}
           style={pierreTreeStyle(resolvedTheme)}
           onPointerOver={titleClippedPierreTreeRow}
         />
       )}
+      {/* bottega: Keep refresh available even when the header is at its narrowest. */}
+      <FileViewStatus
+        count={count}
+        selected={onRefreshSelectedFile ? null : browser.selectedFile}
+        open={browser.open}
+      >
+        <RefreshFilesButton isPending={isPending} onRefresh={handleRefresh} />
+      </FileViewStatus>
     </div>
   );
 }

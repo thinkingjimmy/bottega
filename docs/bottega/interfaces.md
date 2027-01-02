@@ -6,6 +6,8 @@
 
 本文件规定所有新增模块之间的契约。代码中的标识符、文件名、错误码使用英文，并与本文件一致。
 
+文件浏览器在 `projects.listEntries` 指定 `directoryPath` 时可选传 `includeDetails: true`，获取各项的修改时间 `modifiedAtMs`（Unix 毫秒）及普通文件的大小 `byteLength`。只读取当前目录的直接子项。超大目录、符号链接或属性读取失败时可省略详情，客户端仍能显示并打开条目。
+
 Browser 预览的控制权通过预览串流连接传递。桌面原生预览可用 `controlsOnly=true` 订阅同一个连接的控制消息，网页画面由桌面绘制。拥有操作权限的观看者可以发送 `takeControl` 或 `stopAgent`。两者都将当前标签页交给该观看者。`stopAgent` 还取消该标签页正在运行的 Agent 操作，关闭其待处理网页对话框并停止其页面加载。其他标签页和聊天轮次独立运行。
 
 后台命令的「停止」通过 `orchestration.stopBackgroundCommands` 提交对话 ID 和选中的任务 ID。主机通过 `backgroundCommandStop` 公布支持此操作的 provider。Codex 只终止已结束轮次中对应的终端。正在回复的轮次、待回答的问题和后来启动的命令继续运行。

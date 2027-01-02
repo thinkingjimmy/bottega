@@ -312,6 +312,8 @@ export function useProjectFileQuery(
   relativePath: string | null,
   enabled = true,
   providedResolve?: MessageResolver,
+  // bottega: The listing can detect an edit between workspace mutations.
+  revision?: { mutationId: string | null; detail: string },
 ): ProjectFileQueryState {
   const currentMessages = useMessages();
   const resolve = providedResolve ?? currentMessages;
@@ -323,7 +325,12 @@ export function useProjectFileQuery(
     enabled && canReadFiles
       ? getProjectFileQueryAtom(environmentId, cwd, relativePath)
       : EMPTY_PROJECT_FILE_QUERY_ATOM;
-  const result = useAtomValue(atom);
+  // bottega: Refresh the same permission-checked query the editor reads.
+  const result = useAtomValue(
+    enabled && canReadFiles && revision
+      ? revisionedQuery(atom, revision.mutationId, { detail: revision.detail })
+      : atom,
+  );
   const refreshAtom = useAtomRefresh(atom);
   const refresh = () => refreshAtom();
   const cause = failureCause(result);
